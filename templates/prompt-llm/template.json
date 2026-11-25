@@ -55,6 +55,16 @@
       ],
       "output": [
         {
+          "name": "name",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
+          "name": "product",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
           "name": "email",
           "type": "utf8",
           "nullable": true

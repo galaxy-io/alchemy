@@ -40,6 +40,7 @@ import {
   getCreateFunctionModalRuntime,
   getCreateFunctionModalSteps,
   getCreateFunctionModalTemplate,
+  isCreateFunctionModalTemplateAvailable,
 } from "@/pages/functions/components/create/utils";
 import { FunctionSourceKind } from "@/pages/functions/types";
 import { createFunctionSourceStarter } from "@/pages/functions/utils";
@@ -108,7 +109,7 @@ function setSourceKind(
   const template = state.templates[0];
   return match(action.payload)
     .with(FunctionSourceKind.TEMPLATE, () =>
-      template && state.contractCaller === undefined
+      template && isCreateFunctionModalTemplateAvailable(state)
         ? applyCreateFunctionModalTemplate(next, template)
         : state,
     )

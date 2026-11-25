@@ -20,8 +20,9 @@ and create the function like any other built from source.
 Each template has a `handler.py` for each contract kind on the `python:3.13`
 runtime, and the wizard uses the one for the kind you pick. With JSON Schema it
 reads one record on stdin and writes one on stdout. With Arrow it reads a
-record batch and writes one with the same rows, with its output schema in
-`OUTPUT`. Both call [OpenRouter](https://openrouter.ai). What a handler asks or
+record batch and writes the same rows back, with the fields in `ADDED` after
+the input's columns. The output contract is the input fields followed by those
+fields. Both call [OpenRouter](https://openrouter.ai). What a handler asks or
 embeds is a constant at the top of the file. Change the constant and the
 contract together.
 
@@ -53,8 +54,8 @@ default model is `typesafe/jev-1.14`. Any OpenRouter decision model works.
 The handler joins the input fields in `FIELDS`, each as `name: value`, and
 embeds them through OpenRouter's
 [embeddings API](https://openrouter.ai/docs/api/reference/embeddings) into a
-vector of `DIMENSIONS` floats, 512 by default. It copies the record's `id` to
-the output. A record with no text gets a null embedding. The Arrow handler
+vector of `DIMENSIONS` floats, 512 by default. With JSON Schema it copies the
+record's `id` to the output. A record with no text gets a null embedding. The Arrow handler
 embeds a batch `BATCH` rows per request. Keep the output contract's `minItems` and `maxItems` equal to
 `DIMENSIONS`, or the `fixed_size_list` length in an Arrow contract. The default model is `openai/text-embedding-3-small`. Any
 OpenRouter embedding model that supports the size works.
@@ -114,6 +115,24 @@ Templates call OpenRouter, so the function needs `network: EGRESS`. See
     click **Create function**.
   </Step>
 </Steps>
+
+## Use a template in a Filament pipeline
+
+An Arrow template function returns every column it was sent, so it works as an
+alchemy step in a [Filament](https://github.com/galaxy-io/filament)
+transformation. The step keeps the resource's columns, primary key included,
+and gains the template's fields.
+
+Choose **New function** on the step in Filament. The wizard opens with the
+resource's columns as the contract. Choose **Template** and pick a card. The
+input stays what Filament sends, and the output is those columns followed by
+the template's fields. A column with the same name as a template field is
+replaced. Then change the constants at the top of `handler.py` to name the
+resource's columns.
+
+Filament joins batches into one call, up to `ALCHEMY_BATCH_MAX_BYTES`. The
+handlers that call the model once per row refuse a call over `MAX_ROWS` rows,
+so raise `MAX_ROWS` and the timeout to cover the calls your pipeline sends.
 
 On the API, `ListTemplates` returns each template's handler and sample
 contract for each kind, variables, secrets and network setting:
