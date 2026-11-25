@@ -145,6 +145,27 @@ const mapCreateFunctionModalTemplateContracts = (template: Template) => {
   };
 };
 
+const mapCreateFunctionModalTemplateCallerContract = (
+  template: Template,
+  { arrowFields }: Pick<CreateFunctionModalState, "arrowFields">,
+) => {
+  const arrow = template.arrow?.contract?.kind;
+  if (arrow?.case !== "arrow") return {};
+  const read = decodeFunctionArrowFields(arrow.value.inputSchema).map(({ name }) => name);
+  const added = decodeFunctionArrowFields(arrow.value.outputSchema).filter(
+    ({ name }) => !read.includes(name),
+  );
+  const input = arrowFields[FunctionContractSide.INPUT];
+  const kept = input.filter(({ name }) => !added.some((field) => field.name === name));
+  return { arrowFields: mapCreateFunctionModalArrowFields(input, [...kept, ...added]) };
+};
+
+export const isCreateFunctionModalTemplateAvailable = (
+  state: Pick<CreateFunctionModalState, "templates" | "contractCaller" | "contractKind">,
+) =>
+  state.templates.length > 0 &&
+  (state.contractCaller === undefined || state.contractKind === "arrow");
+
 const removeCreateFunctionModalTemplateEnv = (
   state: CreateFunctionModalState,
 ): Pick<CreateFunctionModalState, "variables" | "secrets"> => ({
@@ -207,7 +228,9 @@ export const applyCreateFunctionModalTemplate = (
     sourceFile: sourceFiles[0]?.path ?? "",
     isSourceTouched: false,
     sourceContractKind: state.contractKind,
-    ...(state.contractCaller === undefined && mapCreateFunctionModalTemplateContracts(template)),
+    ...(state.contractCaller === undefined
+      ? mapCreateFunctionModalTemplateContracts(template)
+      : mapCreateFunctionModalTemplateCallerContract(template, state.beforeTemplate ?? state)),
     variables: [...variables, ...addedVariables],
     secrets: [...secrets, ...addedSecrets],
     network: template.network,

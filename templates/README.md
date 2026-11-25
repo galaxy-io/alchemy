@@ -2,7 +2,7 @@
 
 Templates are functions to build from. The server serves them through `ListTemplates`, and the web UI offers them as cards on the Choose source step.
 
-Each template has a `handler.py` per contract kind, `<id>/json_schema/handler.py` and `<id>/arrow/handler.py`, and a `template.json` with its label, description, timeout, variables, secrets and a sample contract in each kind. Adding a template is adding a directory. The JSON Schema handler reads one record on stdin and writes one on stdout. The Arrow handler reads a record batch and writes one with the same rows. Both call OpenRouter. What it asks or embeds is a constant at the top of the file, so you change it by editing the code.
+Each template has a `handler.py` per contract kind, `<id>/json_schema/handler.py` and `<id>/arrow/handler.py`, and a `template.json` with its label, description, timeout, variables, secrets and a sample contract in each kind. Adding a template is adding a directory. The JSON Schema handler reads one record on stdin and writes one on stdout. The Arrow handler reads a record batch and writes it back with its fields added after the input's columns, so a template function fits a Filament alchemy step. Both call OpenRouter. What it asks or embeds is a constant at the top of the file, so you change it by editing the code.
 
 | Template | What it does |
 |---|---|
