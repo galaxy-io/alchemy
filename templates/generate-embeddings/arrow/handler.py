@@ -16,13 +16,8 @@ DIMENSIONS = 512
 FIELDS = ("title", "body")
 # Texts sent to the model per request.
 BATCH = 256
-# The output batch's schema; it must match the output contract.
-OUTPUT = pa.schema(
-    [
-        pa.field("id", pa.string()),
-        pa.field("embedding", pa.list_(pa.float32(), DIMENSIONS)),
-    ]
-)
+# The fields added to each row; the output contract is the input's fields, then these.
+ADDED = pa.schema([pa.field("embedding", pa.list_(pa.float32(), DIMENSIONS))])
 
 
 def post(url: str, body: dict) -> dict:
@@ -61,7 +56,20 @@ def embed(texts: list[str]) -> list[list[float]]:
     return [item["embedding"] for item in sorted(data, key=lambda item: item["index"])]
 
 
-records = pa.ipc.open_stream(sys.stdin.buffer).read_next_batch().to_pylist()
+def extend(batch: pa.RecordBatch, rows: list[dict]) -> pa.RecordBatch:
+    added = pa.RecordBatch.from_pylist(rows, schema=ADDED)
+    kept = [i for i, name in enumerate(batch.schema.names) if name not in ADDED.names]
+    return pa.RecordBatch.from_arrays(
+        [*(batch.column(i) for i in kept), *added.columns],
+        schema=pa.schema([*(batch.schema.field(i) for i in kept), *ADDED]),
+    )
+
+
+batch = pa.ipc.open_stream(sys.stdin.buffer).read_next_batch()
+missing = [name for name in FIELDS if name not in batch.schema.names]
+if missing:
+    raise ValueError(f"the input has no {missing} to embed; edit FIELDS")
+records = batch.to_pylist()
 texts = [text(record) for record in records]
 # Rows with no text get a null embedding; the rest are embedded BATCH at a time.
 filled = [i for i, content in enumerate(texts) if content]
@@ -69,9 +77,7 @@ vectors = {}
 for start in range(0, len(filled), BATCH):
     chunk = filled[start : start + BATCH]
     vectors.update(zip(chunk, embed([texts[i] for i in chunk]), strict=True))
-rows = [
-    {"id": record["id"], "embedding": vectors.get(i)}
-    for i, record in enumerate(records)
-]
-with pa.ipc.new_stream(sys.stdout.buffer, OUTPUT) as writer:
-    writer.write_batch(pa.RecordBatch.from_pylist(rows, schema=OUTPUT))
+rows = [{"embedding": vectors.get(i)} for i in range(len(records))]
+output = extend(batch, rows)
+with pa.ipc.new_stream(sys.stdout.buffer, output.schema) as writer:
+    writer.write_batch(output)
