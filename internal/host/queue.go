@@ -111,7 +111,11 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 			// Its caller has stopped waiting, and recorded how it ended. A
 			// server leaves the counting of what reached the queue to a host.
 			inv.Attempts = int32(failures) //nolint:gosec // bounded by retries
-			h.metrics.InvocationEnded(ctx, ended("", inv, functionsv1.InvocationStatus_INVOCATION_STATUS_ERRORED, "expired in the queue before its next attempt"), nil)
+			status, msg := functionsv1.InvocationStatus_INVOCATION_STATUS_CANCELED, "expired in the queue before it could run"
+			if failures > 0 {
+				status, msg = functionsv1.InvocationStatus_INVOCATION_STATUS_ERRORED, "expired in the queue before its next attempt"
+			}
+			h.metrics.InvocationEnded(ctx, ended("", inv, status, msg), nil)
 			_ = p.Done(ctx)
 			return
 		}

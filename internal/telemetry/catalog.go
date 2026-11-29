@@ -237,6 +237,11 @@ func (s *Set) Started(ctx context.Context, part Part) {
 		s.hostBuilds.Add(ctx, 0, status)
 		s.hostCompiles.Add(ctx, 0, status)
 	}
+	for _, kind := range []functionsv1.StartKind{functionsv1.StartKind_START_KIND_COLD_BOOT, functionsv1.StartKind_START_KIND_SNAPSHOT_RESTORE} {
+		for _, purpose := range []Purpose{PurposeInvocation, PurposePrewarm} {
+			s.instanceStarts.Add(ctx, 0, startKind(kind), string(purpose))
+		}
+	}
 }
 
 // InvocationEnded counts an invocation that ended on a host, with the
