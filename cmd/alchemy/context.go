@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -183,8 +184,13 @@ func (a *cliApp) contextAddCommand() *cobra.Command {
 
 func (a *cliApp) addContext(ctx context.Context, name string, target contexts.Target, force bool) error {
 	if target.AuthProfile != "" {
-		if _, err := a.credentialStore().Get(target.AuthProfile); err != nil {
+		profile, err := a.credentialStore().Get(target.AuthProfile)
+		if err != nil {
 			return err
+		}
+		// A profile's token goes only to the server that issued it.
+		if endpoint := strings.TrimRight(target.Endpoint, "/"); endpoint != profile.Server {
+			return fmt.Errorf("auth profile %s holds credentials for %s, not %s; run alchemy --context %s auth login --server %s", target.AuthProfile, profile.Server, endpoint, name, endpoint)
 		}
 	}
 	registry := a.contextRegistry()

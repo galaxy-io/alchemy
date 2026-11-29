@@ -15,6 +15,11 @@ import (
 // expirySkew refreshes a cached token this long before it expires.
 const expirySkew = time.Minute
 
+// tokenClient follows no redirect, so the client secret reaches only the profile's server.
+var tokenClient = &http.Client{CheckRedirect: func(req *http.Request, _ []*http.Request) error {
+	return fmt.Errorf("refusing to send credentials to a redirect at %s", req.URL.Host)
+}}
+
 // Source mints access tokens for one stored profile, reusing the cached one.
 type Source struct {
 	Store   Store
@@ -23,7 +28,7 @@ type Source struct {
 
 // Mint exchanges an in-memory profile for a token without persisting it.
 func Mint(ctx context.Context, profile Profile) (Cache, error) {
-	auth := authv1connect.NewAuthServiceClient(http.DefaultClient, profile.Server)
+	auth := authv1connect.NewAuthServiceClient(tokenClient, profile.Server)
 	res, err := auth.GetToken(ctx, connect.NewRequest(&authv1.GetTokenRequest{
 		ClientId:     profile.ClientID,
 		ClientSecret: profile.ClientSecret,

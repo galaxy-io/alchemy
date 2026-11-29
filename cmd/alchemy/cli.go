@@ -109,7 +109,7 @@ func (a *cliApp) openInteractive(ctx context.Context, section interactive.Sectio
 func (a *cliApp) describe(err error) error {
 	var connectErr *connect.Error
 	endpoint := a.target.Target.Endpoint
-	if !errors.As(err, &connectErr) || endpoint == "" {
+	if !errors.As(err, &connectErr) || endpoint == "" || errors.Is(err, context.Canceled) {
 		return err
 	}
 	switch connectErr.Code() {

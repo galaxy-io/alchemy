@@ -120,10 +120,10 @@ func (a *cliApp) postInvoke(ctx context.Context, function string, flags invokeFl
 		return nil, err
 	}
 	res, err := http.DefaultClient.Do(req) //nolint:gosec // the user names the server
-	if err != nil {
+	if err != nil && !errors.Is(err, context.Canceled) {
 		return nil, errUnreachable(endpoint, err.Error())
 	}
-	return res, nil
+	return res, err
 }
 
 // input reads the invoke body: --data, then --file, then piped stdin.
