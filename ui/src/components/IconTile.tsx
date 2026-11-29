@@ -16,6 +16,7 @@ const TileWrapper = styled.div<{ $size: number }>`
   justify-content: center;
   flex-shrink: 0;
 
+  background-color: ${t.color.background.base};
   border: ${HAIRLINE_WIDTH} solid ${t.color.border.primary};
   border-radius: ${t.radius.md};
 `;
