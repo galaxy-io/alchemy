@@ -9,6 +9,10 @@ import (
 
 func initGuest() error { return errors.New("init mode is Linux-only") }
 
+func mountRoot(string) error { return errors.New("init mode is Linux-only") }
+
+func freezeDisk() error { return nil }
+
 func listenVsock(uint32) (net.Listener, error) {
 	return nil, errors.New("vsock is Linux-only")
 }

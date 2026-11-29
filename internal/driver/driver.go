@@ -72,6 +72,57 @@ type Instance interface {
 	Release(ctx context.Context)
 }
 
+// Image is an image resolved in its registry, with its root filesystem
+// built on this host.
+type Image struct {
+	// Digest pins the image, and keys its root filesystem.
+	Digest      string
+	RootfsBytes int64
+	Env         map[string]string
+	WorkingDir  string
+}
+
+// Sandbox is a long-lived instance with a writable disk of its own.
+type Sandbox struct {
+	// ID names the sandbox's disk, which outlives the instance.
+	ID string
+	// Digest, Env and WorkingDir are the Image's.
+	Digest     string
+	Env        map[string]string
+	WorkingDir string
+	Hostname   string
+	VCPUs      uint32
+	MemoryMiB  uint32
+	// DiskMiB sizes the disk when the sandbox first starts.
+	DiskMiB uint32
+	// Egress gives the sandbox outbound network access.
+	Egress bool
+}
+
+// Sandboxes runs sandboxes on one host.
+type Sandboxes interface {
+	// Image resolves ref and builds its root filesystem. Unlike Build it
+	// needs no command: a sandbox runs whatever Exec is given.
+	Image(ctx context.Context, ref string) (*Image, error)
+	// StartSandbox boots sb on its disk, making the disk when there is none.
+	StartSandbox(ctx context.Context, sb *Sandbox) (SandboxInstance, error)
+	// RemoveDisk deletes the disk of a sandbox that is not running.
+	RemoveDisk(id string) error
+}
+
+// SandboxInstance is one running sandbox.
+type SandboxInstance interface {
+	// ID identifies the instance for the life of the host process.
+	ID() string
+	// Exec runs one command, writing its output as it arrives.
+	Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdout, stderr io.Writer) (*supervisorv1.ExecResult, error)
+	// Stop ends the guest's processes, flushes the disk and destroys the
+	// instance. The disk stays.
+	Stop(ctx context.Context) error
+	// Release destroys the instance at once. The disk stays, as it is.
+	Release(ctx context.Context)
+}
+
 // HostInfo is what the driver knows about its host.
 type HostInfo struct {
 	FirecrackerVersion string

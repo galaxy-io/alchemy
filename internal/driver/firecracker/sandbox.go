@@ -1,0 +1,165 @@
+package firecracker
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	"connectrpc.com/connect"
+
+	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
+	"github.com/galaxy-io/alchemy/api/supervisor/v1/supervisorv1connect"
+	"github.com/galaxy-io/alchemy/internal/driver"
+	"github.com/galaxy-io/alchemy/internal/supervisor"
+)
+
+// A sandbox is a microVM with a second, writable drive of its own. The guest
+// lays that disk over the image as its root, so what a command writes stays
+// on the disk, which outlives the microVM.
+
+const (
+	// stopTimeout bounds the guest's own shutdown before the microVM is killed.
+	stopTimeout = 15 * time.Second
+	// diskMode keeps a disk to the microVM that holds it.
+	diskMode = 0o600
+)
+
+// sandboxArgs boots the guest as a sandbox.
+const sandboxArgs = " " + supervisor.ModeArg + "=" + supervisor.ModeSandbox
+
+// diskID is what a sandbox id may look like, since it names a file.
+var diskID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
+
+// disksDir holds every sandbox's disk, named by sandbox id.
+func (d *Driver) disksDir() string { return filepath.Join(d.cfg.DataDir, "disks") }
+
+func (d *Driver) diskPath(id string) string { return filepath.Join(d.disksDir(), id+".ext4") }
+
+// ensureDisk makes an empty ext4 disk of mib MiB for id unless it has one.
+func (d *Driver) ensureDisk(ctx context.Context, id string, mib uint32) error {
+	out := d.diskPath(id)
+	if _, err := os.Stat(out); err == nil {
+		return nil
+	}
+	if mib == 0 {
+		return errors.New("a sandbox needs a disk size")
+	}
+	f, err := os.CreateTemp(d.disksDir(), ".disk-*.ext4")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	_ = f.Close()
+	// The file is sparse: the disk takes what the guest writes, not its size.
+	mkfs := exec.CommandContext(ctx, "mke2fs", "-q", "-F", "-t", "ext4", "-m", "0", "-E", "root_owner=0:0", tmp, fmt.Sprintf("%dM", mib)) //nolint:gosec // paths are ours
+	if msg, err := mkfs.CombinedOutput(); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("mke2fs: %w: %s", err, bytes.TrimSpace(msg))
+	}
+	if err := os.Chmod(tmp, diskMode); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, out)
+}
+
+// RemoveDisk deletes id's disk. A running microVM keeps its link to it.
+func (d *Driver) RemoveDisk(id string) error {
+	if !diskID.MatchString(id) {
+		return fmt.Errorf("sandbox id %q cannot name a disk", id)
+	}
+	if err := os.Remove(d.diskPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// StartSandbox boots sb's image with its disk as the second drive and has
+// the guest mount the disk as its root.
+func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (driver.SandboxInstance, error) {
+	if !diskID.MatchString(sb.ID) {
+		return nil, fmt.Errorf("sandbox id %q cannot name a disk", sb.ID)
+	}
+	if err := d.ensureDisk(ctx, sb.ID, sb.DiskMiB); err != nil {
+		return nil, fmt.Errorf("disk: %w", err)
+	}
+	a := &driver.Artifact{Digest: sb.Digest, VCPUs: sb.VCPUs, MemoryMiB: sb.MemoryMiB, Egress: sb.Egress}
+	var client supervisorv1connect.SandboxServiceClient
+	vm, err := d.start(ctx, a, map[string]string{d.diskPath(sb.ID): jailDisk}, func(s *instance, ctx context.Context, a *driver.Artifact) error {
+		// The link shares the disk's owner, which is this microVM's uid now.
+		if err := os.Chown(s.jail.host(jailDisk), s.uid, s.uid); err != nil {
+			return err
+		}
+		if err := s.bootVM(ctx, a, sandboxArgs, []step{drive("disk", jailDisk, false)}); err != nil {
+			return err
+		}
+		client = supervisorv1connect.NewSandboxServiceClient(&http.Client{Transport: s.transport}, supervisorURL,
+			connect.WithReadMaxBytes(maxSupervisorMessage))
+		if _, err := client.Mount(ctx, connect.NewRequest(&supervisorv1.MountRequest{
+			Env:        sb.Env,
+			WorkingDir: sb.WorkingDir,
+			HostTimeMs: time.Now().UnixMilli(),
+			Hostname:   sb.Hostname,
+		})); err != nil {
+			return s.failed(fmt.Errorf("mount disk: %w", err))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &sandbox{instance: vm, client: client}, nil
+}
+
+// sandbox is a running sandbox's microVM and the client of its guest.
+type sandbox struct {
+	*instance
+	client supervisorv1connect.SandboxServiceClient
+}
+
+func (s *sandbox) Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdout, stderr io.Writer) (*supervisorv1.ExecResult, error) {
+	stream, err := s.client.Exec(ctx, connect.NewRequest(req))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = stream.Close() }()
+	for stream.Receive() {
+		switch ev := stream.Msg().GetEvent().(type) {
+		case *supervisorv1.ExecResponse_Stdout:
+			if _, err := stdout.Write(ev.Stdout); err != nil {
+				return nil, fmt.Errorf("write stdout: %w", err)
+			}
+		case *supervisorv1.ExecResponse_Stderr:
+			if _, err := stderr.Write(ev.Stderr); err != nil {
+				return nil, fmt.Errorf("write stderr: %w", err)
+			}
+		case *supervisorv1.ExecResponse_Result:
+			return ev.Result, nil
+		}
+	}
+	if err := stream.Err(); err != nil {
+		return nil, err
+	}
+	return nil, errors.New("the guest ended the command without a result")
+}
+
+// Stop has the guest end its processes and flush the disk, then kills the
+// microVM either way.
+func (s *sandbox) Stop(ctx context.Context) error {
+	stopCtx, cancel := context.WithTimeout(ctx, stopTimeout)
+	defer cancel()
+	_, err := s.client.Stop(stopCtx, connect.NewRequest(&supervisorv1.StopRequest{}))
+	s.Release(context.WithoutCancel(ctx))
+	if err != nil {
+		return fmt.Errorf("stop guest: %w", err)
+	}
+	return nil
+}
