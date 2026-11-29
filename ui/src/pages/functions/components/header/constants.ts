@@ -2,8 +2,10 @@ import { FunctionPageTab } from "@/pages/functions/components/header/types";
 
 import { AlchemyPath } from "@/module/paths";
 
-export const FUNCTION_PAGE_VERSION_SELECT_WIDTH = 120;
+export const FUNCTION_PAGE_VERSION_SELECT_WIDTH = 104;
 export const FUNCTION_PAGE_TABS_INSET = 16;
+export const FUNCTION_PAGE_RUNTIME_TILE_SIZE = 32;
+export const FUNCTION_PAGE_RUNTIME_ICON_SIZE = 20;
 
 export const FUNCTION_PAGE_TABS: FunctionPageTab[] = [
   FunctionPageTab.OVERVIEW,

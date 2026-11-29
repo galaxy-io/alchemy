@@ -4,7 +4,9 @@ import { create } from "@bufbuild/protobuf";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
+import Box from "@galaxy-io/dls/layout/Box";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
+import FlexItem from "@galaxy-io/dls/layout/FlexItem";
 import EditableText from "@galaxy-io/dls/text/EditableText";
 import { TextSize, TextWeight } from "@galaxy-io/dls/text/Text";
 import { ToastVariant } from "@galaxy-io/dls/toast/Toast";
@@ -18,8 +20,13 @@ import {
 
 import FunctionRuntimeIcon from "@/components/functions/FunctionRuntimeIcon";
 import { useFunctionVersionRuntime } from "@/components/functions/hooks/useFunctionVersionRuntime";
+import IconTile from "@/components/IconTile";
 import RouterLink from "@/components/RouterLink";
 
+import {
+  FUNCTION_PAGE_RUNTIME_ICON_SIZE,
+  FUNCTION_PAGE_RUNTIME_TILE_SIZE,
+} from "@/pages/functions/components/header/constants";
 import FunctionPageVersionSelect from "@/pages/functions/components/header/FunctionPageVersionSelect";
 import {
   FUNCTION_DESCRIPTION_MAX_LENGTH,
@@ -76,7 +83,7 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
   };
 
   return (
-    <Flex gap={8} alignItems={AlignItems.CENTER} minWidth={0}>
+    <Flex alignItems={AlignItems.CENTER} gap={12} minWidth={0}>
       <Button
         icon={ArrowLeftIcon}
         variant={ButtonVariant.TERTIARY}
@@ -85,17 +92,25 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
         href={createAlchemyHref(AlchemyPath.FUNCTIONS)}
         as={RouterLink}
       />
-      {runtime && <FunctionRuntimeIcon runtime={runtime} />}
-      <EditableText
-        ariaLabel="Function name"
-        value={alchemyFunction.name}
-        onChange={handleRename}
-        size={TextSize.HEADING_MD}
-        weight={TextWeight.MEDIUM}
-        maxLength={FUNCTION_NAME_MAX_LENGTH}
-      />
+      {runtime && (
+        <FlexItem shrink={0}>
+          <IconTile size={FUNCTION_PAGE_RUNTIME_TILE_SIZE}>
+            <FunctionRuntimeIcon runtime={runtime} size={FUNCTION_PAGE_RUNTIME_ICON_SIZE} />
+          </IconTile>
+        </FlexItem>
+      )}
+      <Box as="h1" minWidth={0}>
+        <EditableText
+          ariaLabel="Function name"
+          value={alchemyFunction.name}
+          onChange={handleRename}
+          size={TextSize.HEADING_MD}
+          weight={TextWeight.MEDIUM}
+          maxLength={FUNCTION_NAME_MAX_LENGTH}
+        />
+      </Box>
       <FunctionPageVersionSelect alchemyFunction={alchemyFunction} />
-      <Flex minWidth={0} padding={[0, 0, 0, 8]}>
+      <FlexItem grow={1} minWidth={0}>
         <EditableText
           ariaLabel="Function description"
           value={alchemyFunction.description}
@@ -103,7 +118,7 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
           onChange={handleDescriptionChange}
           maxLength={FUNCTION_DESCRIPTION_MAX_LENGTH}
         />
-      </Flex>
+      </FlexItem>
     </Flex>
   );
 };
