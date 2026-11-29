@@ -24,6 +24,9 @@ const stage = "/run"
 // devptsOptions gives each mount its own ptys, owned by the tty group.
 const devptsOptions = "newinstance,ptmxmode=0666,mode=0620,gid=5"
 
+// overlayFeatures that tie a disk to one build of the root filesystem stay off.
+const overlayFeatures = ",index=off,redirect_dir=off,metacopy=off"
+
 // resolvConf is where the guest's resolvers are listed.
 const resolvConf = "/etc/resolv.conf"
 
@@ -111,7 +114,7 @@ func mountRoot(hostname string) error {
 	if disk, err = os.Open(data); err != nil {
 		return err
 	}
-	if err := unix.Mount("overlay", root, "overlay", 0, "lowerdir=/,upperdir="+upper+",workdir="+work); err != nil {
+	if err := unix.Mount("overlay", root, "overlay", 0, "lowerdir=/,upperdir="+upper+",workdir="+work+overlayFeatures); err != nil {
 		return fmt.Errorf("mount overlay: %w", err)
 	}
 	if err := enter(root); err != nil {

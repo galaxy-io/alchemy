@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -84,10 +85,18 @@ func (d *Driver) RemoveDisk(id string) error {
 
 // StartSandbox boots sb's image with its disk as the second drive and has
 // the guest mount the disk as its root.
-func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (driver.SandboxInstance, error) {
+func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (_ driver.SandboxInstance, err error) {
 	if !diskID.MatchString(sb.ID) {
 		return nil, fmt.Errorf("sandbox id %q cannot name a disk", sb.ID)
 	}
+	if err := d.claim(sb.ID); err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			d.unclaim(sb.ID)
+		}
+	}()
 	if err := d.ensureDisk(ctx, sb.ID, sb.DiskMiB); err != nil {
 		return nil, fmt.Errorf("disk: %w", err)
 	}
@@ -116,13 +125,44 @@ func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (driver.S
 	if err != nil {
 		return nil, err
 	}
-	return &sandbox{instance: vm, client: client}, nil
+	return &sandbox{instance: vm, client: client, sandboxID: sb.ID}, nil
+}
+
+// claim holds id's disk for one microVM, since two would corrupt it.
+func (d *Driver) claim(id string) error {
+	d.sandboxesMu.Lock()
+	defer d.sandboxesMu.Unlock()
+	if d.sandboxes[id] {
+		return fmt.Errorf("sandbox %q is already running", id)
+	}
+	if d.sandboxes == nil {
+		d.sandboxes = make(map[string]bool)
+	}
+	d.sandboxes[id] = true
+	return nil
+}
+
+// unclaim frees id's disk for the next microVM.
+func (d *Driver) unclaim(id string) {
+	d.sandboxesMu.Lock()
+	defer d.sandboxesMu.Unlock()
+	delete(d.sandboxes, id)
 }
 
 // sandbox is a running sandbox's microVM and the client of its guest.
 type sandbox struct {
 	*instance
-	client supervisorv1connect.SandboxServiceClient
+	client    supervisorv1connect.SandboxServiceClient
+	sandboxID string
+	released  sync.Once
+}
+
+// Release kills the microVM, once, then frees its disk for the next start.
+func (s *sandbox) Release(ctx context.Context) {
+	s.released.Do(func() {
+		s.instance.Release(ctx)
+		s.driver.unclaim(s.sandboxID)
+	})
 }
 
 func (s *sandbox) Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdout, stderr io.Writer) (*supervisorv1.ExecResult, error) {

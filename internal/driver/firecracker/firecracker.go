@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -100,6 +101,9 @@ type Driver struct {
 	// egressErr.
 	egress    *egress
 	egressErr error
+	// sandboxes holds the ids of running sandboxes, one microVM per disk.
+	sandboxesMu sync.Mutex
+	sandboxes   map[string]bool
 }
 
 // New checks that the host runs as root with KVM usable and the configured
