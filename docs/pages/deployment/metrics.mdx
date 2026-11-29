@@ -78,8 +78,8 @@ tenant as a resource attribute, such as `io.getgalaxy.tenant.id`.
 ## Invocations
 
 Each invocation is counted once in `alchemy.invocations`. The host that ended it
-counts it. A server counts it only when it ended before any host took it, as
-when no host answered by the deadline.
+counts it, including one that expired in the queue. A server counts it only when
+it ended before it reached the queue.
 
 | Metric | Type | Unit | Attributes | From | What it counts |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ failed build until the server stops. The latest failure in a deployment is
 | Metric | Type | Unit | From | What it counts |
 |---|---|---|---|---|
 | `alchemy.queue.waiting` | Gauge | `{invocation}` | Server | Invocations queued that no host has taken |
-| `alchemy.queue.running` | Gauge | `{invocation}` | Server | Invocations hosts hold |
+| `alchemy.queue.running` | Gauge | `{invocation}` | Server | Invocations hosts hold, or handed back to wait out a delay |
 | `alchemy.records.written` | Counter | `{record}` | Server | Invocation records written to PostgreSQL |
 | `alchemy.records.refused` | Counter | `{record}` | Server | Records PostgreSQL refused, which are dropped |
 

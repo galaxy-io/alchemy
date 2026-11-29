@@ -372,7 +372,7 @@ func (i *invocation) countUnserved(ctx context.Context) {
 	if inv == nil {
 		return
 	}
-	if host := inv.GetHost(); host == "" || host == queuedHost {
+	if inv.GetHost() == "" {
 		i.s.metrics.InvocationUnserved(ctx, inv)
 	}
 }

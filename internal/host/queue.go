@@ -109,11 +109,9 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 		log.Info("dropping invocation past its deadline")
 		if !req.GetAsync() {
 			// Its caller has stopped waiting, and recorded how it ended. A
-			// server that saw an attempt fail leaves the counting to a host.
-			if failures > 0 {
-				inv.Attempts = int32(failures) //nolint:gosec // bounded by retries
-				h.metrics.InvocationEnded(ctx, ended("", inv, functionsv1.InvocationStatus_INVOCATION_STATUS_ERRORED, "expired in the queue before its next attempt"), nil)
-			}
+			// server leaves the counting of what reached the queue to a host.
+			inv.Attempts = int32(failures) //nolint:gosec // bounded by retries
+			h.metrics.InvocationEnded(ctx, ended("", inv, functionsv1.InvocationStatus_INVOCATION_STATUS_ERRORED, "expired in the queue before its next attempt"), nil)
 			_ = p.Done(ctx)
 			return
 		}

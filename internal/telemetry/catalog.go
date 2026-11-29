@@ -133,7 +133,7 @@ var (
 	recordsWritten = counter("alchemy.records.written", unitRecords, "Invocation records written to the database.")
 	recordsRefused = counter("alchemy.records.refused", unitRecords, "Invocation records the database refused, which are dropped.")
 	queueWaiting   = gauge("alchemy.queue.waiting", unitInvocations, "Invocations queued that no host has taken.")
-	queueRunning   = gauge("alchemy.queue.running", unitInvocations, "Invocations hosts hold.")
+	queueRunning   = gauge("alchemy.queue.running", unitInvocations, "Invocations hosts hold, or handed back to wait out a delay.")
 
 	hostBuilds        = counter("alchemy.host.builds", unitBuilds, "Artifact builds on a host that ended.", attrBuildStatus)
 	hostBuildDuration = duration("alchemy.host.build.duration", "How long an artifact build on a host took.", buildBuckets, attrBuildStatus)
@@ -241,7 +241,7 @@ func (s *Set) Started(ctx context.Context, part Part) {
 
 // InvocationEnded counts an invocation that ended on a host, with the
 // function error of the host's reply when it has one. Each invocation is
-// counted once: here, or by InvocationUnserved when no host took it.
+// counted once: here, or by InvocationUnserved when it never reached the queue.
 func (s *Set) InvocationEnded(ctx context.Context, rec *functionsv1.Invocation, fe *functionsv1.FunctionError) {
 	if s == nil {
 		return

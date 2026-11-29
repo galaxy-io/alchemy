@@ -98,7 +98,7 @@ app.kubernetes.io/component: host
 {{- define "alchemy.otelResourceAttributes" -}}
 {{- $pairs := list -}}
 {{- range $key, $value := . -}}
-{{- $pairs = append $pairs (printf "%s=%s" $key $value) -}}
+{{- $pairs = append $pairs (printf "%s=%s" $key (toString $value)) -}}
 {{- end -}}
 {{- join "," $pairs -}}
 {{- end -}}
