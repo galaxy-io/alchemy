@@ -1,13 +1,14 @@
 import type { FC } from "react";
 
 import SelectInput, { SelectInputSize, type SelectOption } from "@galaxy-io/dls/inputs/SelectInput";
-import Box from "@galaxy-io/dls/layout/Box";
+import FlexItem from "@galaxy-io/dls/layout/FlexItem";
 
 import type { Function as AlchemyFunction } from "@/gen/functions/v1/functions_pb";
 
+import { getFunctionCurrentVersion } from "@/components/functions/utils";
+
 import { FUNCTION_PAGE_VERSION_SELECT_WIDTH } from "@/pages/functions/components/header/constants";
 import { useFunctionVersion } from "@/pages/functions/hooks/useFunctionVersion";
-import { getFunctionCurrentVersion } from "@/pages/functions/utils";
 
 import { useAlchemySearchUpdate } from "@/module/hooks";
 import type { FunctionSearch } from "@/module/schemas";
@@ -39,7 +40,7 @@ const FunctionPageVersionSelect: FC<FunctionPageVersionSelectProps> = ({ alchemy
   };
 
   return (
-    <Box width={FUNCTION_PAGE_VERSION_SELECT_WIDTH}>
+    <FlexItem shrink={0} width={FUNCTION_PAGE_VERSION_SELECT_WIDTH}>
       <SelectInput
         ariaLabel="Version"
         size={SelectInputSize.SMALL}
@@ -48,7 +49,7 @@ const FunctionPageVersionSelect: FC<FunctionPageVersionSelectProps> = ({ alchemy
         onChange={handleChange}
         fillWidth
       />
-    </Box>
+    </FlexItem>
   );
 };
 
