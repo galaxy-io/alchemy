@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package supervisor.v1;
+
+// MountRequest makes the sandbox's disk its root. env and working_dir are
+// the image's, the defaults of every Exec.
+message MountRequest {
+  map<string, string> env = 1;
+  string working_dir = 2;
+  // host_time_ms sets the guest clock, as in InvokeRequest.
+  int64 host_time_ms = 3;
+  string hostname = 4;
+}
+
+message MountResponse {}
+
+// ExecRequest is one command. env is laid over the image's, and working_dir
+// replaces the image's when set.
+message ExecRequest {
+  repeated string argv = 1;
+  map<string, string> env = 2;
+  string working_dir = 3;
+  bytes stdin = 4;
+  // timeout_ms kills the command once it has run this long. Zero is no limit.
+  int64 timeout_ms = 5;
+}
+
+// ExecResult ends a command's stream. A command killed by signal n exits
+// with 128+n, as in a shell.
+message ExecResult {
+  int32 exit_code = 1;
+  bool timed_out = 2;
+}
+
+// ExecResponse is one message of a command's stream: its output as it is
+// written, then exactly one result, last.
+message ExecResponse {
+  oneof event {
+    bytes stdout = 1;
+    bytes stderr = 2;
+    ExecResult result = 3;
+  }
+}
+
+message StopRequest {}
+
+message StopResponse {}

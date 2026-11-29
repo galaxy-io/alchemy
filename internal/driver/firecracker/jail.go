@@ -248,6 +248,7 @@ const (
 	jailKernel    = "/vmlinux"
 	jailRootfs    = "/rootfs.ext4"
 	jailLayers    = "/layers.ext4"
+	jailDisk      = "/disk.ext4"
 	// A restore reads the snapshot from here; a snapshot is written here
 	// by Firecracker, which can only write inside its jail.
 	jailVMState = "/vmstate"

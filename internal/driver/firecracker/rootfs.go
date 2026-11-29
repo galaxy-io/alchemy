@@ -44,32 +44,10 @@ const supervisorPath = "/sbin/supervisor"
 // the first. No container daemon is involved; Firecracker only sees the
 // ext4 files.
 func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, resources *functionsv1.Resources, layers []driver.Layer) (*driver.Artifact, error) {
-	ref, err := name.ParseReference(spec.GetImage())
+	layered, img, conf, err := d.resolve(ctx, spec.GetImage())
 	if err != nil {
-		return nil, fmt.Errorf("image %q: %w", spec.GetImage(), err)
+		return nil, err
 	}
-	if reg := ref.Context().RegistryStr(); !registryAllowed(d.cfg.RegistryAllow, reg) {
-		return nil, fmt.Errorf("image %q: registry %s is not in REGISTRY_ALLOW", spec.GetImage(), reg)
-	}
-	// The guest runs on this host's CPU, so a multi-arch image resolves to
-	// this host's architecture.
-	desc, err := remote.Get(ref,
-		remote.WithContext(ctx),
-		remote.WithAuthFromKeychain(d.cfg.Keychain),
-		remote.WithPlatform(v1.Platform{OS: "linux", Architecture: runtime.GOARCH}))
-	if err != nil {
-		return nil, fmt.Errorf("resolve %s: %w", ref, err)
-	}
-	img, err := desc.Image()
-	if err != nil {
-		return nil, fmt.Errorf("resolve %s: %w", ref, err)
-	}
-	cfg, err := img.ConfigFile()
-	if err != nil {
-		return nil, fmt.Errorf("read %s config: %w", ref, err)
-	}
-	conf := cfg.Config
-
 	argv := spec.GetCommand()
 	if len(argv) == 0 {
 		argv = append(append([]string{}, conf.Entrypoint...), conf.Cmd...)
@@ -77,21 +55,12 @@ func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, reso
 	if len(argv) == 0 {
 		return nil, errors.New("image has no Entrypoint or Cmd and spec.command is empty")
 	}
-	env := make(map[string]string, len(conf.Env)+len(spec.GetEnv()))
-	for _, kv := range conf.Env {
-		k, v, _ := strings.Cut(kv, "=")
-		env[k] = v
-	}
+	env := img.Env
 	maps.Copy(env, spec.GetEnv())
-
-	// The digest the reference resolved to (the index for a multi-arch
-	// image): pulling repo@digest later gets the same image back.
-	digest := desc.Digest.String()
+	digest := img.Digest
 	rootfs := d.rootfsPath(digest)
-	if _, err := os.Stat(rootfs); err != nil {
-		if err := d.buildRootfs(ctx, img, rootfs); err != nil {
-			return nil, fmt.Errorf("build rootfs: %w", err)
-		}
+	if err := d.ensureRootfs(ctx, layered, img); err != nil {
+		return nil, err
 	}
 	layerDigests := make([]string, len(layers))
 	for i, l := range layers {
@@ -118,6 +87,67 @@ func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, reso
 		VCPUs:       resources.GetVcpus(),
 		MemoryMiB:   resources.GetMemoryMib(),
 	}, nil
+}
+
+// Image resolves ref and builds its root filesystem, command or not.
+func (d *Driver) Image(ctx context.Context, ref string) (*driver.Image, error) {
+	layered, img, _, err := d.resolve(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	if err := d.ensureRootfs(ctx, layered, img); err != nil {
+		return nil, err
+	}
+	return img, nil
+}
+
+// ensureRootfs builds img's root filesystem unless this host has it.
+func (d *Driver) ensureRootfs(ctx context.Context, layered v1.Image, img *driver.Image) error {
+	rootfs := d.rootfsPath(img.Digest)
+	if _, err := os.Stat(rootfs); err != nil {
+		if err := d.buildRootfs(ctx, layered, rootfs); err != nil {
+			return fmt.Errorf("build rootfs: %w", err)
+		}
+	}
+	img.RootfsBytes = fileSize(rootfs)
+	return nil
+}
+
+// resolve finds the image in its registry, with its digest and config.
+func (d *Driver) resolve(ctx context.Context, image string) (v1.Image, *driver.Image, *v1.Config, error) {
+	ref, err := name.ParseReference(image)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("image %q: %w", image, err)
+	}
+	if reg := ref.Context().RegistryStr(); !registryAllowed(d.cfg.RegistryAllow, reg) {
+		return nil, nil, nil, fmt.Errorf("image %q: registry %s is not in REGISTRY_ALLOW", image, reg)
+	}
+	// The guest runs on this host's CPU, so a multi-arch image resolves to
+	// this host's architecture.
+	desc, err := remote.Get(ref,
+		remote.WithContext(ctx),
+		remote.WithAuthFromKeychain(d.cfg.Keychain),
+		remote.WithPlatform(v1.Platform{OS: "linux", Architecture: runtime.GOARCH}))
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("resolve %s: %w", ref, err)
+	}
+	img, err := desc.Image()
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("resolve %s: %w", ref, err)
+	}
+	cfg, err := img.ConfigFile()
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("read %s config: %w", ref, err)
+	}
+	conf := cfg.Config
+	env := make(map[string]string, len(conf.Env))
+	for _, kv := range conf.Env {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v
+	}
+	// The digest the reference resolved to (the index for a multi-arch
+	// image): pulling repo@digest later gets the same image back.
+	return img, &driver.Image{Digest: desc.Digest.String(), Env: env, WorkingDir: conf.WorkingDir}, &conf, nil
 }
 
 // rootfsPath is where the root filesystem for an image digest, with this
