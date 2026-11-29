@@ -12,6 +12,7 @@ import IconTile from "@/components/IconTile";
 
 import {
   CREATE_FUNCTION_MODAL_TEMPLATE_CARD_MIN_HEIGHT,
+  CREATE_FUNCTION_MODAL_TEMPLATE_ICON_SIZE,
   CREATE_FUNCTION_MODAL_TEMPLATE_TILE_SIZE,
 } from "@/pages/functions/components/create/constants";
 import CreateFunctionModalTemplateLockup from "@/pages/functions/components/create/steps/components/CreateFunctionModalTemplateLockup";
@@ -37,24 +38,26 @@ const CreateFunctionModalTemplateOption: FC<CreateFunctionModalTemplateOptionPro
       gap={12}
       minHeight={CREATE_FUNCTION_MODAL_TEMPLATE_CARD_MIN_HEIGHT}
     >
-      {runtime && (
-        <IconTile size={CREATE_FUNCTION_MODAL_TEMPLATE_TILE_SIZE}>
-          <FunctionRuntimeIcon
-            runtime={runtime}
-            size={CREATE_FUNCTION_MODAL_TEMPLATE_TILE_SIZE / 2}
-          />
-        </IconTile>
-      )}
-      <Flex alignItems={AlignItems.START} direction={FlexDirection.COLUMN} gap={4} minWidth={0}>
-        <Flex alignItems={AlignItems.CENTER} gap={8} minWidth={0}>
-          <Text size={TextSize.BODY_LG} weight={TextWeight.MEDIUM} lineClamp={1}>
-            {template.label}
-          </Text>
+      <Flex alignItems={AlignItems.START} justifyContent={JustifyContent.SPACE_BETWEEN} gap={12}>
+        {runtime && (
+          <IconTile size={CREATE_FUNCTION_MODAL_TEMPLATE_TILE_SIZE}>
+            <FunctionRuntimeIcon
+              runtime={runtime}
+              size={CREATE_FUNCTION_MODAL_TEMPLATE_ICON_SIZE}
+            />
+          </IconTile>
+        )}
+        <Flex alignItems={AlignItems.CENTER} gap={8}>
           <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY}>
             via
           </Text>
           <CreateFunctionModalTemplateLockup template={template} />
         </Flex>
+      </Flex>
+      <Flex alignItems={AlignItems.START} direction={FlexDirection.COLUMN} gap={4} minWidth={0}>
+        <Text size={TextSize.BODY_LG} weight={TextWeight.MEDIUM} lineClamp={2}>
+          {template.label}
+        </Text>
         <Text size={TextSize.BODY_SM} variant={TextVariant.SECONDARY} lineClamp={3}>
           {template.description}
         </Text>
