@@ -48,9 +48,9 @@ for (const fn of functions ?? []) {
 
 This connects to a server with authentication disabled. See
 [Authentication](#authentication) for a deployed server. Request timeouts are
-set with `timeoutInSeconds` and retries with `maxRetries`, on the client or per
-call. The client retries twice by default, so pass `maxRetries: 0` on calls
-that must not repeat, such as an invoke without an idempotency key.
+set with `timeoutInSeconds`, on the client or per call. Automatic retries are
+disabled because mutations and invokes are not generally idempotent. For a read
+you want retried, pass `{ maxRetries: 2 }` as the call's second argument.
 
 ## Authentication
 

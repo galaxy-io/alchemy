@@ -50,3 +50,5 @@ groups:
           namespaceExport: Alchemy
           noSerdeLayer: true
           inlinePathParameters: true
+          # Mutations and invokes are not generally idempotent.
+          maxRetries: 0

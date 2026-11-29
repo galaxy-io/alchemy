@@ -32,10 +32,10 @@ for (const fn of functions ?? []) {
 This connects to a server with authentication disabled. See
 [Authentication](#authentication) for a deployed server.
 
-Set request timeouts with `timeoutInSeconds` and retries with `maxRetries`,
-on the client or per call. The client retries twice by default. Pass
-`maxRetries: 0` on calls that must not repeat, such as an invoke without an
-idempotency key.
+Set request timeouts with `timeoutInSeconds`, on the client or per call.
+Automatic retries are disabled because mutations and invokes are not generally
+idempotent. For a read you want to retry, use
+`alchemy.function.list({}, { maxRetries: 2 })`.
 
 ## Authentication
 
