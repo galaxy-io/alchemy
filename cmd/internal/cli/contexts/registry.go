@@ -96,12 +96,10 @@ func (r *Registry) Set(name string, target Target) error {
 	if err := validate(name, target); err != nil {
 		return err
 	}
-	doc, err := r.load()
-	if err != nil {
-		return err
-	}
-	doc.Contexts[name] = target
-	return r.store.Write(doc)
+	return r.update(func(doc *Document) error {
+		doc.Contexts[name] = target
+		return nil
+	})
 }
 
 // SetAndUse persists a context and selects it in one file replacement.
@@ -110,13 +108,12 @@ func (r *Registry) SetAndUse(name string, target Target) (NamedTarget, error) {
 	if err := validate(name, target); err != nil {
 		return NamedTarget{}, err
 	}
-	doc, err := r.load()
+	err := r.update(func(doc *Document) error {
+		doc.Contexts[name] = target
+		doc.Current = name
+		return nil
+	})
 	if err != nil {
-		return NamedTarget{}, err
-	}
-	doc.Contexts[name] = target
-	doc.Current = name
-	if err := r.store.Write(doc); err != nil {
 		return NamedTarget{}, err
 	}
 	return NamedTarget{Name: name, Current: true, Target: target}, nil
@@ -124,71 +121,89 @@ func (r *Registry) SetAndUse(name string, target Target) (NamedTarget, error) {
 
 // Rename moves a context to a new name, carrying the selection with it.
 func (r *Registry) Rename(oldName, newName string) error {
-	doc, err := r.load()
-	if err != nil {
-		return err
-	}
-	target, ok := doc.Contexts[oldName]
-	if !ok {
-		return fmt.Errorf("context %q does not exist", oldName)
-	}
-	if oldName == DefaultName {
-		return fmt.Errorf("the built-in %s context cannot be renamed", DefaultName)
-	}
-	if _, exists := doc.Contexts[newName]; exists {
-		return fmt.Errorf("context %q already exists", newName)
-	}
-	if err := validate(newName, target); err != nil {
-		return err
-	}
-	delete(doc.Contexts, oldName)
-	doc.Contexts[newName] = target
-	if doc.Current == oldName {
-		doc.Current = newName
-	}
-	return r.store.Write(doc)
+	return r.update(func(doc *Document) error {
+		target, ok := doc.Contexts[oldName]
+		if !ok {
+			return fmt.Errorf("context %q does not exist", oldName)
+		}
+		if oldName == DefaultName {
+			return fmt.Errorf("the built-in %s context cannot be renamed", DefaultName)
+		}
+		if _, exists := doc.Contexts[newName]; exists {
+			return fmt.Errorf("context %q already exists", newName)
+		}
+		if err := validate(newName, target); err != nil {
+			return err
+		}
+		delete(doc.Contexts, oldName)
+		doc.Contexts[newName] = target
+		if doc.Current == oldName {
+			doc.Current = newName
+		}
+		return nil
+	})
 }
 
 // Delete removes a context, except the built-in one and the current one.
 func (r *Registry) Delete(name string) error {
-	doc, err := r.load()
-	if err != nil {
-		return err
-	}
-	if _, ok := doc.Contexts[name]; !ok {
-		return fmt.Errorf("context %q does not exist", name)
-	}
-	if name == DefaultName {
-		return fmt.Errorf("the built-in %s context cannot be deleted", DefaultName)
-	}
-	if doc.Current == name {
-		return fmt.Errorf("context %q is the current context; switch away from it first", name)
-	}
-	delete(doc.Contexts, name)
-	return r.store.Write(doc)
+	return r.update(func(doc *Document) error {
+		if _, ok := doc.Contexts[name]; !ok {
+			return fmt.Errorf("context %q does not exist", name)
+		}
+		if name == DefaultName {
+			return fmt.Errorf("the built-in %s context cannot be deleted", DefaultName)
+		}
+		if doc.Current == name {
+			return fmt.Errorf("context %q is the current context; switch away from it first", name)
+		}
+		delete(doc.Contexts, name)
+		return nil
+	})
 }
 
 // Use persists name as the active context.
 func (r *Registry) Use(name string) (NamedTarget, error) {
-	doc, err := r.load()
+	var target Target
+	err := r.update(func(doc *Document) error {
+		var ok bool
+		if target, ok = doc.Contexts[name]; !ok {
+			return fmt.Errorf("context %q does not exist", name)
+		}
+		doc.Current = name
+		return nil
+	})
 	if err != nil {
 		return NamedTarget{}, err
 	}
-	target, ok := doc.Contexts[name]
-	if !ok {
-		return NamedTarget{}, fmt.Errorf("context %q does not exist", name)
-	}
-	doc.Current = name
-	if err := r.store.Write(doc); err != nil {
-		return NamedTarget{}, err
-	}
 	return NamedTarget{Name: name, Current: true, Target: target}, nil
+}
+
+// update changes the registry under a lock, so concurrent CLI runs keep each other's changes.
+func (r *Registry) update(change func(*Document) error) error {
+	var doc Document
+	return configfile.Update(r.store.Path, &doc, func() (bool, error) {
+		if err := complete(&doc); err != nil {
+			return false, err
+		}
+		return true, change(&doc)
+	})
 }
 
 func (r *Registry) load() (Document, error) {
 	doc, err := r.store.Load()
 	if err != nil {
 		return Document{}, err
+	}
+	if err := complete(&doc); err != nil {
+		return Document{}, err
+	}
+	return doc, nil
+}
+
+// complete adds the built-in context and checks every entry.
+func complete(doc *Document) error {
+	if doc.Contexts == nil {
+		doc.Contexts = map[string]Target{}
 	}
 	if _, exists := doc.Contexts[DefaultName]; !exists {
 		doc.Contexts[DefaultName] = Target{Endpoint: DefaultEndpoint}
@@ -199,14 +214,14 @@ func (r *Registry) load() (Document, error) {
 	for name, target := range doc.Contexts {
 		target = clean(target)
 		if err := validate(name, target); err != nil {
-			return Document{}, err
+			return err
 		}
 		doc.Contexts[name] = target
 	}
 	if _, exists := doc.Contexts[doc.Current]; !exists {
-		return Document{}, fmt.Errorf("current context %q does not exist", doc.Current)
+		return fmt.Errorf("current context %q does not exist", doc.Current)
 	}
-	return doc, nil
+	return nil
 }
 
 // Load reads the context document. A missing file is an empty registry.
@@ -219,11 +234,6 @@ func (s Store) Load() (Document, error) {
 		doc.Contexts = map[string]Target{}
 	}
 	return doc, nil
-}
-
-// Write atomically replaces the context document with owner-only permissions.
-func (s Store) Write(doc Document) error {
-	return configfile.Save(s.Path, doc)
 }
 
 // clean drops the endpoint's trailing slash, so routes join it with one.
