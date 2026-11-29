@@ -12,7 +12,8 @@ such as Prometheus.
 ## Turn it on
 
 Set the endpoint in the chart. The server and the hosts get the same settings,
-each with its own service name.
+each with its own service name. Prometheus accepts OTLP only when it runs with
+`--web.enable-otlp-receiver`.
 
 ```yaml
 observability:
@@ -78,8 +79,9 @@ tenant as a resource attribute, such as `io.getgalaxy.tenant.id`.
 ## Invocations
 
 Each invocation is counted once in `alchemy.invocations`. The host that ended it
-counts it, including one that expired in the queue. A server counts it only when
-it ended before it reached the queue.
+counts it, including one it finds expired in the queue. A server counts it only when
+it ended before it reached the queue. One the queue drops for age before any host
+takes it is not counted.
 
 | Metric | Type | Unit | Attributes | From | What it counts |
 |---|---|---|---|---|---|
@@ -173,8 +175,9 @@ the fleet's slots.
 A counter is first exported when it is first added to, and Prometheus's
 `increase` and `rate` cannot see the first value of a new series. The counters
 with no attributes, and the host counters whose attributes take a few known
-values, are exported at zero from the start, so every increase of theirs is
-counted.
+values, are recorded at zero from the start, so their increases are counted
+once that zero is exported. An event in the first export interval after a process
+starts can still be missed.
 
 A counter with `alchemy.function.id` starts a series the first time something
 happens to that function, so `increase` misses the first event of each series.
