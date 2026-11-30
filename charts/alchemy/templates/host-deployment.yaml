@@ -55,9 +55,20 @@ spec:
                 secretKeyRef:
                   name: {{ include "alchemy.secretName" . }}
                   key: NATS_URL
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # Servers dial the pod for sandbox streams.
+            - name: STREAM_ADVERTISE_ADDR
+              value: "$(POD_IP):{{ int .Values.host.streamPort }}"
           envFrom:
             - configMapRef:
                 name: {{ include "alchemy.host.fullname" . }}
+          ports:
+            - name: streams
+              containerPort: {{ int .Values.host.streamPort }}
+              protocol: TCP
           # Root with every capability: the jailer chroots each microVM, makes
           # its device nodes, manages its cgroup and drops it to its own uid.
           securityContext:

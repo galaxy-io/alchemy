@@ -365,6 +365,9 @@ host:
   # -- Affinity for hosts, merged with the built-in anti-affinity that keeps one host per node.
   affinity: {}
 
+  # -- Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial
+  # each host's pod address on it.
+  streamPort: 8790
   # -- Instances a host runs at once, busy and warm together (`MAX_INSTANCES`).
   maxInstances: 8
   # -- Guest memory in MiB the host may commit across its instances

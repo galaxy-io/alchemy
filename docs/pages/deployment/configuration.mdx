@@ -119,6 +119,8 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 | Variable | Default | Chart value | Description |
 |---|---|---|---|
 | `HOST_NAME` | the hostname | the node name | Name the host is known by. Must be unique per host |
+| `STREAM_ADDR` | `:8790` in the chart, unset otherwise | `host.streamPort` | Where a host serves sandbox streams. Unset serves none, and commands cannot reach its sandboxes |
+| `STREAM_ADVERTISE_ADDR` | `STREAM_ADDR` | Set from the pod's address | The address servers dial to reach `STREAM_ADDR` |
 | `MAX_INSTANCES` | `8` | `host.maxInstances` | Instances a host runs at once, busy and warm together |
 | `MEMORY_BUDGET_MIB` | `0` | `host.memoryBudgetMiB` | Guest memory in MiB the host may commit across its instances. `0` means no limit |
 | `WARM_INSTANCE_TTL` | `5m` | `host.warmInstanceTTL` | How long a finished instance stays booted for the next invocation. `0s` starts every invocation afresh |
