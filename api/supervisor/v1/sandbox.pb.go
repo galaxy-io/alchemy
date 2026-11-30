@@ -433,6 +433,423 @@ func (*StopResponse) Descriptor() ([]byte, []int) {
 	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{6}
 }
 
+// OpenShellRequest starts a process on a terminal of its own.
+type OpenShellRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// argv is the process to run. Empty is a login shell.
+	Argv       []string          `protobuf:"bytes,1,rep,name=argv,proto3" json:"argv,omitempty"`
+	Env        map[string]string `protobuf:"bytes,2,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	WorkingDir string            `protobuf:"bytes,3,opt,name=working_dir,json=workingDir,proto3" json:"working_dir,omitempty"`
+	Rows       uint32            `protobuf:"varint,4,opt,name=rows,proto3" json:"rows,omitempty"`
+	Cols       uint32            `protobuf:"varint,5,opt,name=cols,proto3" json:"cols,omitempty"`
+	// term is the TERM the process sees. Empty is xterm-256color.
+	Term          string `protobuf:"bytes,6,opt,name=term,proto3" json:"term,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenShellRequest) Reset() {
+	*x = OpenShellRequest{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenShellRequest) ProtoMessage() {}
+
+func (x *OpenShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenShellRequest.ProtoReflect.Descriptor instead.
+func (*OpenShellRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *OpenShellRequest) GetArgv() []string {
+	if x != nil {
+		return x.Argv
+	}
+	return nil
+}
+
+func (x *OpenShellRequest) GetEnv() map[string]string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *OpenShellRequest) GetWorkingDir() string {
+	if x != nil {
+		return x.WorkingDir
+	}
+	return ""
+}
+
+func (x *OpenShellRequest) GetRows() uint32 {
+	if x != nil {
+		return x.Rows
+	}
+	return 0
+}
+
+func (x *OpenShellRequest) GetCols() uint32 {
+	if x != nil {
+		return x.Cols
+	}
+	return 0
+}
+
+func (x *OpenShellRequest) GetTerm() string {
+	if x != nil {
+		return x.Term
+	}
+	return ""
+}
+
+// ShellStarted names the session, for WriteShell and ResizeShell.
+type ShellStarted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShellStarted) Reset() {
+	*x = ShellStarted{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShellStarted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShellStarted) ProtoMessage() {}
+
+func (x *ShellStarted) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShellStarted.ProtoReflect.Descriptor instead.
+func (*ShellStarted) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ShellStarted) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+// OpenShellResponse is one event of a terminal session: started first,
+// then what the terminal prints, then the result, last.
+type OpenShellResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*OpenShellResponse_Started
+	//	*OpenShellResponse_Output
+	//	*OpenShellResponse_Result
+	Event         isOpenShellResponse_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenShellResponse) Reset() {
+	*x = OpenShellResponse{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenShellResponse) ProtoMessage() {}
+
+func (x *OpenShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenShellResponse.ProtoReflect.Descriptor instead.
+func (*OpenShellResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OpenShellResponse) GetEvent() isOpenShellResponse_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *OpenShellResponse) GetStarted() *ShellStarted {
+	if x != nil {
+		if x, ok := x.Event.(*OpenShellResponse_Started); ok {
+			return x.Started
+		}
+	}
+	return nil
+}
+
+func (x *OpenShellResponse) GetOutput() []byte {
+	if x != nil {
+		if x, ok := x.Event.(*OpenShellResponse_Output); ok {
+			return x.Output
+		}
+	}
+	return nil
+}
+
+func (x *OpenShellResponse) GetResult() *ExecResult {
+	if x != nil {
+		if x, ok := x.Event.(*OpenShellResponse_Result); ok {
+			return x.Result
+		}
+	}
+	return nil
+}
+
+type isOpenShellResponse_Event interface {
+	isOpenShellResponse_Event()
+}
+
+type OpenShellResponse_Started struct {
+	Started *ShellStarted `protobuf:"bytes,1,opt,name=started,proto3,oneof"`
+}
+
+type OpenShellResponse_Output struct {
+	Output []byte `protobuf:"bytes,2,opt,name=output,proto3,oneof"`
+}
+
+type OpenShellResponse_Result struct {
+	Result *ExecResult `protobuf:"bytes,3,opt,name=result,proto3,oneof"`
+}
+
+func (*OpenShellResponse_Started) isOpenShellResponse_Event() {}
+
+func (*OpenShellResponse_Output) isOpenShellResponse_Event() {}
+
+func (*OpenShellResponse_Result) isOpenShellResponse_Event() {}
+
+type WriteShellRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// data is what was typed, as the terminal would send it.
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteShellRequest) Reset() {
+	*x = WriteShellRequest{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteShellRequest) ProtoMessage() {}
+
+func (x *WriteShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteShellRequest.ProtoReflect.Descriptor instead.
+func (*WriteShellRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *WriteShellRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *WriteShellRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type WriteShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteShellResponse) Reset() {
+	*x = WriteShellResponse{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteShellResponse) ProtoMessage() {}
+
+func (x *WriteShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteShellResponse.ProtoReflect.Descriptor instead.
+func (*WriteShellResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{11}
+}
+
+type ResizeShellRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Rows          uint32                 `protobuf:"varint,2,opt,name=rows,proto3" json:"rows,omitempty"`
+	Cols          uint32                 `protobuf:"varint,3,opt,name=cols,proto3" json:"cols,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResizeShellRequest) Reset() {
+	*x = ResizeShellRequest{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResizeShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResizeShellRequest) ProtoMessage() {}
+
+func (x *ResizeShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResizeShellRequest.ProtoReflect.Descriptor instead.
+func (*ResizeShellRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ResizeShellRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ResizeShellRequest) GetRows() uint32 {
+	if x != nil {
+		return x.Rows
+	}
+	return 0
+}
+
+func (x *ResizeShellRequest) GetCols() uint32 {
+	if x != nil {
+		return x.Cols
+	}
+	return 0
+}
+
+type ResizeShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResizeShellResponse) Reset() {
+	*x = ResizeShellResponse{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResizeShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResizeShellResponse) ProtoMessage() {}
+
+func (x *ResizeShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResizeShellResponse.ProtoReflect.Descriptor instead.
+func (*ResizeShellResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{13}
+}
+
 var File_supervisor_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_sandbox_proto_rawDesc = "" +
@@ -470,7 +887,37 @@ const file_supervisor_v1_sandbox_proto_rawDesc = "" +
 	"\x06result\x18\x03 \x01(\v2\x19.supervisor.v1.ExecResultH\x00R\x06resultB\a\n" +
 	"\x05event\"\r\n" +
 	"\vStopRequest\"\x0e\n" +
-	"\fStopResponseB\xb3\x01\n" +
+	"\fStopResponse\"\xf7\x01\n" +
+	"\x10OpenShellRequest\x12\x12\n" +
+	"\x04argv\x18\x01 \x03(\tR\x04argv\x12:\n" +
+	"\x03env\x18\x02 \x03(\v2(.supervisor.v1.OpenShellRequest.EnvEntryR\x03env\x12\x1f\n" +
+	"\vworking_dir\x18\x03 \x01(\tR\n" +
+	"workingDir\x12\x12\n" +
+	"\x04rows\x18\x04 \x01(\rR\x04rows\x12\x12\n" +
+	"\x04cols\x18\x05 \x01(\rR\x04cols\x12\x12\n" +
+	"\x04term\x18\x06 \x01(\tR\x04term\x1a6\n" +
+	"\bEnvEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"-\n" +
+	"\fShellStarted\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"\xa4\x01\n" +
+	"\x11OpenShellResponse\x127\n" +
+	"\astarted\x18\x01 \x01(\v2\x1b.supervisor.v1.ShellStartedH\x00R\astarted\x12\x18\n" +
+	"\x06output\x18\x02 \x01(\fH\x00R\x06output\x123\n" +
+	"\x06result\x18\x03 \x01(\v2\x19.supervisor.v1.ExecResultH\x00R\x06resultB\a\n" +
+	"\x05event\"F\n" +
+	"\x11WriteShellRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\x14\n" +
+	"\x12WriteShellResponse\"[\n" +
+	"\x12ResizeShellRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x12\n" +
+	"\x04rows\x18\x02 \x01(\rR\x04rows\x12\x12\n" +
+	"\x04cols\x18\x03 \x01(\rR\x04cols\"\x15\n" +
+	"\x13ResizeShellResponseB\xb3\x01\n" +
 	"\x11com.supervisor.v1B\fSandboxProtoP\x01Z;github.com/galaxy-io/alchemy/api/supervisor/v1;supervisorv1\xa2\x02\x03SXX\xaa\x02\rSupervisor.V1\xca\x02\rSupervisor\\V1\xe2\x02\x19Supervisor\\V1\\GPBMetadata\xea\x02\x0eSupervisor::V1b\x06proto3"
 
 var (
@@ -485,27 +932,38 @@ func file_supervisor_v1_sandbox_proto_rawDescGZIP() []byte {
 	return file_supervisor_v1_sandbox_proto_rawDescData
 }
 
-var file_supervisor_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_supervisor_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_supervisor_v1_sandbox_proto_goTypes = []any{
-	(*MountRequest)(nil),  // 0: supervisor.v1.MountRequest
-	(*MountResponse)(nil), // 1: supervisor.v1.MountResponse
-	(*ExecRequest)(nil),   // 2: supervisor.v1.ExecRequest
-	(*ExecResult)(nil),    // 3: supervisor.v1.ExecResult
-	(*ExecResponse)(nil),  // 4: supervisor.v1.ExecResponse
-	(*StopRequest)(nil),   // 5: supervisor.v1.StopRequest
-	(*StopResponse)(nil),  // 6: supervisor.v1.StopResponse
-	nil,                   // 7: supervisor.v1.MountRequest.EnvEntry
-	nil,                   // 8: supervisor.v1.ExecRequest.EnvEntry
+	(*MountRequest)(nil),        // 0: supervisor.v1.MountRequest
+	(*MountResponse)(nil),       // 1: supervisor.v1.MountResponse
+	(*ExecRequest)(nil),         // 2: supervisor.v1.ExecRequest
+	(*ExecResult)(nil),          // 3: supervisor.v1.ExecResult
+	(*ExecResponse)(nil),        // 4: supervisor.v1.ExecResponse
+	(*StopRequest)(nil),         // 5: supervisor.v1.StopRequest
+	(*StopResponse)(nil),        // 6: supervisor.v1.StopResponse
+	(*OpenShellRequest)(nil),    // 7: supervisor.v1.OpenShellRequest
+	(*ShellStarted)(nil),        // 8: supervisor.v1.ShellStarted
+	(*OpenShellResponse)(nil),   // 9: supervisor.v1.OpenShellResponse
+	(*WriteShellRequest)(nil),   // 10: supervisor.v1.WriteShellRequest
+	(*WriteShellResponse)(nil),  // 11: supervisor.v1.WriteShellResponse
+	(*ResizeShellRequest)(nil),  // 12: supervisor.v1.ResizeShellRequest
+	(*ResizeShellResponse)(nil), // 13: supervisor.v1.ResizeShellResponse
+	nil,                         // 14: supervisor.v1.MountRequest.EnvEntry
+	nil,                         // 15: supervisor.v1.ExecRequest.EnvEntry
+	nil,                         // 16: supervisor.v1.OpenShellRequest.EnvEntry
 }
 var file_supervisor_v1_sandbox_proto_depIdxs = []int32{
-	7, // 0: supervisor.v1.MountRequest.env:type_name -> supervisor.v1.MountRequest.EnvEntry
-	8, // 1: supervisor.v1.ExecRequest.env:type_name -> supervisor.v1.ExecRequest.EnvEntry
-	3, // 2: supervisor.v1.ExecResponse.result:type_name -> supervisor.v1.ExecResult
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	14, // 0: supervisor.v1.MountRequest.env:type_name -> supervisor.v1.MountRequest.EnvEntry
+	15, // 1: supervisor.v1.ExecRequest.env:type_name -> supervisor.v1.ExecRequest.EnvEntry
+	3,  // 2: supervisor.v1.ExecResponse.result:type_name -> supervisor.v1.ExecResult
+	16, // 3: supervisor.v1.OpenShellRequest.env:type_name -> supervisor.v1.OpenShellRequest.EnvEntry
+	8,  // 4: supervisor.v1.OpenShellResponse.started:type_name -> supervisor.v1.ShellStarted
+	3,  // 5: supervisor.v1.OpenShellResponse.result:type_name -> supervisor.v1.ExecResult
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_supervisor_v1_sandbox_proto_init() }
@@ -518,13 +976,18 @@ func file_supervisor_v1_sandbox_proto_init() {
 		(*ExecResponse_Stderr)(nil),
 		(*ExecResponse_Result)(nil),
 	}
+	file_supervisor_v1_sandbox_proto_msgTypes[9].OneofWrappers = []any{
+		(*OpenShellResponse_Started)(nil),
+		(*OpenShellResponse_Output)(nil),
+		(*OpenShellResponse_Result)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_supervisor_v1_sandbox_proto_rawDesc), len(file_supervisor_v1_sandbox_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

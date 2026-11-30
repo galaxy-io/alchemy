@@ -517,6 +517,279 @@ func (x *ExecResponse) GetEvent() *v11.ExecResponse {
 	return nil
 }
 
+// OpenShellRequest opens a terminal session in a sandbox the host runs.
+type OpenShellRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SandboxId     string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	Shell         *v11.OpenShellRequest  `protobuf:"bytes,2,opt,name=shell,proto3" json:"shell,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenShellRequest) Reset() {
+	*x = OpenShellRequest{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenShellRequest) ProtoMessage() {}
+
+func (x *OpenShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenShellRequest.ProtoReflect.Descriptor instead.
+func (*OpenShellRequest) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OpenShellRequest) GetSandboxId() string {
+	if x != nil {
+		return x.SandboxId
+	}
+	return ""
+}
+
+func (x *OpenShellRequest) GetShell() *v11.OpenShellRequest {
+	if x != nil {
+		return x.Shell
+	}
+	return nil
+}
+
+type OpenShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Event         *v11.OpenShellResponse `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenShellResponse) Reset() {
+	*x = OpenShellResponse{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenShellResponse) ProtoMessage() {}
+
+func (x *OpenShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenShellResponse.ProtoReflect.Descriptor instead.
+func (*OpenShellResponse) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *OpenShellResponse) GetEvent() *v11.OpenShellResponse {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+type WriteShellRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SandboxId     string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	Write         *v11.WriteShellRequest `protobuf:"bytes,2,opt,name=write,proto3" json:"write,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteShellRequest) Reset() {
+	*x = WriteShellRequest{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteShellRequest) ProtoMessage() {}
+
+func (x *WriteShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteShellRequest.ProtoReflect.Descriptor instead.
+func (*WriteShellRequest) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *WriteShellRequest) GetSandboxId() string {
+	if x != nil {
+		return x.SandboxId
+	}
+	return ""
+}
+
+func (x *WriteShellRequest) GetWrite() *v11.WriteShellRequest {
+	if x != nil {
+		return x.Write
+	}
+	return nil
+}
+
+type WriteShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteShellResponse) Reset() {
+	*x = WriteShellResponse{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteShellResponse) ProtoMessage() {}
+
+func (x *WriteShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteShellResponse.ProtoReflect.Descriptor instead.
+func (*WriteShellResponse) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{12}
+}
+
+type ResizeShellRequest struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	SandboxId     string                  `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	Resize        *v11.ResizeShellRequest `protobuf:"bytes,2,opt,name=resize,proto3" json:"resize,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResizeShellRequest) Reset() {
+	*x = ResizeShellRequest{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResizeShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResizeShellRequest) ProtoMessage() {}
+
+func (x *ResizeShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResizeShellRequest.ProtoReflect.Descriptor instead.
+func (*ResizeShellRequest) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ResizeShellRequest) GetSandboxId() string {
+	if x != nil {
+		return x.SandboxId
+	}
+	return ""
+}
+
+func (x *ResizeShellRequest) GetResize() *v11.ResizeShellRequest {
+	if x != nil {
+		return x.Resize
+	}
+	return nil
+}
+
+type ResizeShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResizeShellResponse) Reset() {
+	*x = ResizeShellResponse{}
+	mi := &file_host_v1_sandbox_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResizeShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResizeShellResponse) ProtoMessage() {}
+
+func (x *ResizeShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_sandbox_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResizeShellResponse.ProtoReflect.Descriptor instead.
+func (*ResizeShellResponse) Descriptor() ([]byte, []int) {
+	return file_host_v1_sandbox_proto_rawDescGZIP(), []int{14}
+}
+
 var File_host_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_host_v1_sandbox_proto_rawDesc = "" +
@@ -556,9 +829,29 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x124\n" +
 	"\acommand\x18\x02 \x01(\v2\x1a.supervisor.v1.ExecRequestR\acommand\"A\n" +
 	"\fExecResponse\x121\n" +
-	"\x05event\x18\x01 \x01(\v2\x1b.supervisor.v1.ExecResponseR\x05event2D\n" +
+	"\x05event\x18\x01 \x01(\v2\x1b.supervisor.v1.ExecResponseR\x05event\"h\n" +
+	"\x10OpenShellRequest\x12\x1d\n" +
+	"\n" +
+	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x125\n" +
+	"\x05shell\x18\x02 \x01(\v2\x1f.supervisor.v1.OpenShellRequestR\x05shell\"K\n" +
+	"\x11OpenShellResponse\x126\n" +
+	"\x05event\x18\x01 \x01(\v2 .supervisor.v1.OpenShellResponseR\x05event\"j\n" +
+	"\x11WriteShellRequest\x12\x1d\n" +
+	"\n" +
+	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x126\n" +
+	"\x05write\x18\x02 \x01(\v2 .supervisor.v1.WriteShellRequestR\x05write\"\x14\n" +
+	"\x12WriteShellResponse\"n\n" +
+	"\x12ResizeShellRequest\x12\x1d\n" +
+	"\n" +
+	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x129\n" +
+	"\x06resize\x18\x02 \x01(\v2!.supervisor.v1.ResizeShellRequestR\x06resize\"\x15\n" +
+	"\x13ResizeShellResponse2\x9b\x02\n" +
 	"\vHostService\x125\n" +
-	"\x04Exec\x12\x14.host.v1.ExecRequest\x1a\x15.host.v1.ExecResponse0\x01B\x89\x01\n" +
+	"\x04Exec\x12\x14.host.v1.ExecRequest\x1a\x15.host.v1.ExecResponse0\x01\x12D\n" +
+	"\tOpenShell\x12\x19.host.v1.OpenShellRequest\x1a\x1a.host.v1.OpenShellResponse0\x01\x12E\n" +
+	"\n" +
+	"WriteShell\x12\x1a.host.v1.WriteShellRequest\x1a\x1b.host.v1.WriteShellResponse\x12H\n" +
+	"\vResizeShell\x12\x1b.host.v1.ResizeShellRequest\x1a\x1c.host.v1.ResizeShellResponseB\x89\x01\n" +
 	"\vcom.host.v1B\fSandboxProtoP\x01Z/github.com/galaxy-io/alchemy/api/host/v1;hostv1\xa2\x02\x03HXX\xaa\x02\aHost.V1\xca\x02\aHost\\V1\xe2\x02\x13Host\\V1\\GPBMetadata\xea\x02\bHost::V1b\x06proto3"
 
 var (
@@ -573,39 +866,59 @@ func file_host_v1_sandbox_proto_rawDescGZIP() []byte {
 	return file_host_v1_sandbox_proto_rawDescData
 }
 
-var file_host_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_host_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_host_v1_sandbox_proto_goTypes = []any{
-	(*SandboxSpec)(nil),           // 0: host.v1.SandboxSpec
-	(*StartSandboxRequest)(nil),   // 1: host.v1.StartSandboxRequest
-	(*StartSandboxResponse)(nil),  // 2: host.v1.StartSandboxResponse
-	(*StopSandboxRequest)(nil),    // 3: host.v1.StopSandboxRequest
-	(*StopSandboxResponse)(nil),   // 4: host.v1.StopSandboxResponse
-	(*RemoveSandboxRequest)(nil),  // 5: host.v1.RemoveSandboxRequest
-	(*RemoveSandboxResponse)(nil), // 6: host.v1.RemoveSandboxResponse
-	(*ExecRequest)(nil),           // 7: host.v1.ExecRequest
-	(*ExecResponse)(nil),          // 8: host.v1.ExecResponse
-	nil,                           // 9: host.v1.SandboxSpec.EnvEntry
-	(v1.Network)(0),               // 10: functions.v1.Network
-	(*Error)(nil),                 // 11: host.v1.Error
-	(*v11.ExecRequest)(nil),       // 12: supervisor.v1.ExecRequest
-	(*v11.ExecResponse)(nil),      // 13: supervisor.v1.ExecResponse
+	(*SandboxSpec)(nil),            // 0: host.v1.SandboxSpec
+	(*StartSandboxRequest)(nil),    // 1: host.v1.StartSandboxRequest
+	(*StartSandboxResponse)(nil),   // 2: host.v1.StartSandboxResponse
+	(*StopSandboxRequest)(nil),     // 3: host.v1.StopSandboxRequest
+	(*StopSandboxResponse)(nil),    // 4: host.v1.StopSandboxResponse
+	(*RemoveSandboxRequest)(nil),   // 5: host.v1.RemoveSandboxRequest
+	(*RemoveSandboxResponse)(nil),  // 6: host.v1.RemoveSandboxResponse
+	(*ExecRequest)(nil),            // 7: host.v1.ExecRequest
+	(*ExecResponse)(nil),           // 8: host.v1.ExecResponse
+	(*OpenShellRequest)(nil),       // 9: host.v1.OpenShellRequest
+	(*OpenShellResponse)(nil),      // 10: host.v1.OpenShellResponse
+	(*WriteShellRequest)(nil),      // 11: host.v1.WriteShellRequest
+	(*WriteShellResponse)(nil),     // 12: host.v1.WriteShellResponse
+	(*ResizeShellRequest)(nil),     // 13: host.v1.ResizeShellRequest
+	(*ResizeShellResponse)(nil),    // 14: host.v1.ResizeShellResponse
+	nil,                            // 15: host.v1.SandboxSpec.EnvEntry
+	(v1.Network)(0),                // 16: functions.v1.Network
+	(*Error)(nil),                  // 17: host.v1.Error
+	(*v11.ExecRequest)(nil),        // 18: supervisor.v1.ExecRequest
+	(*v11.ExecResponse)(nil),       // 19: supervisor.v1.ExecResponse
+	(*v11.OpenShellRequest)(nil),   // 20: supervisor.v1.OpenShellRequest
+	(*v11.OpenShellResponse)(nil),  // 21: supervisor.v1.OpenShellResponse
+	(*v11.WriteShellRequest)(nil),  // 22: supervisor.v1.WriteShellRequest
+	(*v11.ResizeShellRequest)(nil), // 23: supervisor.v1.ResizeShellRequest
 }
 var file_host_v1_sandbox_proto_depIdxs = []int32{
-	9,  // 0: host.v1.SandboxSpec.env:type_name -> host.v1.SandboxSpec.EnvEntry
-	10, // 1: host.v1.SandboxSpec.network:type_name -> functions.v1.Network
+	15, // 0: host.v1.SandboxSpec.env:type_name -> host.v1.SandboxSpec.EnvEntry
+	16, // 1: host.v1.SandboxSpec.network:type_name -> functions.v1.Network
 	0,  // 2: host.v1.StartSandboxRequest.sandbox:type_name -> host.v1.SandboxSpec
-	11, // 3: host.v1.StartSandboxResponse.error:type_name -> host.v1.Error
-	11, // 4: host.v1.StopSandboxResponse.error:type_name -> host.v1.Error
-	11, // 5: host.v1.RemoveSandboxResponse.error:type_name -> host.v1.Error
-	12, // 6: host.v1.ExecRequest.command:type_name -> supervisor.v1.ExecRequest
-	13, // 7: host.v1.ExecResponse.event:type_name -> supervisor.v1.ExecResponse
-	7,  // 8: host.v1.HostService.Exec:input_type -> host.v1.ExecRequest
-	8,  // 9: host.v1.HostService.Exec:output_type -> host.v1.ExecResponse
-	9,  // [9:10] is the sub-list for method output_type
-	8,  // [8:9] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	17, // 3: host.v1.StartSandboxResponse.error:type_name -> host.v1.Error
+	17, // 4: host.v1.StopSandboxResponse.error:type_name -> host.v1.Error
+	17, // 5: host.v1.RemoveSandboxResponse.error:type_name -> host.v1.Error
+	18, // 6: host.v1.ExecRequest.command:type_name -> supervisor.v1.ExecRequest
+	19, // 7: host.v1.ExecResponse.event:type_name -> supervisor.v1.ExecResponse
+	20, // 8: host.v1.OpenShellRequest.shell:type_name -> supervisor.v1.OpenShellRequest
+	21, // 9: host.v1.OpenShellResponse.event:type_name -> supervisor.v1.OpenShellResponse
+	22, // 10: host.v1.WriteShellRequest.write:type_name -> supervisor.v1.WriteShellRequest
+	23, // 11: host.v1.ResizeShellRequest.resize:type_name -> supervisor.v1.ResizeShellRequest
+	7,  // 12: host.v1.HostService.Exec:input_type -> host.v1.ExecRequest
+	9,  // 13: host.v1.HostService.OpenShell:input_type -> host.v1.OpenShellRequest
+	11, // 14: host.v1.HostService.WriteShell:input_type -> host.v1.WriteShellRequest
+	13, // 15: host.v1.HostService.ResizeShell:input_type -> host.v1.ResizeShellRequest
+	8,  // 16: host.v1.HostService.Exec:output_type -> host.v1.ExecResponse
+	10, // 17: host.v1.HostService.OpenShell:output_type -> host.v1.OpenShellResponse
+	12, // 18: host.v1.HostService.WriteShell:output_type -> host.v1.WriteShellResponse
+	14, // 19: host.v1.HostService.ResizeShell:output_type -> host.v1.ResizeShellResponse
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_host_v1_sandbox_proto_init() }
@@ -620,7 +933,7 @@ func file_host_v1_sandbox_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_v1_sandbox_proto_rawDesc), len(file_host_v1_sandbox_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

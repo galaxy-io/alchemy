@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file sandboxes/v1/sandboxes.proto.
  */
 export const file_sandboxes_v1_sandboxes: GenFile = /*@__PURE__*/
-  fileDesc("ChxzYW5kYm94ZXMvdjEvc2FuZGJveGVzLnByb3RvEgxzYW5kYm94ZXMudjEivQMKB1NhbmRib3gSEQoJdGVuYW50X2lkGAEgASgJEgoKAmlkGAIgASgJEgwKBG5hbWUYAyABKAkSDQoFaW1hZ2UYBCABKAkSFAoMaW1hZ2VfZGlnZXN0GAUgASgJEioKCXJlc291cmNlcxgGIAEoCzIXLmZ1bmN0aW9ucy52MS5SZXNvdXJjZXMSEAoIZGlza19taWIYByABKA0SJgoHbmV0d29yaxgIIAEoDjIVLmZ1bmN0aW9ucy52MS5OZXR3b3JrEisKA2VudhgJIAMoCzIeLnNhbmRib3hlcy52MS5TYW5kYm94LkVudkVudHJ5EisKBnN0YXR1cxgKIAEoDjIbLnNhbmRib3hlcy52MS5TYW5kYm94U3RhdHVzEhYKDnN0YXR1c19tZXNzYWdlGAsgASgJEgwKBGhvc3QYDCABKAkSEgoKY3JlYXRlZF9hdBgNIAEoAxISCgp1cGRhdGVkX2F0GA4gASgDEhIKCnN0YXJ0ZWRfYXQYDyABKAMSEgoKc3RvcHBlZF9hdBgQIAEoAxoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIv8BChRDcmVhdGVTYW5kYm94UmVxdWVzdBIMCgRuYW1lGAEgASgJEg0KBWltYWdlGAIgASgJEioKCXJlc291cmNlcxgDIAEoCzIXLmZ1bmN0aW9ucy52MS5SZXNvdXJjZXMSEAoIZGlza19taWIYBCABKA0SJgoHbmV0d29yaxgFIAEoDjIVLmZ1bmN0aW9ucy52MS5OZXR3b3JrEjgKA2VudhgGIAMoCzIrLnNhbmRib3hlcy52MS5DcmVhdGVTYW5kYm94UmVxdWVzdC5FbnZFbnRyeRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIj8KFUNyZWF0ZVNhbmRib3hSZXNwb25zZRImCgdzYW5kYm94GAEgASgLMhUuc2FuZGJveGVzLnYxLlNhbmRib3giHwoRR2V0U2FuZGJveFJlcXVlc3QSCgoCaWQYASABKAkiPAoSR2V0U2FuZGJveFJlc3BvbnNlEiYKB3NhbmRib3gYASABKAsyFS5zYW5kYm94ZXMudjEuU2FuZGJveCJbChRMaXN0U2FuZGJveGVzUmVxdWVzdBIzCgpwYWdpbmF0aW9uGAEgASgLMh8uZnVuY3Rpb25zLnYxLlBhZ2luYXRpb25SZXF1ZXN0Eg4KBnNlYXJjaBgCIAEoCSJ3ChVMaXN0U2FuZGJveGVzUmVzcG9uc2USKAoJc2FuZGJveGVzGAEgAygLMhUuc2FuZGJveGVzLnYxLlNhbmRib3gSNAoKcGFnaW5hdGlvbhgCIAEoCzIgLmZ1bmN0aW9ucy52MS5QYWdpbmF0aW9uUmVzcG9uc2UiIQoTU3RhcnRTYW5kYm94UmVxdWVzdBIKCgJpZBgBIAEoCSI+ChRTdGFydFNhbmRib3hSZXNwb25zZRImCgdzYW5kYm94GAEgASgLMhUuc2FuZGJveGVzLnYxLlNhbmRib3giIAoSU3RvcFNhbmRib3hSZXF1ZXN0EgoKAmlkGAEgASgJIj0KE1N0b3BTYW5kYm94UmVzcG9uc2USJgoHc2FuZGJveBgBIAEoCzIVLnNhbmRib3hlcy52MS5TYW5kYm94IiIKFERlbGV0ZVNhbmRib3hSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFURlbGV0ZVNhbmRib3hSZXNwb25zZSLHAQoLRXhlY1JlcXVlc3QSEgoKc2FuZGJveF9pZBgBIAEoCRIPCgdjb21tYW5kGAIgAygJEi8KA2VudhgDIAMoCzIiLnNhbmRib3hlcy52MS5FeGVjUmVxdWVzdC5FbnZFbnRyeRITCgt3b3JraW5nX2RpchgEIAEoCRINCgVzdGRpbhgFIAEoDBISCgp0aW1lb3V0X21zGAYgASgDGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMgoKRXhlY1Jlc3VsdBIRCglleGl0X2NvZGUYASABKAUSEQoJdGltZWRfb3V0GAIgASgIImcKDEV4ZWNSZXNwb25zZRIQCgZzdGRvdXQYASABKAxIABIQCgZzdGRlcnIYAiABKAxIABIqCgZyZXN1bHQYAyABKAsyGC5zYW5kYm94ZXMudjEuRXhlY1Jlc3VsdEgAQgcKBWV2ZW50KrgBCg1TYW5kYm94U3RhdHVzEh4KGlNBTkRCT1hfU1RBVFVTX1VOU1BFQ0lGSUVEEAASGwoXU0FOREJPWF9TVEFUVVNfU1RBUlRJTkcQARIaChZTQU5EQk9YX1NUQVRVU19SVU5OSU5HEAISGgoWU0FOREJPWF9TVEFUVVNfU1RPUFBFRBADEhkKFVNBTkRCT1hfU1RBVFVTX0ZBSUxFRBAEEhcKE1NBTkRCT1hfU1RBVFVTX0xPU1QQBWIGcHJvdG8z", [file_functions_v1_common, file_functions_v1_pagination]);
+  fileDesc("ChxzYW5kYm94ZXMvdjEvc2FuZGJveGVzLnByb3RvEgxzYW5kYm94ZXMudjEivQMKB1NhbmRib3gSEQoJdGVuYW50X2lkGAEgASgJEgoKAmlkGAIgASgJEgwKBG5hbWUYAyABKAkSDQoFaW1hZ2UYBCABKAkSFAoMaW1hZ2VfZGlnZXN0GAUgASgJEioKCXJlc291cmNlcxgGIAEoCzIXLmZ1bmN0aW9ucy52MS5SZXNvdXJjZXMSEAoIZGlza19taWIYByABKA0SJgoHbmV0d29yaxgIIAEoDjIVLmZ1bmN0aW9ucy52MS5OZXR3b3JrEisKA2VudhgJIAMoCzIeLnNhbmRib3hlcy52MS5TYW5kYm94LkVudkVudHJ5EisKBnN0YXR1cxgKIAEoDjIbLnNhbmRib3hlcy52MS5TYW5kYm94U3RhdHVzEhYKDnN0YXR1c19tZXNzYWdlGAsgASgJEgwKBGhvc3QYDCABKAkSEgoKY3JlYXRlZF9hdBgNIAEoAxISCgp1cGRhdGVkX2F0GA4gASgDEhIKCnN0YXJ0ZWRfYXQYDyABKAMSEgoKc3RvcHBlZF9hdBgQIAEoAxoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIv8BChRDcmVhdGVTYW5kYm94UmVxdWVzdBIMCgRuYW1lGAEgASgJEg0KBWltYWdlGAIgASgJEioKCXJlc291cmNlcxgDIAEoCzIXLmZ1bmN0aW9ucy52MS5SZXNvdXJjZXMSEAoIZGlza19taWIYBCABKA0SJgoHbmV0d29yaxgFIAEoDjIVLmZ1bmN0aW9ucy52MS5OZXR3b3JrEjgKA2VudhgGIAMoCzIrLnNhbmRib3hlcy52MS5DcmVhdGVTYW5kYm94UmVxdWVzdC5FbnZFbnRyeRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIj8KFUNyZWF0ZVNhbmRib3hSZXNwb25zZRImCgdzYW5kYm94GAEgASgLMhUuc2FuZGJveGVzLnYxLlNhbmRib3giHwoRR2V0U2FuZGJveFJlcXVlc3QSCgoCaWQYASABKAkiPAoSR2V0U2FuZGJveFJlc3BvbnNlEiYKB3NhbmRib3gYASABKAsyFS5zYW5kYm94ZXMudjEuU2FuZGJveCJbChRMaXN0U2FuZGJveGVzUmVxdWVzdBIzCgpwYWdpbmF0aW9uGAEgASgLMh8uZnVuY3Rpb25zLnYxLlBhZ2luYXRpb25SZXF1ZXN0Eg4KBnNlYXJjaBgCIAEoCSJ3ChVMaXN0U2FuZGJveGVzUmVzcG9uc2USKAoJc2FuZGJveGVzGAEgAygLMhUuc2FuZGJveGVzLnYxLlNhbmRib3gSNAoKcGFnaW5hdGlvbhgCIAEoCzIgLmZ1bmN0aW9ucy52MS5QYWdpbmF0aW9uUmVzcG9uc2UiIQoTU3RhcnRTYW5kYm94UmVxdWVzdBIKCgJpZBgBIAEoCSI+ChRTdGFydFNhbmRib3hSZXNwb25zZRImCgdzYW5kYm94GAEgASgLMhUuc2FuZGJveGVzLnYxLlNhbmRib3giIAoSU3RvcFNhbmRib3hSZXF1ZXN0EgoKAmlkGAEgASgJIj0KE1N0b3BTYW5kYm94UmVzcG9uc2USJgoHc2FuZGJveBgBIAEoCzIVLnNhbmRib3hlcy52MS5TYW5kYm94IiIKFERlbGV0ZVNhbmRib3hSZXF1ZXN0EgoKAmlkGAEgASgJIhcKFURlbGV0ZVNhbmRib3hSZXNwb25zZSLHAQoLRXhlY1JlcXVlc3QSEgoKc2FuZGJveF9pZBgBIAEoCRIPCgdjb21tYW5kGAIgAygJEi8KA2VudhgDIAMoCzIiLnNhbmRib3hlcy52MS5FeGVjUmVxdWVzdC5FbnZFbnRyeRITCgt3b3JraW5nX2RpchgEIAEoCRINCgVzdGRpbhgFIAEoDBISCgp0aW1lb3V0X21zGAYgASgDGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMgoKRXhlY1Jlc3VsdBIRCglleGl0X2NvZGUYASABKAUSEQoJdGltZWRfb3V0GAIgASgIImcKDEV4ZWNSZXNwb25zZRIQCgZzdGRvdXQYASABKAxIABIQCgZzdGRlcnIYAiABKAxIABIqCgZyZXN1bHQYAyABKAsyGC5zYW5kYm94ZXMudjEuRXhlY1Jlc3VsdEgAQgcKBWV2ZW50ItgBChBPcGVuU2hlbGxSZXF1ZXN0EhIKCnNhbmRib3hfaWQYASABKAkSDwoHY29tbWFuZBgCIAMoCRI0CgNlbnYYAyADKAsyJy5zYW5kYm94ZXMudjEuT3BlblNoZWxsUmVxdWVzdC5FbnZFbnRyeRITCgt3b3JraW5nX2RpchgEIAEoCRIMCgRyb3dzGAUgASgNEgwKBGNvbHMYBiABKA0SDAoEdGVybRgHIAEoCRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiIKDFNoZWxsU3RhcnRlZBISCgpzZXNzaW9uX2lkGAEgASgJIokBChFPcGVuU2hlbGxSZXNwb25zZRItCgdzdGFydGVkGAEgASgLMhouc2FuZGJveGVzLnYxLlNoZWxsU3RhcnRlZEgAEhAKBm91dHB1dBgCIAEoDEgAEioKBnJlc3VsdBgDIAEoCzIYLnNhbmRib3hlcy52MS5FeGVjUmVzdWx0SABCBwoFZXZlbnQiSQoRV3JpdGVTaGVsbFJlcXVlc3QSEgoKc2FuZGJveF9pZBgBIAEoCRISCgpzZXNzaW9uX2lkGAIgASgJEgwKBGRhdGEYAyABKAwiFAoSV3JpdGVTaGVsbFJlc3BvbnNlIlgKElJlc2l6ZVNoZWxsUmVxdWVzdBISCgpzYW5kYm94X2lkGAEgASgJEhIKCnNlc3Npb25faWQYAiABKAkSDAoEcm93cxgDIAEoDRIMCgRjb2xzGAQgASgNIhUKE1Jlc2l6ZVNoZWxsUmVzcG9uc2UquAEKDVNhbmRib3hTdGF0dXMSHgoaU0FOREJPWF9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdTQU5EQk9YX1NUQVRVU19TVEFSVElORxABEhoKFlNBTkRCT1hfU1RBVFVTX1JVTk5JTkcQAhIaChZTQU5EQk9YX1NUQVRVU19TVE9QUEVEEAMSGQoVU0FOREJPWF9TVEFUVVNfRkFJTEVEEAQSFwoTU0FOREJPWF9TVEFUVVNfTE9TVBAFYgZwcm90bzM", [file_functions_v1_common, file_functions_v1_pagination]);
 
 /**
  * Sandbox is a long-lived microVM with a disk of its own. Commands run in
@@ -481,6 +481,209 @@ export type ExecResponse = Message<"sandboxes.v1.ExecResponse"> & {
  */
 export const ExecResponseSchema: GenMessage<ExecResponse> = /*@__PURE__*/
   messageDesc(file_sandboxes_v1_sandboxes, 15);
+
+/**
+ * OpenShellRequest opens a terminal session in a running sandbox.
+ *
+ * @generated from message sandboxes.v1.OpenShellRequest
+ */
+export type OpenShellRequest = Message<"sandboxes.v1.OpenShellRequest"> & {
+  /**
+   * @generated from field: string sandbox_id = 1;
+   */
+  sandboxId: string;
+
+  /**
+   * command is the process to run, as an argv. Empty is a login shell.
+   *
+   * @generated from field: repeated string command = 2;
+   */
+  command: string[];
+
+  /**
+   * env is added on top of the sandbox's for this session.
+   *
+   * @generated from field: map<string, string> env = 3;
+   */
+  env: { [key: string]: string };
+
+  /**
+   * working_dir is where the process starts. Empty is the image's.
+   *
+   * @generated from field: string working_dir = 4;
+   */
+  workingDir: string;
+
+  /**
+   * rows and cols are the terminal's size. Zero is 24 by 80.
+   *
+   * @generated from field: uint32 rows = 5;
+   */
+  rows: number;
+
+  /**
+   * @generated from field: uint32 cols = 6;
+   */
+  cols: number;
+
+  /**
+   * term is the TERM the process sees. Empty is xterm-256color.
+   *
+   * @generated from field: string term = 7;
+   */
+  term: string;
+};
+
+/**
+ * Describes the message sandboxes.v1.OpenShellRequest.
+ * Use `create(OpenShellRequestSchema)` to create a new message.
+ */
+export const OpenShellRequestSchema: GenMessage<OpenShellRequest> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 16);
+
+/**
+ * ShellStarted names the session, for WriteShell and ResizeShell.
+ *
+ * @generated from message sandboxes.v1.ShellStarted
+ */
+export type ShellStarted = Message<"sandboxes.v1.ShellStarted"> & {
+  /**
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message sandboxes.v1.ShellStarted.
+ * Use `create(ShellStartedSchema)` to create a new message.
+ */
+export const ShellStartedSchema: GenMessage<ShellStarted> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 17);
+
+/**
+ * OpenShellResponse is one event of a terminal session: started first,
+ * then what the terminal prints, then the result, last.
+ *
+ * @generated from message sandboxes.v1.OpenShellResponse
+ */
+export type OpenShellResponse = Message<"sandboxes.v1.OpenShellResponse"> & {
+  /**
+   * @generated from oneof sandboxes.v1.OpenShellResponse.event
+   */
+  event: {
+    /**
+     * @generated from field: sandboxes.v1.ShellStarted started = 1;
+     */
+    value: ShellStarted;
+    case: "started";
+  } | {
+    /**
+     * @generated from field: bytes output = 2;
+     */
+    value: Uint8Array;
+    case: "output";
+  } | {
+    /**
+     * @generated from field: sandboxes.v1.ExecResult result = 3;
+     */
+    value: ExecResult;
+    case: "result";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sandboxes.v1.OpenShellResponse.
+ * Use `create(OpenShellResponseSchema)` to create a new message.
+ */
+export const OpenShellResponseSchema: GenMessage<OpenShellResponse> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 18);
+
+/**
+ * @generated from message sandboxes.v1.WriteShellRequest
+ */
+export type WriteShellRequest = Message<"sandboxes.v1.WriteShellRequest"> & {
+  /**
+   * @generated from field: string sandbox_id = 1;
+   */
+  sandboxId: string;
+
+  /**
+   * @generated from field: string session_id = 2;
+   */
+  sessionId: string;
+
+  /**
+   * data is what was typed, as a terminal would send it.
+   *
+   * @generated from field: bytes data = 3;
+   */
+  data: Uint8Array;
+};
+
+/**
+ * Describes the message sandboxes.v1.WriteShellRequest.
+ * Use `create(WriteShellRequestSchema)` to create a new message.
+ */
+export const WriteShellRequestSchema: GenMessage<WriteShellRequest> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 19);
+
+/**
+ * @generated from message sandboxes.v1.WriteShellResponse
+ */
+export type WriteShellResponse = Message<"sandboxes.v1.WriteShellResponse"> & {
+};
+
+/**
+ * Describes the message sandboxes.v1.WriteShellResponse.
+ * Use `create(WriteShellResponseSchema)` to create a new message.
+ */
+export const WriteShellResponseSchema: GenMessage<WriteShellResponse> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 20);
+
+/**
+ * @generated from message sandboxes.v1.ResizeShellRequest
+ */
+export type ResizeShellRequest = Message<"sandboxes.v1.ResizeShellRequest"> & {
+  /**
+   * @generated from field: string sandbox_id = 1;
+   */
+  sandboxId: string;
+
+  /**
+   * @generated from field: string session_id = 2;
+   */
+  sessionId: string;
+
+  /**
+   * @generated from field: uint32 rows = 3;
+   */
+  rows: number;
+
+  /**
+   * @generated from field: uint32 cols = 4;
+   */
+  cols: number;
+};
+
+/**
+ * Describes the message sandboxes.v1.ResizeShellRequest.
+ * Use `create(ResizeShellRequestSchema)` to create a new message.
+ */
+export const ResizeShellRequestSchema: GenMessage<ResizeShellRequest> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 21);
+
+/**
+ * @generated from message sandboxes.v1.ResizeShellResponse
+ */
+export type ResizeShellResponse = Message<"sandboxes.v1.ResizeShellResponse"> & {
+};
+
+/**
+ * Describes the message sandboxes.v1.ResizeShellResponse.
+ * Use `create(ResizeShellResponseSchema)` to create a new message.
+ */
+export const ResizeShellResponseSchema: GenMessage<ResizeShellResponse> = /*@__PURE__*/
+  messageDesc(file_sandboxes_v1_sandboxes, 22);
 
 /**
  * SandboxStatus is where a sandbox is in its life.
