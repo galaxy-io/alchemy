@@ -1,0 +1,323 @@
+package host
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"net"
+	"net/http"
+	"slices"
+	"sync"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/google/go-containerregistry/pkg/name"
+	"google.golang.org/protobuf/proto"
+
+	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
+	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
+	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
+	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
+	"github.com/galaxy-io/alchemy/internal/driver"
+)
+
+// streamHeaderTimeout bounds how long a server takes to send its headers.
+const streamHeaderTimeout = 10 * time.Second
+
+var (
+	errNoSandboxes       = errors.New("this host runs no sandboxes")
+	errSandboxNotRunning = errors.New("sandbox is not running on this host")
+)
+
+// liveSandbox is a sandbox this host is booting or runs. instance, digest
+// and err are set once ready closes.
+type liveSandbox struct {
+	spec     *hostv1.SandboxSpec
+	ready    chan struct{}
+	instance driver.SandboxInstance
+	digest   string
+	err      error
+	stopping sync.Once
+}
+
+// sandboxError is err as the reply to a server, with a code that says
+// whether another host could do better.
+func sandboxError(err error) *hostv1.Error {
+	code := "internal"
+	switch {
+	case errors.Is(err, errShuttingDown), errors.Is(err, errCommitted):
+		code = "unavailable"
+	case errors.Is(err, errOverBudget), errors.Is(err, errNoSandboxes):
+		code = "failed_precondition"
+	}
+	return &hostv1.Error{Code: code, Message: err.Error()}
+}
+
+func (h *Host) handleSandboxStart(ctx context.Context, data []byte) proto.Message {
+	req := &hostv1.StartSandboxRequest{}
+	if err := proto.Unmarshal(data, req); err != nil {
+		return &hostv1.StartSandboxResponse{Error: &hostv1.Error{Code: "invalid_argument", Message: err.Error()}}
+	}
+	ctx, cancel := context.WithTimeout(ctx, h.cfg.BuildTimeout)
+	defer cancel()
+	start := time.Now()
+	digest, err := h.startSandbox(ctx, req.GetSandbox())
+	if err != nil {
+		h.log.Warn("sandbox start failed", "sandbox_id", req.GetSandbox().GetId(), "err", err)
+		return &hostv1.StartSandboxResponse{Error: sandboxError(err)}
+	}
+	h.log.Info("sandbox running", "sandbox_id", req.GetSandbox().GetId(), "digest", digest, "took", time.Since(start).Round(time.Millisecond))
+	return &hostv1.StartSandboxResponse{Digest: digest}
+}
+
+func (h *Host) handleSandboxStop(ctx context.Context, data []byte) proto.Message {
+	req := &hostv1.StopSandboxRequest{}
+	if err := proto.Unmarshal(data, req); err != nil {
+		return &hostv1.StopSandboxResponse{Error: &hostv1.Error{Code: "invalid_argument", Message: err.Error()}}
+	}
+	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
+	defer cancel()
+	if err := h.stopSandbox(ctx, req.GetId()); err != nil {
+		return &hostv1.StopSandboxResponse{Error: sandboxError(err)}
+	}
+	return &hostv1.StopSandboxResponse{}
+}
+
+func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Message {
+	req := &hostv1.RemoveSandboxRequest{}
+	if err := proto.Unmarshal(data, req); err != nil {
+		return &hostv1.RemoveSandboxResponse{Error: &hostv1.Error{Code: "invalid_argument", Message: err.Error()}}
+	}
+	if h.sandboxer == nil {
+		return &hostv1.RemoveSandboxResponse{}
+	}
+	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
+	defer cancel()
+	if err := h.stopSandbox(ctx, req.GetId()); err != nil {
+		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
+	}
+	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
+		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
+	}
+	return &hostv1.RemoveSandboxResponse{}
+}
+
+// startSandbox boots spec within the memory budget and returns the digest
+// it runs. A sandbox that is booting or runs already is waited on instead.
+func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (string, error) {
+	if h.sandboxer == nil {
+		return "", errNoSandboxes
+	}
+	h.mu.Lock()
+	if live := h.sandboxes[spec.GetId()]; live != nil {
+		h.mu.Unlock()
+		select {
+		case <-live.ready:
+			return live.digest, live.err
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	if err := h.makeRoomLocked(ctx, int64(spec.GetMemoryMib())); err != nil {
+		h.mu.Unlock()
+		return "", err
+	}
+	live := &liveSandbox{spec: spec, ready: make(chan struct{})}
+	h.sandboxes[spec.GetId()] = live
+	h.mu.Unlock()
+
+	in, digest, err := h.bootSandbox(ctx, spec)
+	h.mu.Lock()
+	live.instance, live.digest, live.err = in, digest, err
+	if err != nil {
+		delete(h.sandboxes, spec.GetId())
+	}
+	h.mu.Unlock()
+	close(live.ready)
+	return digest, err
+}
+
+// bootSandbox resolves spec's image, at its digest once it has one, and
+// boots the sandbox on its disk.
+func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (driver.SandboxInstance, string, error) {
+	ref, err := pinned(spec.GetImage(), spec.GetDigest())
+	if err != nil {
+		return nil, "", err
+	}
+	// Held as a build holds it, so eviction leaves the image's drive alone.
+	h.drives.RLock()
+	defer h.drives.RUnlock()
+	img, err := h.sandboxer.Image(ctx, ref)
+	if err != nil {
+		return nil, "", fmt.Errorf("image: %w", err)
+	}
+	env := make(map[string]string, len(img.Env)+len(spec.GetEnv()))
+	maps.Copy(env, img.Env)
+	maps.Copy(env, spec.GetEnv())
+	in, err := h.sandboxer.StartSandbox(ctx, &driver.Sandbox{
+		ID:         spec.GetId(),
+		Digest:     img.Digest,
+		Env:        env,
+		WorkingDir: img.WorkingDir,
+		Hostname:   spec.GetHostname(),
+		VCPUs:      spec.GetVcpus(),
+		MemoryMiB:  spec.GetMemoryMib(),
+		DiskMiB:    spec.GetDiskMib(),
+		Egress:     spec.GetNetwork() == functionsv1.Network_NETWORK_EGRESS,
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	return in, img.Digest, nil
+}
+
+// pinned is image at digest, the reference a sandbox's disk was made on.
+func pinned(image, digest string) (string, error) {
+	if digest == "" {
+		return image, nil
+	}
+	ref, err := name.ParseReference(image)
+	if err != nil {
+		return "", fmt.Errorf("image: %w", err)
+	}
+	return ref.Context().Digest(digest).String(), nil
+}
+
+// stopSandbox stops id once it has booted and forgets it. The disk stays.
+// A sandbox this host does not run is stopped already.
+func (h *Host) stopSandbox(ctx context.Context, id string) error {
+	h.mu.Lock()
+	live := h.sandboxes[id]
+	h.mu.Unlock()
+	if live == nil {
+		return nil
+	}
+	select {
+	case <-live.ready:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	if live.err != nil {
+		return nil
+	}
+	live.stopping.Do(func() {
+		// The microVM is gone either way, and the disk's journal covers a
+		// stop that did not flush.
+		if err := live.instance.Stop(ctx); err != nil {
+			h.log.Warn("sandbox stopped without a clean flush", "sandbox_id", id, "err", err)
+		}
+		h.mu.Lock()
+		if h.sandboxes[id] == live {
+			delete(h.sandboxes, id)
+		}
+		h.mu.Unlock()
+		h.log.Info("sandbox stopped", "sandbox_id", id)
+	})
+	return nil
+}
+
+// stopSandboxes stops every sandbox, so each disk is flushed before the
+// host exits.
+func (h *Host) stopSandboxes() {
+	h.mu.Lock()
+	ids := slices.Collect(maps.Keys(h.sandboxes))
+	h.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), releaseTimeout)
+	defer cancel()
+	var wg sync.WaitGroup
+	for _, id := range ids {
+		wg.Go(func() { _ = h.stopSandbox(ctx, id) })
+	}
+	wg.Wait()
+}
+
+// runningSandboxes is the ids of the sandboxes that have booted, sorted.
+func (h *Host) runningSandboxes() []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var ids []string
+	for id, live := range h.sandboxes {
+		if live.booted() {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// booted reports whether the sandbox runs, as opposed to still booting.
+func (live *liveSandbox) booted() bool {
+	select {
+	case <-live.ready:
+		return live.err == nil
+	default:
+		return false
+	}
+}
+
+// sandboxInstance returns the running sandbox id.
+func (h *Host) sandboxInstance(id string) (driver.SandboxInstance, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if live := h.sandboxes[id]; live != nil && live.booted() {
+		return live.instance, nil
+	}
+	return nil, errSandboxNotRunning
+}
+
+// serveStreams serves HostService on StreamAddr until stop is called.
+func (h *Host) serveStreams() (stop func(), err error) {
+	if h.cfg.StreamAddr == "" {
+		return func() {}, nil
+	}
+	ln, err := net.Listen("tcp", h.cfg.StreamAddr)
+	if err != nil {
+		return nil, fmt.Errorf("stream port: %w", err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle(hostv1connect.NewHostServiceHandler(streams{h}))
+	// Unencrypted HTTP/2, as the server's own port serves.
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+	srv := &http.Server{Handler: mux, Protocols: protocols, ReadHeaderTimeout: streamHeaderTimeout}
+	go func() { _ = srv.Serve(ln) }()
+	h.log.Info("host streams listening", "addr", ln.Addr().String(), "advertised", h.cfg.StreamAdvertise)
+	return func() { _ = srv.Close() }, nil
+}
+
+// streams is HostService: what servers reach on the host's own port.
+type streams struct{ host *Host }
+
+// Exec runs one command in a sandbox and relays its events.
+func (s streams) Exec(ctx context.Context, req *connect.Request[hostv1.ExecRequest], stream *connect.ServerStream[hostv1.ExecResponse]) error {
+	in, err := s.host.sandboxInstance(req.Msg.GetSandboxId())
+	if err != nil {
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	send := func(ev *supervisorv1.ExecResponse) error {
+		return stream.Send(&hostv1.ExecResponse{Event: ev})
+	}
+	stdout := eventWriter(func(p []byte) error {
+		return send(&supervisorv1.ExecResponse{Event: &supervisorv1.ExecResponse_Stdout{Stdout: p}})
+	})
+	stderr := eventWriter(func(p []byte) error {
+		return send(&supervisorv1.ExecResponse{Event: &supervisorv1.ExecResponse_Stderr{Stderr: p}})
+	})
+	result, err := in.Exec(ctx, req.Msg.GetCommand(), stdout, stderr)
+	if err != nil {
+		return err
+	}
+	return send(&supervisorv1.ExecResponse{Event: &supervisorv1.ExecResponse_Result{Result: result}})
+}
+
+// eventWriter sends each write as one event.
+type eventWriter func(p []byte) error
+
+func (w eventWriter) Write(p []byte) (int, error) {
+	if err := w(p); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}

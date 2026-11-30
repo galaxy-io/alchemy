@@ -13,6 +13,7 @@ data:
   PREWARM_COUNT: {{ .Values.host.prewarmCount | quote }}
   SNAPSHOTS_ENABLED: {{ .Values.host.snapshots.enabled | quote }}
   CONSOLE_ENABLED: {{ .Values.host.console.enabled | quote }}
+  STREAM_ADDR: {{ printf ":%d" (int .Values.host.streamPort) | quote }}
   # Eviction
   KEPT_VERSIONS: {{ .Values.host.eviction.keptVersions | quote }}
   VERSION_IDLE_TTL: {{ .Values.host.eviction.versionIdleTTL | quote }}

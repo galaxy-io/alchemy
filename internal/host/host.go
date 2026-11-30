@@ -72,6 +72,11 @@ type Config struct {
 	SecretsRefresh    time.Duration
 	BuildTimeout      time.Duration
 	HeartbeatInterval time.Duration
+	// StreamAddr is where the host serves HostService, such as :8790. Empty
+	// serves none, and commands cannot reach the host's sandboxes.
+	StreamAddr string
+	// StreamAdvertise is the address servers dial to reach StreamAddr.
+	StreamAdvertise string
 }
 
 // DefaultConfig returns the defaults a host starts with.
@@ -91,6 +96,7 @@ func DefaultConfig() Config {
 type Host struct {
 	cfg       Config
 	driver    driver.Driver
+	sandboxer driver.Sandboxes // nil when the driver runs no sandboxes
 	bus       *bus.Bus
 	logs      *blob.Bucket // nil keeps function logs on the bus only
 	layers    *blob.Bucket // nil means builds with layers fail
@@ -137,6 +143,7 @@ type Host struct {
 	running         map[functionKey]int32                // invocations running, by function
 	functionConfigs map[functionKey]cachedFunctionConfig // function configs as last read, by function
 	filling         map[string]int                       // prewarm boots in flight, by artifact id
+	sandboxes       map[string]*liveSandbox              // sandboxes booting and running, by id
 }
 
 // New returns a host that is not yet serving; Run starts it. Function logs
@@ -148,9 +155,11 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		return nil, err
 	}
 	bg, stop := context.WithCancel(context.Background())
+	sandboxer, _ := d.(driver.Sandboxes)
 	h := &Host{
 		cfg:             cfg,
 		driver:          d,
+		sandboxer:       sandboxer,
 		bus:             b,
 		logs:            logBucket,
 		layers:          artifactBucket,
@@ -173,6 +182,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		building:        make(map[string]*pendingBuild),
 		running:         make(map[functionKey]int32),
 		functionConfigs: make(map[functionKey]cachedFunctionConfig),
+		sandboxes:       make(map[string]*liveSandbox),
 	}
 	if err := metrics.WatchHost(h.state); err != nil {
 		log.Warn("watch host metrics", "err", err)
@@ -184,6 +194,11 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 // Run subscribes to the host subjects and heartbeats until ctx ends, then
 // tears down what is still running.
 func (h *Host) Run(ctx context.Context) error {
+	stopStreams, err := h.serveStreams()
+	if err != nil {
+		return err
+	}
+	defer stopStreams()
 	subs := []*bus.Subscription{}
 	for _, s := range []struct {
 		subject, queue string
@@ -194,6 +209,9 @@ func (h *Host) Run(ctx context.Context) error {
 		// Invocations come from the queue.
 		{bus.HostBuildSubject(h.cfg.Name), "", h.handleBuild, buildError("unavailable", errShuttingDown)},
 		{bus.HostCompileSubject(h.cfg.Name), "", h.countCompile, compileError("unavailable", errShuttingDown)},
+		{bus.HostSandboxStartSubject(h.cfg.Name), "", h.handleSandboxStart, &hostv1.StartSandboxResponse{Error: sandboxError(errShuttingDown)}},
+		{bus.HostSandboxStopSubject(h.cfg.Name), "", h.handleSandboxStop, &hostv1.StopSandboxResponse{Error: sandboxError(errShuttingDown)}},
+		{bus.HostSandboxRemoveSubject(h.cfg.Name), "", h.handleSandboxRemove, &hostv1.RemoveSandboxResponse{Error: sandboxError(errShuttingDown)}},
 		{bus.DescribeSubject, "", h.handleDescribe, nil},
 		{bus.InstancesSubject, "", h.handleInstances, nil},
 		{bus.HostSecretsInvalidateSubject, "", h.handleSecretsInvalidate, nil},
@@ -256,6 +274,9 @@ var errShuttingDown = errors.New("host is shutting down")
 // errOverBudget is an artifact that needs more memory than the host has at all.
 var errOverBudget = errors.New("function needs more memory than the host budget")
 
+// errCommitted is a host whose memory is all in use right now.
+var errCommitted = errors.New("host memory is committed")
+
 // shutdownGrace is how long in-flight builds and invocations get to finish
 // once the host stops taking work, inside the chart's termination grace.
 const shutdownGrace = 40 * time.Second
@@ -291,6 +312,7 @@ func (h *Host) enter() bool {
 // queued its record, and the queue publishes what is left.
 func (h *Host) shutdown(stopRecords context.CancelFunc) {
 	h.drainWarm()
+	h.stopSandboxes()
 	done := make(chan struct{})
 	go func() {
 		h.handlers.Wait()
@@ -308,7 +330,7 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 }
 
 func (h *Host) heartbeat() {
-	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: h.describe(), Artifacts: h.artifactStates(), Running: h.runningByFunction(), SecretsKey: h.sealKey.Public()}); err != nil {
+	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: h.describe(), Artifacts: h.artifactStates(), Running: h.runningByFunction(), SecretsKey: h.sealKey.Public(), Sandboxes: h.runningSandboxes(), StreamAddr: h.cfg.StreamAdvertise}); err != nil {
 		h.log.Warn("heartbeat", "err", err)
 	}
 }
@@ -776,21 +798,29 @@ func (h *Host) admit(ctx context.Context, a *hostv1.Artifact) (*liveInstance, er
 		h.prewarmLocked(a)
 		return live, nil
 	}
-	need := int64(a.GetMemoryMib())
+	if err := h.makeRoomLocked(ctx, int64(a.GetMemoryMib())); err != nil {
+		return nil, err
+	}
+	return h.trackLocked(a), nil
+}
+
+// makeRoomLocked leaves need MiB of the memory budget free, evicting warm
+// instances, least recently used first, when it has to.
+func (h *Host) makeRoomLocked(ctx context.Context, need int64) error {
 	if h.cfg.MemoryMiB > 0 && need > h.cfg.MemoryMiB {
-		return nil, fmt.Errorf("%w (%d of %d MiB)", errOverBudget, need, h.cfg.MemoryMiB)
+		return fmt.Errorf("%w (%d of %d MiB)", errOverBudget, need, h.cfg.MemoryMiB)
 	}
 	for h.cfg.MemoryMiB > 0 && h.committedLocked()+need > h.cfg.MemoryMiB {
 		victim := h.oldestWarmLocked()
 		if victim == nil {
-			return nil, fmt.Errorf("host memory is committed (%d of %d MiB)", h.committedLocked(), h.cfg.MemoryMiB)
+			return fmt.Errorf("%w (%d of %d MiB)", errCommitted, h.committedLocked(), h.cfg.MemoryMiB)
 		}
 		h.unwarmLocked(victim)
 		delete(h.instances, victim.key)
 		h.metrics.WarmEvicted(ctx, telemetry.EvictedForMemory, 1)
 		h.tasks.Go(func() { h.kill(victim) })
 	}
-	return h.trackLocked(a), nil
+	return nil
 }
 
 // admitCode fails an attempt that can never fit and hands on one that is full now.
@@ -940,6 +970,9 @@ func (h *Host) committedLocked() int64 {
 	var total int64
 	for _, live := range h.instances {
 		total += int64(live.artifact.GetMemoryMib())
+	}
+	for _, sb := range h.sandboxes {
+		total += int64(sb.spec.GetMemoryMib())
 	}
 	return total
 }

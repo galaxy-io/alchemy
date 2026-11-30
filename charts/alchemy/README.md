@@ -220,6 +220,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.serviceAccount.annotations | object | `{}` | Annotations for the chart-created host ServiceAccount. |
 | host.serviceAccount.name | string | `""` | Existing ServiceAccount name for hosts. When set, the chart does not create one. |
 | host.snapshots.enabled | bool | `true` | Snapshot every version after its build and restore it per invocation instead of booting a kernel (`SNAPSHOTS_ENABLED`). |
+| host.streamPort | int | `8790` | Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial each host's pod address on it. |
 | host.terminationGracePeriodSeconds | int | `60` | Seconds a host gets to stop its microVMs on shutdown. |
 | host.tolerations | list | `[{"effect":"NoSchedule","key":"alchemy.getgalaxy.io/kvm","operator":"Equal","value":"true"}]` | Tolerations for hosts. The default tolerates the taint that keeps everything else off KVM nodes: `alchemy.getgalaxy.io/kvm=true:NoSchedule`. |
 | host.warmInstanceTTL | string | `"5m"` | How long a finished instance stays booted for the next invocation (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh. |
