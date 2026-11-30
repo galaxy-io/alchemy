@@ -340,6 +340,41 @@ func (s streams) Exec(ctx context.Context, req *connect.Request[hostv1.ExecReque
 	return send(&supervisorv1.ExecResponse{Event: &supervisorv1.ExecResponse_Result{Result: result}})
 }
 
+// OpenShell runs a terminal session in a sandbox and relays its events.
+func (s streams) OpenShell(ctx context.Context, req *connect.Request[hostv1.OpenShellRequest], stream *connect.ServerStream[hostv1.OpenShellResponse]) error {
+	in, err := s.host.sandboxInstance(req.Msg.GetSandboxId())
+	if err != nil {
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	return in.OpenShell(ctx, req.Msg.GetShell(), func(ev *supervisorv1.OpenShellResponse) error {
+		return stream.Send(&hostv1.OpenShellResponse{Event: ev})
+	})
+}
+
+// WriteShell types into a terminal session of a sandbox.
+func (s streams) WriteShell(ctx context.Context, req *connect.Request[hostv1.WriteShellRequest]) (*connect.Response[hostv1.WriteShellResponse], error) {
+	in, err := s.host.sandboxInstance(req.Msg.GetSandboxId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	if err := in.WriteShell(ctx, req.Msg.GetWrite()); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&hostv1.WriteShellResponse{}), nil
+}
+
+// ResizeShell resizes a terminal session of a sandbox.
+func (s streams) ResizeShell(ctx context.Context, req *connect.Request[hostv1.ResizeShellRequest]) (*connect.Response[hostv1.ResizeShellResponse], error) {
+	in, err := s.host.sandboxInstance(req.Msg.GetSandboxId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	if err := in.ResizeShell(ctx, req.Msg.GetResize()); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&hostv1.ResizeShellResponse{}), nil
+}
+
 // eventWriter sends each write as one event.
 type eventWriter func(p []byte) error
 
