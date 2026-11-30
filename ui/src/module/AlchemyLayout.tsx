@@ -6,6 +6,7 @@ import MainLayout from "@/layouts/main/MainLayout";
 
 import CreateFunctionModal from "@/pages/functions/components/create/CreateFunctionModal";
 import InvocationDrawer from "@/pages/invocations/components/drawer/InvocationDrawer";
+import CreateSandboxModal from "@/pages/sandboxes/components/create/CreateSandboxModal";
 
 import { GALAXY_DEFAULT_PRODUCT_URLS } from "@/module/constants";
 import {
@@ -116,6 +117,7 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
         onClose={handleCloseFlow}
         onCreated={handleFunctionCreated}
       />
+      <CreateSandboxModal isOpen={flow === Flow.CREATE_SANDBOX} onClose={closeFlow} />
     </>
   );
 };

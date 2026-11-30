@@ -46,7 +46,7 @@ pnpm check:host      # type-check and build the fixture host against the package
 | `./routes` | one `*RouteOptions` per page, plus `alchemyLayoutRouteOptions` and `alchemyNotFoundRouteOptions` |
 | `./AlchemyLayout` | the shell, its sidebar and the URL-driven drawer and modals |
 | `./commands` | `useAlchemyCommandItems({ base, transport })` for a host command palette |
-| `./pages/<Page>` | `ObservabilityPage`, `FunctionsPage`, `FunctionPage`, `FunctionOverviewPage`, `FunctionWorkbenchPage`, `FunctionContractPage`, `FunctionVersionsPage`, `FunctionInvocationsPage`, `FunctionSettingsPage`, `InvocationsPage`, `HostsPage`, `NotFoundPage` |
+| `./pages/<Page>` | `ObservabilityPage`, `FunctionsPage`, `FunctionPage`, `FunctionOverviewPage`, `FunctionWorkbenchPage`, `FunctionContractPage`, `FunctionVersionsPage`, `FunctionInvocationsPage`, `FunctionSettingsPage`, `InvocationsPage`, `SandboxesPage`, `HostsPage`, `NotFoundPage` |
 | `./styles.css` | every class the module renders, all prefixed `alchemy-` |
 
 `fixtures/host/` is the reference host and the executable copy of this contract. A host does the following.
