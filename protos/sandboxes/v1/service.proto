@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package sandboxes.v1;
+
+import "sandboxes/v1/sandboxes.proto";
+
+// SandboxesService runs sandboxes: microVMs that stay up, keep a disk and
+// take commands.
+service SandboxesService {
+  // CreateSandbox returns once the sandbox runs. A first start on a host
+  // pulls the image, so it can take a while.
+  rpc CreateSandbox(CreateSandboxRequest) returns (CreateSandboxResponse);
+  rpc GetSandbox(GetSandboxRequest) returns (GetSandboxResponse);
+  rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse);
+  // StartSandbox boots a stopped or failed sandbox on its disk.
+  rpc StartSandbox(StartSandboxRequest) returns (StartSandboxResponse);
+  // StopSandbox ends every process in the sandbox and keeps its disk.
+  rpc StopSandbox(StopSandboxRequest) returns (StopSandboxResponse);
+  // DeleteSandbox stops the sandbox and deletes its disk.
+  rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse);
+
+  // Exec runs one command and streams its output. Commands run side by
+  // side, and a command ends when its call does. An RPC error means the
+  // command did not run to an end: a command that ran, whatever its exit
+  // code, ends the stream with an ExecResult.
+  rpc Exec(ExecRequest) returns (stream ExecResponse);
+}
