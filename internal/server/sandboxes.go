@@ -1,0 +1,523 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
+	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
+	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
+	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
+	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
+	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
+	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
+	"github.com/galaxy-io/alchemy/internal/bus"
+)
+
+const (
+	// defaultSandboxRuntime is the image of a sandbox that names none,
+	// under RuntimeImagePrefix.
+	defaultSandboxRuntime   = "sandbox:24.04"
+	defaultSandboxVCPUs     = 1
+	defaultSandboxMemoryMiB = 512
+	defaultSandboxDiskMiB   = 10 << 10
+	minSandboxDiskMiB       = 64
+	maxSandboxDiskMiB       = 100 << 10
+	// sandboxStartMargin is how long past the host's own limit a server
+	// waits for a start's reply.
+	sandboxStartMargin = 15 * time.Second
+	// sandboxStopTimeout covers the guest's shutdown and the host's wait.
+	sandboxStopTimeout = 45 * time.Second
+	// sandboxDiscardTimeout bounds cleaning up after a create that failed.
+	sandboxDiscardTimeout = 30 * time.Second
+	// sandboxIDPrefix is how many characters of its id name an unnamed
+	// sandbox's guest.
+	sandboxIDPrefix = 8
+)
+
+// hostLabel is a name that can be a guest's hostname as it is.
+var hostLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// SandboxesService implements sandboxes.v1: sandboxes are rows in the
+// store, placed on a host that holds the disk and runs the microVM.
+type SandboxesService struct {
+	sandboxesv1connect.UnimplementedSandboxesServiceHandler
+
+	svc *Service
+	// streams dials hosts' own ports, for what does not fit the bus.
+	streams *http.Client
+}
+
+// NewSandboxesService returns the sandboxes handler, scoped to each
+// request's tenant.
+func (s *Service) NewSandboxesService() *SandboxesService {
+	// Hosts serve unencrypted HTTP/2, which carries many commands on one
+	// connection.
+	protocols := new(http.Protocols)
+	protocols.SetUnencryptedHTTP2(true)
+	return &SandboxesService{svc: s, streams: &http.Client{Transport: &http.Transport{Protocols: protocols}}}
+}
+
+// CreateSandbox makes a sandbox and starts it on the least loaded host with
+// room. A sandbox that does not start is not kept.
+func (a *SandboxesService) CreateSandbox(ctx context.Context, req *connect.Request[sandboxesv1.CreateSandboxRequest]) (*connect.Response[sandboxesv1.CreateSandboxResponse], error) {
+	tenant, err := tenantFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	params, err := a.svc.sandboxParams(tenant, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	row, err := a.svc.store.CreateSandbox(ctx, params)
+	if err != nil {
+		return nil, storeError(err, "a sandbox named %q already exists", params.Name)
+	}
+	started, err := a.svc.startSandbox(ctx, row)
+	if err != nil {
+		a.svc.discardSandbox(started)
+		return nil, err
+	}
+	return connect.NewResponse(&sandboxesv1.CreateSandboxResponse{Sandbox: sandboxProto(started)}), nil
+}
+
+// GetSandbox returns one sandbox.
+func (a *SandboxesService) GetSandbox(ctx context.Context, req *connect.Request[sandboxesv1.GetSandboxRequest]) (*connect.Response[sandboxesv1.GetSandboxResponse], error) {
+	row, err := a.sandbox(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&sandboxesv1.GetSandboxResponse{Sandbox: sandboxProto(row)}), nil
+}
+
+// ListSandboxes returns the tenant's sandboxes, oldest first.
+func (a *SandboxesService) ListSandboxes(ctx context.Context, req *connect.Request[sandboxesv1.ListSandboxesRequest]) (*connect.Response[sandboxesv1.ListSandboxesResponse], error) {
+	tenant, err := tenantFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := pageFor(req.Msg.GetPagination())
+	if err != nil {
+		return nil, err
+	}
+	search := strings.TrimSpace(req.Msg.GetSearch())
+	rows, err := a.svc.store.ListSandboxes(ctx, sqlcgen.ListSandboxesParams{TenantID: tenant, Search: search, RowLimit: p.limit, RowOffset: p.offset})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	total, err := a.svc.store.CountSandboxes(ctx, sqlcgen.CountSandboxesParams{TenantID: tenant, Search: search})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	resp := &sandboxesv1.ListSandboxesResponse{Pagination: p.response(len(rows), total)}
+	for _, row := range rows {
+		resp.Sandboxes = append(resp.Sandboxes, sandboxProto(row))
+	}
+	return connect.NewResponse(resp), nil
+}
+
+// StartSandbox boots a stopped or failed sandbox on the host that holds
+// its disk.
+func (a *SandboxesService) StartSandbox(ctx context.Context, req *connect.Request[sandboxesv1.StartSandboxRequest]) (*connect.Response[sandboxesv1.StartSandboxResponse], error) {
+	tenant, err := tenantFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	row, err := a.svc.store.ClaimSandboxStart(ctx, sqlcgen.ClaimSandboxStartParams{TenantID: tenant, ID: req.Msg.GetId()})
+	if errors.Is(err, pgx.ErrNoRows) {
+		current, err := a.sandbox(ctx, req.Msg.GetId())
+		if err != nil {
+			return nil, err
+		}
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("sandbox is %s", current.Status))
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	started, err := a.svc.startSandbox(ctx, row)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&sandboxesv1.StartSandboxResponse{Sandbox: sandboxProto(started)}), nil
+}
+
+// StopSandbox has the sandbox's host stop it. Its disk stays on that host.
+func (a *SandboxesService) StopSandbox(ctx context.Context, req *connect.Request[sandboxesv1.StopSandboxRequest]) (*connect.Response[sandboxesv1.StopSandboxResponse], error) {
+	row, err := a.sandbox(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, err
+	}
+	switch row.Status {
+	case sqlcgen.SandboxStatusStopped:
+		return connect.NewResponse(&sandboxesv1.StopSandboxResponse{Sandbox: sandboxProto(row)}), nil
+	case sqlcgen.SandboxStatusRunning:
+	default:
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("sandbox is %s", row.Status))
+	}
+	// The stop goes on when the caller goes away, as the guest's does.
+	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
+	defer cancel()
+	resp := &hostv1.StopSandboxResponse{}
+	if err := a.svc.hostRequest(stopCtx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp); err != nil {
+		return nil, err
+	}
+	if err := hostError(resp.GetError()); err != nil {
+		return nil, err
+	}
+	stopped, err := a.svc.store.SetSandboxStopped(stopCtx, row.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		stopped, err = a.sandbox(ctx, row.ID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&sandboxesv1.StopSandboxResponse{Sandbox: sandboxProto(stopped)}), nil
+}
+
+// DeleteSandbox stops the sandbox, deletes its disk and forgets it. The
+// disk of a sandbox whose host is not up goes with that host.
+func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Request[sandboxesv1.DeleteSandboxRequest]) (*connect.Response[sandboxesv1.DeleteSandboxResponse], error) {
+	row, err := a.sandbox(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if err := a.svc.removeSandbox(ctx, row); err != nil {
+		return nil, err
+	}
+	if _, err := a.svc.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&sandboxesv1.DeleteSandboxResponse{}), nil
+}
+
+// Exec runs one command in a running sandbox, relaying the stream from the
+// sandbox's host.
+func (a *SandboxesService) Exec(ctx context.Context, req *connect.Request[sandboxesv1.ExecRequest], stream *connect.ServerStream[sandboxesv1.ExecResponse]) error {
+	row, err := a.sandbox(ctx, req.Msg.GetSandboxId())
+	if err != nil {
+		return err
+	}
+	switch {
+	case row.Status != sqlcgen.SandboxStatusRunning:
+		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("sandbox is %s", row.Status))
+	case len(req.Msg.GetCommand()) == 0:
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("command is required"))
+	case len(req.Msg.GetStdin()) > a.svc.cfg.MaxPayloadBytes:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("stdin is over %d bytes", a.svc.cfg.MaxPayloadBytes))
+	case req.Msg.GetTimeoutMs() < 0:
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("timeout_ms is negative"))
+	}
+	addr := a.svc.streamAddr(row.Host)
+	if addr == "" {
+		return connect.NewError(connect.CodeUnavailable, fmt.Errorf("host %s, which runs the sandbox, is not reachable", row.Host))
+	}
+	events, err := hostv1connect.NewHostServiceClient(a.streams, "http://"+addr).Exec(ctx, connect.NewRequest(&hostv1.ExecRequest{
+		SandboxId: row.ID,
+		Command: &supervisorv1.ExecRequest{
+			Argv:       req.Msg.GetCommand(),
+			Env:        req.Msg.GetEnv(),
+			WorkingDir: req.Msg.GetWorkingDir(),
+			Stdin:      req.Msg.GetStdin(),
+			TimeoutMs:  req.Msg.GetTimeoutMs(),
+		},
+	}))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = events.Close() }()
+	for events.Receive() {
+		if out := execEvent(events.Msg().GetEvent()); out != nil {
+			if err := stream.Send(out); err != nil {
+				return err
+			}
+		}
+	}
+	return events.Err()
+}
+
+// execEvent is a guest's event as the API's.
+func execEvent(ev *supervisorv1.ExecResponse) *sandboxesv1.ExecResponse {
+	switch e := ev.GetEvent().(type) {
+	case *supervisorv1.ExecResponse_Stdout:
+		return &sandboxesv1.ExecResponse{Event: &sandboxesv1.ExecResponse_Stdout{Stdout: e.Stdout}}
+	case *supervisorv1.ExecResponse_Stderr:
+		return &sandboxesv1.ExecResponse{Event: &sandboxesv1.ExecResponse_Stderr{Stderr: e.Stderr}}
+	case *supervisorv1.ExecResponse_Result:
+		return &sandboxesv1.ExecResponse{Event: &sandboxesv1.ExecResponse_Result{Result: &sandboxesv1.ExecResult{
+			ExitCode: e.Result.GetExitCode(),
+			TimedOut: e.Result.GetTimedOut(),
+		}}}
+	}
+	return nil
+}
+
+// sandbox reads one of the request's tenant's sandboxes.
+func (a *SandboxesService) sandbox(ctx context.Context, id string) (*sqlcgen.Sandbox, error) {
+	tenant, err := tenantFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	row, err := a.svc.store.GetSandbox(ctx, sqlcgen.GetSandboxParams{TenantID: tenant, ID: id})
+	if err != nil {
+		return nil, notFound(err, "sandbox %q not found", id)
+	}
+	return row, nil
+}
+
+// sandboxParams validates a create request and fills in its defaults.
+func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxRequest) (sqlcgen.CreateSandboxParams, error) {
+	invalid := func(format string, args ...any) (sqlcgen.CreateSandboxParams, error) {
+		return sqlcgen.CreateSandboxParams{}, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(format, args...))
+	}
+	name := strings.TrimSpace(req.GetName())
+	if len(name) > maxNameLen {
+		return invalid("name is longer than %d bytes", maxNameLen)
+	}
+	image := strings.TrimSpace(req.GetImage())
+	if image == "" {
+		image = s.cfg.RuntimeImagePrefix + "/" + defaultSandboxRuntime
+	}
+	vcpus := cmpNonZero(req.GetResources().GetVcpus(), defaultSandboxVCPUs)
+	memory := cmpNonZero(req.GetResources().GetMemoryMib(), defaultSandboxMemoryMiB)
+	disk := cmpNonZero(req.GetDiskMib(), defaultSandboxDiskMiB)
+	switch {
+	case vcpus > maxVCPUs:
+		return invalid("resources.vcpus exceeds the maximum of %d", maxVCPUs)
+	case memory < minMemoryMiB || memory > maxMemoryMiB:
+		return invalid("resources.memory_mib must be between %d and %d", minMemoryMiB, maxMemoryMiB)
+	case disk < minSandboxDiskMiB || disk > maxSandboxDiskMiB:
+		return invalid("disk_mib must be between %d and %d", minSandboxDiskMiB, maxSandboxDiskMiB)
+	}
+	network, err := validNetwork(req.GetNetwork())
+	if err != nil {
+		return sqlcgen.CreateSandboxParams{}, err
+	}
+	env := req.GetEnv()
+	if env == nil {
+		env = map[string]string{}
+	}
+	raw, err := json.Marshal(env)
+	if err != nil {
+		return invalid("env: %v", err)
+	}
+	return sqlcgen.CreateSandboxParams{
+		TenantID:  tenant,
+		Name:      name,
+		Image:     image,
+		Vcpus:     int32(vcpus),  //nolint:gosec // bounded above
+		MemoryMib: int32(memory), //nolint:gosec // bounded above
+		DiskMib:   int32(disk),   //nolint:gosec // bounded above
+		Network:   int32(network),
+		Env:       raw,
+	}, nil
+}
+
+// cmpNonZero is v, or fallback when v is zero.
+func cmpNonZero(v, fallback uint32) uint32 {
+	if v == 0 {
+		return fallback
+	}
+	return v
+}
+
+// startSandbox boots a sandbox that is starting and records how that went.
+// It goes on when the caller goes away, so the row never stays starting.
+// On failure it returns the row as recorded beside the error.
+func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlcgen.Sandbox, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.cfg.BuildTimeout+2*sandboxStartMargin)
+	defer cancel()
+	host, digest, err := s.placeSandbox(ctx, row)
+	if err != nil {
+		failed, ferr := s.store.SetSandboxFailed(ctx, sqlcgen.SetSandboxFailedParams{ID: row.ID, StatusMessage: err.Error(), Host: host})
+		if ferr != nil {
+			s.log.Warn("record failed sandbox start", "sandbox_id", row.ID, "err", ferr)
+			failed = row
+		}
+		return failed, err
+	}
+	running, err := s.store.SetSandboxRunning(ctx, sqlcgen.SetSandboxRunningParams{ID: row.ID, Host: host, ImageDigest: digest})
+	if err != nil {
+		return row, connect.NewError(connect.CodeInternal, fmt.Errorf("record running sandbox: %w", err))
+	}
+	return running, nil
+}
+
+// placeSandbox boots row on the host that holds its disk, or for a sandbox
+// with none on the least loaded host that takes it. It returns the host it
+// reached, which may hold a disk even when the start failed.
+func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host, digest string, err error) {
+	env := map[string]string{}
+	if err := json.Unmarshal(row.Env, &env); err != nil {
+		return "", "", connect.NewError(connect.CodeInternal, fmt.Errorf("stored env: %w", err))
+	}
+	req := &hostv1.StartSandboxRequest{Sandbox: &hostv1.SandboxSpec{
+		Id:        row.ID,
+		TenantId:  row.TenantID,
+		Image:     row.Image,
+		Digest:    row.ImageDigest,
+		Env:       env,
+		Vcpus:     uint32(row.Vcpus),     //nolint:gosec // validated at create
+		MemoryMib: uint32(row.MemoryMib), //nolint:gosec // validated at create
+		DiskMib:   uint32(row.DiskMib),   //nolint:gosec // validated at create
+		Network:   functionsv1.Network(row.Network),
+		Hostname:  sandboxHostname(row),
+	}}
+	hosts := []string{row.Host}
+	if row.Host == "" {
+		hosts = s.hostsByLoad()
+	}
+	startCtx, cancel := context.WithTimeout(ctx, s.cfg.BuildTimeout+sandboxStartMargin)
+	defer cancel()
+	err = connect.NewError(connect.CodeUnavailable, errNoHosts)
+	for _, name := range hosts {
+		resp := &hostv1.StartSandboxResponse{}
+		rerr := s.bus.Request(startCtx, bus.HostSandboxStartSubject(name), req, resp)
+		switch {
+		case errors.Is(rerr, bus.ErrNoResponders):
+			if row.Host != "" {
+				err = connect.NewError(connect.CodeUnavailable, fmt.Errorf("host %s, which holds the sandbox's disk, is not up", name))
+			}
+			continue
+		case rerr != nil:
+			return name, "", connect.NewError(connect.CodeUnavailable, rerr)
+		case resp.GetError() == nil:
+			return name, resp.GetDigest(), nil
+		case resp.GetError().GetCode() == "unavailable" && row.Host == "":
+			err = hostError(resp.GetError())
+			continue
+		}
+		return name, "", hostError(resp.GetError())
+	}
+	return "", "", err
+}
+
+// sandboxHostname is the guest's hostname: the sandbox's name when it can
+// be one, otherwise the start of its id.
+func sandboxHostname(row *sqlcgen.Sandbox) string {
+	if hostLabel.MatchString(row.Name) {
+		return row.Name
+	}
+	return "sandbox-" + row.ID[:min(len(row.ID), sandboxIDPrefix)]
+}
+
+// removeSandbox has row's host stop it and delete its disk. A host that is
+// not up has nothing to delete that outlives it.
+func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error {
+	if row.Host == "" || row.Status == sqlcgen.SandboxStatusLost {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
+	defer cancel()
+	resp := &hostv1.RemoveSandboxResponse{}
+	err := s.bus.Request(ctx, bus.HostSandboxRemoveSubject(row.Host), &hostv1.RemoveSandboxRequest{Id: row.ID}, resp)
+	switch {
+	case errors.Is(err, bus.ErrNoResponders):
+		return nil
+	case err != nil:
+		return connect.NewError(connect.CodeUnavailable, err)
+	}
+	return hostError(resp.GetError())
+}
+
+// discardSandbox drops a sandbox whose create failed, and the disk a host
+// may have made for it.
+func (s *Service) discardSandbox(row *sqlcgen.Sandbox) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.background), sandboxDiscardTimeout)
+	defer cancel()
+	if err := s.removeSandbox(ctx, row); err != nil {
+		s.log.Warn("remove disk of a sandbox that did not start", "sandbox_id", row.ID, "host", row.Host, "err", err)
+	}
+	if _, err := s.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil {
+		s.log.Warn("drop a sandbox that did not start", "sandbox_id", row.ID, "err", err)
+	}
+}
+
+// hostRequest sends req to one host and decodes its reply.
+func (s *Service) hostRequest(ctx context.Context, subject, host string, req, resp proto.Message) error {
+	err := s.bus.Request(ctx, subject, req, resp)
+	switch {
+	case errors.Is(err, bus.ErrNoResponders):
+		return connect.NewError(connect.CodeUnavailable, fmt.Errorf("host %s is not up", host))
+	case err != nil:
+		return connect.NewError(connect.CodeUnavailable, err)
+	}
+	return nil
+}
+
+// hostError is a host's reply error as the API's, or nil.
+func hostError(e *hostv1.Error) error {
+	if e == nil {
+		return nil
+	}
+	code := connect.CodeInternal
+	switch e.GetCode() {
+	case "unavailable":
+		code = connect.CodeUnavailable
+	case "failed_precondition":
+		code = connect.CodeFailedPrecondition
+	case "invalid_argument":
+		code = connect.CodeInvalidArgument
+	}
+	return connect.NewError(code, errors.New(e.GetMessage()))
+}
+
+// streamAddr is where host serves streams, when it is up and serves any.
+func (s *Service) streamAddr(host string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := s.hosts[host]
+	if k == nil || time.Since(k.seen) > s.cfg.HostTTL {
+		return ""
+	}
+	return k.streamAddr
+}
+
+// sandboxProto is a stored sandbox as the API's.
+func sandboxProto(row *sqlcgen.Sandbox) *sandboxesv1.Sandbox {
+	env := map[string]string{}
+	_ = json.Unmarshal(row.Env, &env)
+	return &sandboxesv1.Sandbox{
+		TenantId:      row.TenantID,
+		Id:            row.ID,
+		Name:          row.Name,
+		Image:         row.Image,
+		ImageDigest:   row.ImageDigest,
+		Resources:     &functionsv1.Resources{Vcpus: uint32(row.Vcpus), MemoryMib: uint32(row.MemoryMib)}, //nolint:gosec // validated at create
+		DiskMib:       uint32(row.DiskMib),                                                                //nolint:gosec // validated at create
+		Network:       functionsv1.Network(row.Network),
+		Env:           env,
+		Status:        sandboxStatusProto(row.Status),
+		StatusMessage: row.StatusMessage,
+		Host:          row.Host,
+		CreatedAt:     stamp(row.CreatedAt),
+		UpdatedAt:     stamp(row.UpdatedAt),
+		StartedAt:     stamp(row.StartedAt),
+		StoppedAt:     stamp(row.StoppedAt),
+	}
+}
+
+func sandboxStatusProto(s sqlcgen.SandboxStatus) sandboxesv1.SandboxStatus {
+	switch s {
+	case sqlcgen.SandboxStatusStarting:
+		return sandboxesv1.SandboxStatus_SANDBOX_STATUS_STARTING
+	case sqlcgen.SandboxStatusRunning:
+		return sandboxesv1.SandboxStatus_SANDBOX_STATUS_RUNNING
+	case sqlcgen.SandboxStatusStopped:
+		return sandboxesv1.SandboxStatus_SANDBOX_STATUS_STOPPED
+	case sqlcgen.SandboxStatusFailed:
+		return sandboxesv1.SandboxStatus_SANDBOX_STATUS_FAILED
+	case sqlcgen.SandboxStatusLost:
+		return sandboxesv1.SandboxStatus_SANDBOX_STATUS_LOST
+	}
+	return sandboxesv1.SandboxStatus_SANDBOX_STATUS_UNSPECIFIED
+}
