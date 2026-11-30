@@ -18,7 +18,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
-      - -X github.com/galaxy-io/alchemy/internal/version.Version={{ .Tag }}
+      - -X github.com/galaxy-io/alchemy/internal/version.Version={{ .Version }}
       - -X github.com/galaxy-io/alchemy/internal/version.Commit={{ .ShortCommit }}
       - -X github.com/galaxy-io/alchemy/internal/version.Date={{ .CommitDate }}
     mod_timestamp: "{{ .CommitTimestamp }}"
