@@ -63,8 +63,35 @@ message ExecResponse {
   supervisor.v1.ExecResponse event = 1;
 }
 
+// OpenShellRequest opens a terminal session in a sandbox the host runs.
+message OpenShellRequest {
+  string sandbox_id = 1;
+  supervisor.v1.OpenShellRequest shell = 2;
+}
+
+message OpenShellResponse {
+  supervisor.v1.OpenShellResponse event = 1;
+}
+
+message WriteShellRequest {
+  string sandbox_id = 1;
+  supervisor.v1.WriteShellRequest write = 2;
+}
+
+message WriteShellResponse {}
+
+message ResizeShellRequest {
+  string sandbox_id = 1;
+  supervisor.v1.ResizeShellRequest resize = 2;
+}
+
+message ResizeShellResponse {}
+
 // HostService is what a host serves on its own port, for what does not fit
 // request/reply on the bus. Servers dial the address in its heartbeat.
 service HostService {
   rpc Exec(ExecRequest) returns (stream ExecResponse);
+  rpc OpenShell(OpenShellRequest) returns (stream OpenShellResponse);
+  rpc WriteShell(WriteShellRequest) returns (WriteShellResponse);
+  rpc ResizeShell(ResizeShellRequest) returns (ResizeShellResponse);
 }
