@@ -51,7 +51,7 @@ homebrew_casks:
       email: 286761379+gx-null[bot]@users.noreply.github.com
     skip_upload: auto
     homepage: "https://github.com/galaxy-io/alchemy"
-    description: "Client for Alchemy, a runtime for fast, isolated, strongly typed compute functions"
+    description: "Runtime for fast, isolated, strongly typed compute functions"
     binaries:
       - alchemy
     hooks:

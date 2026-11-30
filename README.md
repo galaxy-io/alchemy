@@ -38,7 +38,7 @@ See [Installation](https://alchemy.getgalaxy.io/pages/get-started/installation) 
 Install the `alchemy` CLI on macOS via Homebrew:
 
 ```sh
-brew install galaxy-io/tap/alchemy
+brew install --cask galaxy-io/tap/alchemy
 ```
 
 Prebuilt binaries for Linux and macOS are on the [releases page](https://github.com/galaxy-io/alchemy/releases).
