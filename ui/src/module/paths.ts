@@ -15,6 +15,7 @@ export enum AlchemyPath {
   FUNCTION_VERSIONS = "./functions/$id/versions",
   FUNCTION_INVOCATIONS = "./functions/$id/invocations",
   FUNCTION_SETTINGS = "./functions/$id/settings",
+  SANDBOXES = "./sandboxes",
   HOSTS = "./hosts",
   INVOCATIONS = "./invocations",
 }

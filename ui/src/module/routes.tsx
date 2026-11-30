@@ -14,6 +14,7 @@ import {
   functionWorkbenchSearchSchema,
   invocationsSearchSchema,
   observabilitySearchSchema,
+  sandboxesSearchSchema,
 } from "@/module/schemas";
 
 interface AlchemyRouteComponents {
@@ -65,6 +66,10 @@ export const functionInvocationsRouteOptions = createAlchemyRouteOptions({
 });
 
 export const functionSettingsRouteOptions = createAlchemyRouteOptions({});
+
+export const sandboxesRouteOptions = createAlchemyRouteOptions({
+  validateSearch: sandboxesSearchSchema,
+});
 
 export const hostsRouteOptions = createAlchemyRouteOptions({});
 

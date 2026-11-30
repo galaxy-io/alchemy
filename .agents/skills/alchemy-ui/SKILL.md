@@ -40,6 +40,7 @@ The design reference is the `feat/examples` proof of concept: same screens, same
 | `./functions/$id/invocations` | `FunctionInvocationsPage` | The function's invocations, filtered by status and timeframe |
 | `./functions/$id/settings` | `FunctionSettingsPage` | General, Runtime (spec as JSON), Danger zone |
 | `./invocations` | `InvocationsPage` | Every invocation, filtered by status and timeframe |
+| `./sandboxes` | `SandboxesPage` | A flush, searchable table of sandboxes (status, name or the start of the id, image, vCPU, memory, disk, host, age) whose row menu starts a stopped or failed one, stops a running one, and deletes behind a typed confirm. New sandbox (`Flow.CREATE_SANDBOX`) is a medium `Modal`: name, image (empty takes the server's default), vCPUs, memory, disk and outbound access. The nav item and empty state use `TerminalWindowIcon` |
 | `./hosts` | `HostsPage` | A horizontally scrolling strip of fixed-width host cards: a slot map (busy slots open their invocation), then under a divider one four-column stat grid with no divider inside it: capacity (instances, memory, cached images, rootfs cache), then runtime (uptime, Firecracker, kernel). Below a hairline, an "Instances" header and a flush instances table (status, function, version, start, vCPU, memory, age) whose rows are not clickable, that fills the rest of the page |
 | layout param `invocationId` | `InvocationDrawer` | Under a header divider, `InvocationLogsSplit`: `InvocationOutcome` (the outcome header, then on a failure the reason in mono (`platform_error` or the function error's message) with one line per contract violation, path then message, then the phase bar) and facts scroll on top, the logs are a resizable bottom strip whose height persists, with no copy button |
 
@@ -96,9 +97,9 @@ src
 ├── host/        main · App · router · routes/ · api/ (transport, queryClient) · layouts/app/ (command palette)
 ├── module/      AlchemyLayout · paths · routes · schemas · hooks · commands · nav · types · constants · error/pending components
 ├── layouts/main MainLayout (DLS AppFrame) · MainLayoutSidebar
-├── pages/       observability/ · functions/ (components/{card,header,contract,create}, overview/, workbench/, contract/, versions/, settings/) · invocations/ (components/drawer) · hosts/
+├── pages/       observability/ · functions/ (components/{card,header,contract,create}, overview/, workbench/, contract/, versions/, settings/) · invocations/ (components/drawer) · sandboxes/ (components/{table,create}) · hosts/
 ├── components/  RouterLink · ListSearch · KeyValueList(Row) · RelativeTime · Stat · functions/FunctionName · invocations/ (status, start kind, phase bar, outcome, logs, empty state, filters, timeframe, table/ with `InvocationsTableVariant`, hooks/ useInvocationsFilters · useInvocationMetrics · useInvocationsTimeframeSince)
-├── api/         utils · queries/{functions,function_versions,invocations,hosts,instances,metrics,constants}
+├── api/         utils · queries/{functions,function_versions,invocations,sandboxes,hosts,instances,metrics,constants}
 ├── hooks/       useConfirm · useOverlaySession
 ├── utils/       arrow · errors · format · json · select
 └── gen/         generated from ../protos, never edited
@@ -118,8 +119,8 @@ rg -n '^const [A-Z]\w* = memo\(|^(export )?(default )?function [A-Z]|React\.FC' 
 rg -n 'BigInt\.prototype' --glob '!gen/**' .
 rg -n 'useSearch\(|useParams\(|useNavigate\(' --glob '!host/**' --glob '!module/**' --glob '!gen/**' .
 rg -n 'from: "/_app|to: "/' --glob '!host/**' --glob '!gen/**' .
-rg -n '"\./(functions|invocations|hosts|observability)' --glob '!module/paths.ts' --glob '!host/**' --glob '!gen/**' .
-for f in functions invocations hosts observability; do rg -n --pcre2 "from \"@/pages/(?!$f/)" "pages/$f"; done
+rg -n '"\./(functions|invocations|hosts|observability|sandboxes)' --glob '!module/paths.ts' --glob '!host/**' --glob '!gen/**' .
+for f in functions invocations hosts observability sandboxes; do rg -n --pcre2 "from \"@/pages/(?!$f/)" "pages/$f"; done
 rg -n 'from "@/pages/' api components layouts hooks utils
 rg -n 'from "@/pages/[^"]*Page"' module/routes.tsx | rg -v 'FunctionNotFoundPage'
 rg -n 'use(Layout)?Effect\(' -g '*.tsx' --glob '!gen/**' .
