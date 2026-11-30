@@ -44,6 +44,15 @@ const (
 	SandboxServiceMountProcedure = "/supervisor.v1.SandboxService/Mount"
 	// SandboxServiceExecProcedure is the fully-qualified name of the SandboxService's Exec RPC.
 	SandboxServiceExecProcedure = "/supervisor.v1.SandboxService/Exec"
+	// SandboxServiceOpenShellProcedure is the fully-qualified name of the SandboxService's OpenShell
+	// RPC.
+	SandboxServiceOpenShellProcedure = "/supervisor.v1.SandboxService/OpenShell"
+	// SandboxServiceWriteShellProcedure is the fully-qualified name of the SandboxService's WriteShell
+	// RPC.
+	SandboxServiceWriteShellProcedure = "/supervisor.v1.SandboxService/WriteShell"
+	// SandboxServiceResizeShellProcedure is the fully-qualified name of the SandboxService's
+	// ResizeShell RPC.
+	SandboxServiceResizeShellProcedure = "/supervisor.v1.SandboxService/ResizeShell"
 	// SandboxServiceStopProcedure is the fully-qualified name of the SandboxService's Stop RPC.
 	SandboxServiceStopProcedure = "/supervisor.v1.SandboxService/Stop"
 )
@@ -165,6 +174,13 @@ type SandboxServiceClient interface {
 	// Exec runs one command. Commands run side by side, and what one leaves
 	// running outlives it.
 	Exec(context.Context, *connect.Request[v1.ExecRequest]) (*connect.ServerStreamForClient[v1.ExecResponse], error)
+	// OpenShell runs a process on a terminal until it exits or the call
+	// ends, which hangs the terminal up.
+	OpenShell(context.Context, *connect.Request[v1.OpenShellRequest]) (*connect.ServerStreamForClient[v1.OpenShellResponse], error)
+	// WriteShell types into an open session.
+	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
+	// ResizeShell changes an open session's window size.
+	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
 	// Stop ends every process and flushes the disk, so the microVM can go.
 	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
 }
@@ -192,6 +208,24 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sandboxServiceMethods.ByName("Exec")),
 			connect.WithClientOptions(opts...),
 		),
+		openShell: connect.NewClient[v1.OpenShellRequest, v1.OpenShellResponse](
+			httpClient,
+			baseURL+SandboxServiceOpenShellProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("OpenShell")),
+			connect.WithClientOptions(opts...),
+		),
+		writeShell: connect.NewClient[v1.WriteShellRequest, v1.WriteShellResponse](
+			httpClient,
+			baseURL+SandboxServiceWriteShellProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("WriteShell")),
+			connect.WithClientOptions(opts...),
+		),
+		resizeShell: connect.NewClient[v1.ResizeShellRequest, v1.ResizeShellResponse](
+			httpClient,
+			baseURL+SandboxServiceResizeShellProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("ResizeShell")),
+			connect.WithClientOptions(opts...),
+		),
 		stop: connect.NewClient[v1.StopRequest, v1.StopResponse](
 			httpClient,
 			baseURL+SandboxServiceStopProcedure,
@@ -203,9 +237,12 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // sandboxServiceClient implements SandboxServiceClient.
 type sandboxServiceClient struct {
-	mount *connect.Client[v1.MountRequest, v1.MountResponse]
-	exec  *connect.Client[v1.ExecRequest, v1.ExecResponse]
-	stop  *connect.Client[v1.StopRequest, v1.StopResponse]
+	mount       *connect.Client[v1.MountRequest, v1.MountResponse]
+	exec        *connect.Client[v1.ExecRequest, v1.ExecResponse]
+	openShell   *connect.Client[v1.OpenShellRequest, v1.OpenShellResponse]
+	writeShell  *connect.Client[v1.WriteShellRequest, v1.WriteShellResponse]
+	resizeShell *connect.Client[v1.ResizeShellRequest, v1.ResizeShellResponse]
+	stop        *connect.Client[v1.StopRequest, v1.StopResponse]
 }
 
 // Mount calls supervisor.v1.SandboxService.Mount.
@@ -216,6 +253,21 @@ func (c *sandboxServiceClient) Mount(ctx context.Context, req *connect.Request[v
 // Exec calls supervisor.v1.SandboxService.Exec.
 func (c *sandboxServiceClient) Exec(ctx context.Context, req *connect.Request[v1.ExecRequest]) (*connect.ServerStreamForClient[v1.ExecResponse], error) {
 	return c.exec.CallServerStream(ctx, req)
+}
+
+// OpenShell calls supervisor.v1.SandboxService.OpenShell.
+func (c *sandboxServiceClient) OpenShell(ctx context.Context, req *connect.Request[v1.OpenShellRequest]) (*connect.ServerStreamForClient[v1.OpenShellResponse], error) {
+	return c.openShell.CallServerStream(ctx, req)
+}
+
+// WriteShell calls supervisor.v1.SandboxService.WriteShell.
+func (c *sandboxServiceClient) WriteShell(ctx context.Context, req *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error) {
+	return c.writeShell.CallUnary(ctx, req)
+}
+
+// ResizeShell calls supervisor.v1.SandboxService.ResizeShell.
+func (c *sandboxServiceClient) ResizeShell(ctx context.Context, req *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error) {
+	return c.resizeShell.CallUnary(ctx, req)
 }
 
 // Stop calls supervisor.v1.SandboxService.Stop.
@@ -230,6 +282,13 @@ type SandboxServiceHandler interface {
 	// Exec runs one command. Commands run side by side, and what one leaves
 	// running outlives it.
 	Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error
+	// OpenShell runs a process on a terminal until it exits or the call
+	// ends, which hangs the terminal up.
+	OpenShell(context.Context, *connect.Request[v1.OpenShellRequest], *connect.ServerStream[v1.OpenShellResponse]) error
+	// WriteShell types into an open session.
+	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
+	// ResizeShell changes an open session's window size.
+	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
 	// Stop ends every process and flushes the disk, so the microVM can go.
 	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
 }
@@ -253,6 +312,24 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sandboxServiceMethods.ByName("Exec")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sandboxServiceOpenShellHandler := connect.NewServerStreamHandler(
+		SandboxServiceOpenShellProcedure,
+		svc.OpenShell,
+		connect.WithSchema(sandboxServiceMethods.ByName("OpenShell")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sandboxServiceWriteShellHandler := connect.NewUnaryHandler(
+		SandboxServiceWriteShellProcedure,
+		svc.WriteShell,
+		connect.WithSchema(sandboxServiceMethods.ByName("WriteShell")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sandboxServiceResizeShellHandler := connect.NewUnaryHandler(
+		SandboxServiceResizeShellProcedure,
+		svc.ResizeShell,
+		connect.WithSchema(sandboxServiceMethods.ByName("ResizeShell")),
+		connect.WithHandlerOptions(opts...),
+	)
 	sandboxServiceStopHandler := connect.NewUnaryHandler(
 		SandboxServiceStopProcedure,
 		svc.Stop,
@@ -265,6 +342,12 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 			sandboxServiceMountHandler.ServeHTTP(w, r)
 		case SandboxServiceExecProcedure:
 			sandboxServiceExecHandler.ServeHTTP(w, r)
+		case SandboxServiceOpenShellProcedure:
+			sandboxServiceOpenShellHandler.ServeHTTP(w, r)
+		case SandboxServiceWriteShellProcedure:
+			sandboxServiceWriteShellHandler.ServeHTTP(w, r)
+		case SandboxServiceResizeShellProcedure:
+			sandboxServiceResizeShellHandler.ServeHTTP(w, r)
 		case SandboxServiceStopProcedure:
 			sandboxServiceStopHandler.ServeHTTP(w, r)
 		default:
@@ -282,6 +365,18 @@ func (UnimplementedSandboxServiceHandler) Mount(context.Context, *connect.Reques
 
 func (UnimplementedSandboxServiceHandler) Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Exec is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) OpenShell(context.Context, *connect.Request[v1.OpenShellRequest], *connect.ServerStream[v1.OpenShellResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.OpenShell is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.WriteShell is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.ResizeShell is not implemented"))
 }
 
 func (UnimplementedSandboxServiceHandler) Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {
