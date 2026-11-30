@@ -43,6 +43,7 @@ func (a *cliApp) rootCommand() *cobra.Command {
 		a.functionCommand(),
 		a.invokeCommand(),
 		a.invocationCommand(),
+		a.sandboxCommand(),
 		a.statusCommand(),
 		a.contextCommand(),
 		a.authCommand(),

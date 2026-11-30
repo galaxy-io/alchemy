@@ -22,9 +22,15 @@ func showBanner(args []string) bool {
 	switch args[0] {
 	case "version", "completion", "__complete", "__completeNoDesc", "--version", "-v":
 		return false
+	case "sandbox":
+		// What exec and shell print is the sandbox's own.
+		return len(args) < 2 || !sandboxPassthrough[args[1]]
 	}
 	return true
 }
+
+// sandboxPassthrough are the sandbox commands that hand the terminal over.
+var sandboxPassthrough = map[string]bool{"exec": true, "shell": true}
 
 func (a *cliApp) printBanner(args []string) error {
 	if !showBanner(args) {
