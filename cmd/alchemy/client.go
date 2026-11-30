@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
+	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	cliauth "github.com/galaxy-io/alchemy/cmd/internal/cli/auth"
 	"github.com/galaxy-io/alchemy/cmd/internal/cli/contexts"
 )
@@ -31,6 +32,7 @@ func (a *cliApp) dial() error {
 		options = append(options, connect.WithInterceptors(bearerInterceptor{tokens: *a.tokens}))
 	}
 	a.functions = functionsv1connect.NewFunctionsServiceClient(http.DefaultClient, selected.Target.Endpoint, options...)
+	a.sandboxes = sandboxesv1connect.NewSandboxesServiceClient(http.DefaultClient, selected.Target.Endpoint, options...)
 	return nil
 }
 
