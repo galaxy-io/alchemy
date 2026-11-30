@@ -24,4 +24,14 @@ service SandboxesService {
   // command did not run to an end: a command that ran, whatever its exit
   // code, ends the stream with an ExecResult.
   rpc Exec(ExecRequest) returns (stream ExecResponse);
+
+  // OpenShell runs a process on a terminal of its own and streams what it
+  // prints. The session ends when the process exits or the call does.
+  // Calls for one session should be sent one at a time, so what was typed
+  // arrives in order.
+  rpc OpenShell(OpenShellRequest) returns (stream OpenShellResponse);
+  // WriteShell types into an open session.
+  rpc WriteShell(WriteShellRequest) returns (WriteShellResponse);
+  // ResizeShell changes an open session's window size.
+  rpc ResizeShell(ResizeShellRequest) returns (ResizeShellResponse);
 }
