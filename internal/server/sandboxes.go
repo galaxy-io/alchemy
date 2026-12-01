@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,6 +47,9 @@ const (
 )
 
 // hostLabel is a name that can be a guest's hostname as it is.
+// hostRefusals are the replies of a host that another host may not give.
+var hostRefusals = []string{"unavailable", "failed_precondition"}
+
 var hostLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 // SandboxesService implements sandboxes.v1: sandboxes are rows in the
@@ -346,6 +350,13 @@ func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlc
 		return failed, err
 	}
 	running, err := s.store.SetSandboxRunning(ctx, sqlcgen.SetSandboxRunningParams{ID: row.ID, Host: host, ImageDigest: digest})
+	if errors.Is(err, pgx.ErrNoRows) && row.Host == "" {
+		// Deleted while it started, so only this start knows of the host's copy.
+		if rerr := s.removeSandbox(ctx, &sqlcgen.Sandbox{ID: row.ID, Host: host}); rerr != nil {
+			s.log.Warn("remove a sandbox deleted while it started", "sandbox_id", row.ID, "host", host, "err", rerr)
+		}
+		return row, connect.NewError(connect.CodeAborted, errors.New("the sandbox was deleted while it started"))
+	}
 	if err != nil {
 		return row, connect.NewError(connect.CodeInternal, fmt.Errorf("record running sandbox: %w", err))
 	}
@@ -392,7 +403,7 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 			return name, "", connect.NewError(connect.CodeUnavailable, rerr)
 		case resp.GetError() == nil:
 			return name, resp.GetDigest(), nil
-		case resp.GetError().GetCode() == "unavailable" && row.Host == "":
+		case row.Host == "" && slices.Contains(hostRefusals, resp.GetError().GetCode()):
 			err = hostError(resp.GetError())
 			continue
 		}
@@ -413,7 +424,7 @@ func sandboxHostname(row *sqlcgen.Sandbox) string {
 // removeSandbox has row's host stop it and delete its disk. A host that is
 // not up has nothing to delete that outlives it.
 func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error {
-	if row.Host == "" || row.Status == sqlcgen.SandboxStatusLost {
+	if row.Host == "" {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
