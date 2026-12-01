@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,8 +15,12 @@ import (
 	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
 )
 
-// shellInputBytes is the most one WriteShell call types.
-const shellInputBytes = 4096
+const (
+	// shellInputBytes is the most one WriteShell call types.
+	shellInputBytes = 4096
+	// endOfInput is what Ctrl-D types.
+	endOfInput = 0x04
+)
 
 func (a *cliApp) sandboxShellCommand() *cobra.Command {
 	var request sandboxesv1.OpenShellRequest
@@ -89,13 +94,21 @@ func (a *cliApp) shell(ctx context.Context, request *sandboxesv1.OpenShellReques
 
 // typeInto sends what is typed, one call at a time so it arrives in order.
 func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input *os.File) {
+	write := func(data []byte) error {
+		_, err := a.sandboxes.WriteShell(ctx, connect.NewRequest(&sandboxesv1.WriteShellRequest{SandboxId: sandboxID, SessionId: session, Data: data}))
+		return err
+	}
 	buf := make([]byte, shellInputBytes)
 	for {
 		n, err := input.Read(buf)
 		if n > 0 {
-			if _, werr := a.sandboxes.WriteShell(ctx, connect.NewRequest(&sandboxesv1.WriteShellRequest{SandboxId: sandboxID, SessionId: session, Data: buf[:n]})); werr != nil {
+			if werr := write(buf[:n]); werr != nil {
 				return
 			}
+		}
+		if errors.Is(err, io.EOF) {
+			// Input that ends, ends the terminal's too, as Ctrl-D does.
+			_ = write([]byte{endOfInput})
 		}
 		if err != nil {
 			return
