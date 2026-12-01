@@ -93,7 +93,7 @@ type Sandbox struct {
 	Hostname   string
 	VCPUs      uint32
 	MemoryMiB  uint32
-	// DiskMiB sizes the disk when the sandbox first starts.
+	// DiskMiB sizes a new disk. Zero starts only on a disk that exists.
 	DiskMiB uint32
 	// Egress gives the sandbox outbound network access.
 	Egress bool
@@ -104,7 +104,7 @@ type Sandboxes interface {
 	// Image resolves ref and builds its root filesystem. Unlike Build it
 	// needs no command: a sandbox runs whatever Exec is given.
 	Image(ctx context.Context, ref string) (*Image, error)
-	// StartSandbox boots sb on its disk, making the disk when there is none.
+	// StartSandbox boots sb on its disk, making one of DiskMiB when there is none.
 	StartSandbox(ctx context.Context, sb *Sandbox) (SandboxInstance, error)
 	// RemoveDisk deletes the disk of a sandbox that is not running.
 	RemoveDisk(id string) error
@@ -116,6 +116,8 @@ type SandboxInstance interface {
 	ID() string
 	// Exec runs one command, writing its output as it arrives.
 	Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdout, stderr io.Writer) (*supervisorv1.ExecResult, error)
+	// Exited is closed once the instance is gone, stopped or not.
+	Exited() <-chan struct{}
 	// Stop ends the guest's processes, flushes the disk and destroys the
 	// instance. The disk stays.
 	Stop(ctx context.Context) error

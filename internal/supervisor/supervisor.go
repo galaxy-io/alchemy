@@ -193,16 +193,17 @@ func lookPath(name string, env []string) string {
 	if strings.Contains(name, "/") {
 		return name
 	}
+	// The last PATH wins, as it does for the process that runs.
+	var path string
 	for _, kv := range env {
-		path, ok := strings.CutPrefix(kv, "PATH=")
-		if !ok {
-			continue
+		if v, ok := strings.CutPrefix(kv, "PATH="); ok {
+			path = v
 		}
-		for _, dir := range strings.Split(path, ":") {
-			candidate := filepath.Join(dir, name)
-			if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
-				return candidate
-			}
+	}
+	for _, dir := range filepath.SplitList(path) {
+		candidate := filepath.Join(dir, name)
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+			return candidate
 		}
 	}
 	return name
