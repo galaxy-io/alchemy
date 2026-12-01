@@ -1,0 +1,18 @@
+{
+  "cliVersion": "5.139.2",
+  "generatorName": "fernapi/fern-python-sdk",
+  "generatorVersion": "5.33.0",
+  "generatorConfig": {
+    "package_name": "alchemy",
+    "client": {
+      "class_name": "Alchemy"
+    },
+    "inline_request_params": true,
+    "optional_auth": true,
+    "default_max_retries": 0
+  },
+  "originGitCommit": "88f39e07e36992c190dfae7ce81c06a5d57e0712",
+  "originGitCommitIsDirty": false,
+  "invokedBy": "ci",
+  "ciProvider": "github"
+}
