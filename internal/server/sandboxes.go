@@ -198,8 +198,15 @@ func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Reque
 	if err := a.svc.removeSandbox(ctx, row); err != nil {
 		return nil, err
 	}
-	if _, err := a.svc.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil {
+	host, err := a.svc.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if row.Host == "" && host != "" {
+		// A start placed it after it was read, so that host still has it.
+		if err := a.svc.removeSandbox(ctx, &sqlcgen.Sandbox{ID: row.ID, Host: host}); err != nil {
+			return nil, err
+		}
 	}
 	return connect.NewResponse(&sandboxesv1.DeleteSandboxResponse{}), nil
 }
@@ -448,7 +455,7 @@ func (s *Service) discardSandbox(row *sqlcgen.Sandbox) {
 	if err := s.removeSandbox(ctx, row); err != nil {
 		s.log.Warn("remove disk of a sandbox that did not start", "sandbox_id", row.ID, "host", row.Host, "err", err)
 	}
-	if _, err := s.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil {
+	if _, err := s.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.log.Warn("drop a sandbox that did not start", "sandbox_id", row.ID, "err", err)
 	}
 }
