@@ -24,9 +24,10 @@ WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted AND status IN ('stopped', 'f
 RETURNING *;
 
 -- name: SetSandboxRunning :one
+-- Skips a sandbox deleted while it started, so its start can undo itself.
 UPDATE sandboxes
 SET status = 'running', status_message = '', host = $2, image_digest = $3, started_at = now(), stopped_at = NULL, updated_at = now()
-WHERE id = $1 AND status = 'starting'
+WHERE id = $1 AND NOT is_deleted AND status = 'starting'
 RETURNING *;
 
 -- name: SetSandboxFailed :one
