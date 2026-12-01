@@ -7,7 +7,7 @@ ARG FC_VERSION=v1.17.0
 
 # The guest kernel is the newest 6.1 build from Firecracker's CI bucket, as in
 # their getting-started guide.
-FROM debian:13-slim AS firecracker
+FROM --platform=$BUILDPLATFORM debian:13-slim AS firecracker
 ARG FC_VERSION
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
@@ -28,6 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 COPY --from=firecracker /firecracker /jailer /usr/local/bin/
 COPY --from=firecracker /kernel/ /var/lib/firecracker/
-COPY bin/alchemy/host bin/alchemy/supervisor /usr/local/bin/
+ARG TARGETARCH
+COPY bin/alchemy/${TARGETARCH}/host bin/alchemy/${TARGETARCH}/supervisor /usr/local/bin/
 
 ENTRYPOINT ["/usr/local/bin/host"]

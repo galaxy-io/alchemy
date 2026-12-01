@@ -57,6 +57,8 @@ jobs:
             context: .
             dockerfile: cmd/host/Dockerfile
             binaries: host supervisor
+    env:
+      PLATFORMS: linux/amd64,linux/arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,11 +88,10 @@ jobs:
         name: Build UI
         run: just ui-build
 
-      # The Dockerfiles under cmd/ copy prebuilt binaries from bin/alchemy.
+      # The Dockerfiles under cmd/ copy prebuilt binaries from bin/alchemy/<arch>.
       - name: Build binaries
         env:
           CGO_ENABLED: "0"
-          GOOS: linux
           VERSION: ${{ inputs.tag }}
         run: |
           # an untagged build keeps the version Go stamps from the module
@@ -98,9 +99,15 @@ jobs:
           if [[ -n "$VERSION" ]]; then
             ldflags+=" -X github.com/galaxy-io/alchemy/internal/version.Version=$VERSION"
           fi
-          for cmd in ${{ matrix.binaries }}; do
-            go build ${{ matrix.buildtags }} -trimpath -ldflags="$ldflags" -o "bin/alchemy/$cmd" "./cmd/$cmd"
+          for platform in ${PLATFORMS//,/ }; do
+            export GOOS="${platform%/*}" GOARCH="${platform#*/}"
+            for cmd in ${{ matrix.binaries }}; do
+              go build ${{ matrix.buildtags }} -trimpath -ldflags="$ldflags" -o "bin/alchemy/$GOARCH/$cmd" "./cmd/$cmd"
+            done
           done
+
+      # Only the host image's apt layer runs emulated.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -128,6 +135,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          platforms: ${{ env.PLATFORMS }}
           push: ${{ inputs.publish }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

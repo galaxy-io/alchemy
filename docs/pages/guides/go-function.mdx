@@ -296,6 +296,9 @@ docker build --platform linux/amd64 -t registry.example.com/embed-go:1 .
 docker push registry.example.com/embed-go:1
 ```
 
+The platform must match the hosts' architecture. Use `linux/arm64` when the
+hosts run on arm64, as the local Lima VM on Apple silicon does.
+
 Create the function with that image and no `source`:
 
 ```sh
