@@ -96,9 +96,9 @@ spec:
             - name: kvm
               mountPath: /dev/kvm
       volumes:
-        # The kernel, built root filesystems keyed by image digest, and one
-        # jail per microVM. One volume, since jails hard-link the kernel and
-        # rootfs. Losing it only means rebuilding on the next invocation.
+        # The kernel, built root filesystems keyed by image digest, one jail
+        # per microVM and sandbox disks. One volume, since jails hard-link the
+        # kernel and rootfs. Sandbox disks are lost with the pod.
         - name: data
           {{- with .Values.host.data.sizeLimit }}
           emptyDir:
