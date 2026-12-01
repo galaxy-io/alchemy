@@ -2,20 +2,20 @@
 
 Create functions, ship versions and invoke them from Python.
 
-- **Package:** `alchemy-py`
+- **Package:** `alchemy-python`
 - **Import:** `from alchemy import Alchemy`
 - **Python:** 3.10+
 - **Clients:** synchronous `Alchemy` and asynchronous `AsyncAlchemy`
 
 ## Installation
 
-Install [alchemy-py from PyPI](https://pypi.org/project/alchemy-py/) with uv:
+Install [alchemy-python from PyPI](https://pypi.org/project/alchemy-python/) with uv:
 
 ~~~sh
-uv add alchemy-py
+uv add alchemy-python
 ~~~
 
-For an existing virtual environment, use `uv pip install alchemy-py`.
+For an existing virtual environment, use `uv pip install alchemy-python`.
 
 ## Connect to Alchemy
 

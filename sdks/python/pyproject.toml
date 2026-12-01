@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "alchemy-py"
+name = "alchemy-python"
 version = "0.0.0"
 description = "Generated Python client for the Alchemy API"
 readme = "README.md"

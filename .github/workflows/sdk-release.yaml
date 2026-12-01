@@ -2,7 +2,7 @@ name: "CD: SDK"
 
 on:
   push:
-    tags: ["alchemy-py-*", "alchemy-ts-*"]
+    tags: ["alchemy-python-*", "alchemy-ts-*"]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   python:
     name: Publish Python SDK
-    if: startsWith(github.ref_name, 'alchemy-py-')
+    if: startsWith(github.ref_name, 'alchemy-python-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -45,7 +45,7 @@ jobs:
       - name: Upload distributions
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: alchemy-py-${{ steps.version.outputs.version }}
+          name: alchemy-python-${{ steps.version.outputs.version }}
           path: ${{ runner.temp }}/sdk-dist/
           if-no-files-found: error
 

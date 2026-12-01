@@ -31,7 +31,7 @@
     },
     "sdks/python": {
       "release-type": "python",
-      "component": "alchemy-py",
+      "component": "alchemy-python",
       "include-v-in-tag": false
     },
     "sdks/typescript": {
