@@ -45,13 +45,14 @@ func (d *Driver) disksDir() string { return filepath.Join(d.cfg.DataDir, "disks"
 func (d *Driver) diskPath(id string) string { return filepath.Join(d.disksDir(), id+".ext4") }
 
 // ensureDisk makes an empty ext4 disk of mib MiB for id unless it has one.
+// Zero makes none, so a lost disk is never replaced by a blank one.
 func (d *Driver) ensureDisk(ctx context.Context, id string, mib uint32) error {
 	out := d.diskPath(id)
 	if _, err := os.Stat(out); err == nil {
 		return nil
 	}
 	if mib == 0 {
-		return errors.New("a sandbox needs a disk size")
+		return errors.New("the sandbox has no disk on this host")
 	}
 	f, err := os.CreateTemp(d.disksDir(), ".disk-*.ext4")
 	if err != nil {
@@ -156,6 +157,9 @@ type sandbox struct {
 	sandboxID string
 	released  sync.Once
 }
+
+// Exited is closed once the microVM's process is gone.
+func (s *sandbox) Exited() <-chan struct{} { return s.exited }
 
 // Release kills the microVM, once, then frees its disk for the next start.
 func (s *sandbox) Release(ctx context.Context) {
