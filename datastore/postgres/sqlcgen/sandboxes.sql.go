@@ -130,10 +130,11 @@ func (q *Queries) CreateSandbox(ctx context.Context, arg CreateSandboxParams) (*
 	return &i, err
 }
 
-const deleteSandbox = `-- name: DeleteSandbox :execrows
+const deleteSandbox = `-- name: DeleteSandbox :one
 UPDATE sandboxes
 SET is_deleted = true, deleted_at = now(), updated_at = now()
 WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
+RETURNING host
 `
 
 type DeleteSandboxParams struct {
@@ -141,12 +142,12 @@ type DeleteSandboxParams struct {
 	ID       string
 }
 
-func (q *Queries) DeleteSandbox(ctx context.Context, arg DeleteSandboxParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteSandbox, arg.TenantID, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// Returns the host, which a start may have set since the caller read it.
+func (q *Queries) DeleteSandbox(ctx context.Context, arg DeleteSandboxParams) (string, error) {
+	row := q.db.QueryRow(ctx, deleteSandbox, arg.TenantID, arg.ID)
+	var host string
+	err := row.Scan(&host)
+	return host, err
 }
 
 const getSandbox = `-- name: GetSandbox :one
