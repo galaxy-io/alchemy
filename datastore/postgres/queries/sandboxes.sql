@@ -48,10 +48,12 @@ UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()
 WHERE id = $1 AND status = sqlc.arg('was')::sandbox_status AND host = sqlc.arg('host');
 
--- name: DeleteSandbox :execrows
+-- name: DeleteSandbox :one
+-- Returns the host, which a start may have set since the caller read it.
 UPDATE sandboxes
 SET is_deleted = true, deleted_at = now(), updated_at = now()
-WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted;
+WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
+RETURNING host;
 
 -- name: ListPlacedSandboxes :many
 -- Every live sandbox a host should hold or a server is starting.
