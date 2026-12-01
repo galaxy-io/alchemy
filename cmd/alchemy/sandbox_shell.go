@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -99,16 +100,22 @@ func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input 
 		return err
 	}
 	buf := make([]byte, shellInputBytes)
+	end := []byte{endOfInput}
 	for {
 		n, err := input.Read(buf)
 		if n > 0 {
 			if werr := write(buf[:n]); werr != nil {
 				return
 			}
+			// A line left open takes one Ctrl-D to send and one more to end.
+			end = end[:1]
+			if !bytes.HasSuffix(buf[:n], []byte("\n")) {
+				end = append(end, endOfInput)
+			}
 		}
 		if errors.Is(err, io.EOF) {
 			// Input that ends, ends the terminal's too, as Ctrl-D does.
-			_ = write([]byte{endOfInput})
+			_ = write(end)
 		}
 		if err != nil {
 			return
