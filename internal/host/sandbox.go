@@ -135,7 +135,26 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	}
 	h.mu.Unlock()
 	close(live.ready)
+	if err == nil {
+		go h.watchSandbox(spec.GetId(), live)
+	}
 	return digest, err
+}
+
+// watchSandbox forgets a sandbox whose microVM went away without a stop.
+func (h *Host) watchSandbox(id string, live *liveSandbox) {
+	<-live.instance.Exited()
+	live.stopping.Do(func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), releaseTimeout)
+		defer cancel()
+		live.instance.Release(ctx)
+		h.mu.Lock()
+		if h.sandboxes[id] == live {
+			delete(h.sandboxes, id)
+		}
+		h.mu.Unlock()
+		h.log.Warn("sandbox exited", "sandbox_id", id)
+	})
 }
 
 // bootSandbox resolves spec's image, at its digest once it has one, and
@@ -155,6 +174,11 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 	env := make(map[string]string, len(img.Env)+len(spec.GetEnv()))
 	maps.Copy(env, img.Env)
 	maps.Copy(env, spec.GetEnv())
+	diskMiB := spec.GetDiskMib()
+	if spec.GetDigest() != "" {
+		// A sandbox that ran before starts on its disk or not at all.
+		diskMiB = 0
+	}
 	in, err := h.sandboxer.StartSandbox(ctx, &driver.Sandbox{
 		ID:         spec.GetId(),
 		Digest:     img.Digest,
@@ -163,7 +187,7 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 		Hostname:   spec.GetHostname(),
 		VCPUs:      spec.GetVcpus(),
 		MemoryMiB:  spec.GetMemoryMib(),
-		DiskMiB:    spec.GetDiskMib(),
+		DiskMiB:    diskMiB,
 		Egress:     spec.GetNetwork() == functionsv1.Network_NETWORK_EGRESS,
 	})
 	if err != nil {
