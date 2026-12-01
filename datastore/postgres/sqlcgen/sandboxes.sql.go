@@ -357,7 +357,7 @@ func (q *Queries) SetSandboxLost(ctx context.Context, arg SetSandboxLostParams) 
 const setSandboxRunning = `-- name: SetSandboxRunning :one
 UPDATE sandboxes
 SET status = 'running', status_message = '', host = $2, image_digest = $3, started_at = now(), stopped_at = NULL, updated_at = now()
-WHERE id = $1 AND status = 'starting'
+WHERE id = $1 AND NOT is_deleted AND status = 'starting'
 RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at
 `
 
@@ -367,6 +367,7 @@ type SetSandboxRunningParams struct {
 	ImageDigest string
 }
 
+// Skips a sandbox deleted while it started, so its start can undo itself.
 func (q *Queries) SetSandboxRunning(ctx context.Context, arg SetSandboxRunningParams) (*Sandbox, error) {
 	row := q.db.QueryRow(ctx, setSandboxRunning, arg.ID, arg.Host, arg.ImageDigest)
 	var i Sandbox
