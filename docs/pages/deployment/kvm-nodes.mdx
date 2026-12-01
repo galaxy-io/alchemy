@@ -21,6 +21,12 @@ ls -l /dev/kvm
 stat -fc %T /sys/fs/cgroup   # cgroup2fs on cgroup v2
 ```
 
+## Architecture
+
+The host and server images are published for `linux/amd64` and `linux/arm64`. All hosts in a cluster must share one architecture. A version is built once and every host reuses its artifact, including the layer compiled from Go or Rust source, so a host of the other architecture cannot run it. The server can run on either.
+
+To move a cluster to the other architecture, replace every host, then create a new version of each function built from Go or Rust source and of each function whose image holds one architecture.
+
 ## Label and taint the nodes
 
 Label the KVM nodes so hosts schedule there, and taint them so nothing else does:

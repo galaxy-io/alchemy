@@ -185,9 +185,9 @@ build-linux arch="arm64":
 
 # build the Linux binaries the container images ship, the server with the UI embedded (`arch`: amd64 or arm64, default this machine's)
 binaries arch=`go env GOARCH`: ui-build
-    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -tags embedui -trimpath -ldflags='-s -w' -o bin/alchemy/server ./cmd/server
-    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -trimpath -ldflags='-s -w' -o bin/alchemy/host ./cmd/host
-    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -trimpath -ldflags='-s -w' -o bin/alchemy/supervisor ./cmd/supervisor
+    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -tags embedui -trimpath -ldflags='-s -w' -o bin/alchemy/{{ arch }}/server ./cmd/server
+    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -trimpath -ldflags='-s -w' -o bin/alchemy/{{ arch }}/host ./cmd/host
+    CGO_ENABLED=0 GOOS=linux GOARCH={{ arch }} go build -trimpath -ldflags='-s -w' -o bin/alchemy/{{ arch }}/supervisor ./cmd/supervisor
 
 # build the server and host images for `arch`, and the runtimes into the compose registry; `RUNTIME_IMAGE_PREFIX=192.168.5.2:5001/galaxy-io/alchemy/runtime just dev` runs on them
 images arch=`go env GOARCH`: (binaries arch)
