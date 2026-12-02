@@ -48,6 +48,9 @@ func run(log *slog.Logger) error {
 	artifactsBucket := os.Getenv("ARTIFACTS_BUCKET")
 	cfg := host.DefaultConfig()
 	cfg.Name = envOr("HOST_NAME", hostname)
+	// Empty serves no streams, so commands cannot reach the host's sandboxes.
+	cfg.StreamAddr = os.Getenv("STREAM_ADDR")
+	cfg.StreamAdvertise = envOr("STREAM_ADVERTISE_ADDR", cfg.StreamAddr)
 	fcCfg := firecracker.Config{
 		FirecrackerBin: envOr("FIRECRACKER_BIN", "/usr/local/bin/firecracker"),
 		JailerBin:      envOr("JAILER_BIN", "/usr/local/bin/jailer"),
