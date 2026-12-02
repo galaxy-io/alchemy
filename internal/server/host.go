@@ -18,7 +18,10 @@ type knownHost struct {
 	host      *functionsv1.Host
 	artifacts map[string]*hostv1.ArtifactState // what it holds, by artifact id
 	running   []*hostv1.FunctionRunning        // what it runs, by function
-	seen      time.Time
+	sandboxes map[string]bool                  // the sandboxes it runs, by id
+	// streamAddr is where it serves streams; empty when it serves none.
+	streamAddr string
+	seen       time.Time
 }
 
 // knownServer is what another server last said about itself.
@@ -121,8 +124,19 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 	for _, st := range msg.GetArtifacts() {
 		artifacts[st.GetId()] = st
 	}
+	sandboxes := make(map[string]bool, len(msg.GetSandboxes()))
+	for _, id := range msg.GetSandboxes() {
+		sandboxes[id] = true
+	}
 	s.mu.Lock()
-	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now()}
+	s.hosts[msg.GetHost().GetHostname()] = &knownHost{
+		host:       msg.GetHost(),
+		artifacts:  artifacts,
+		running:    msg.GetRunning(),
+		sandboxes:  sandboxes,
+		streamAddr: msg.GetStreamAddr(),
+		seen:       time.Now(),
+	}
 	s.mu.Unlock()
 	return nil
 }
