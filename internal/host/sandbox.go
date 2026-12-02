@@ -300,7 +300,7 @@ func (h *Host) serveStreams() (stop func(), err error) {
 		return nil, fmt.Errorf("stream port: %w", err)
 	}
 	mux := http.NewServeMux()
-	mux.Handle(hostv1connect.NewHostServiceHandler(streams{h}))
+	mux.Handle(hostv1connect.NewHostServiceHandler(streams{host: h}))
 	// Unencrypted HTTP/2, as the server's own port serves.
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -312,7 +312,11 @@ func (h *Host) serveStreams() (stop func(), err error) {
 }
 
 // streams is HostService: what servers reach on the host's own port.
-type streams struct{ host *Host }
+type streams struct {
+	hostv1connect.UnimplementedHostServiceHandler
+
+	host *Host
+}
 
 // Exec runs one command in a sandbox and relays its events.
 func (s streams) Exec(ctx context.Context, req *connect.Request[hostv1.ExecRequest], stream *connect.ServerStream[hostv1.ExecResponse]) error {

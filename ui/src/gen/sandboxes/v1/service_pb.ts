@@ -4,14 +4,14 @@
 
 import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { CreateSandboxRequestSchema, CreateSandboxResponseSchema, DeleteSandboxRequestSchema, DeleteSandboxResponseSchema, ExecRequestSchema, ExecResponseSchema, GetSandboxRequestSchema, GetSandboxResponseSchema, ListSandboxesRequestSchema, ListSandboxesResponseSchema, StartSandboxRequestSchema, StartSandboxResponseSchema, StopSandboxRequestSchema, StopSandboxResponseSchema } from "./sandboxes_pb";
+import type { CreateSandboxRequestSchema, CreateSandboxResponseSchema, DeleteSandboxRequestSchema, DeleteSandboxResponseSchema, ExecRequestSchema, ExecResponseSchema, GetSandboxRequestSchema, GetSandboxResponseSchema, ListSandboxesRequestSchema, ListSandboxesResponseSchema, OpenShellRequestSchema, OpenShellResponseSchema, ResizeShellRequestSchema, ResizeShellResponseSchema, StartSandboxRequestSchema, StartSandboxResponseSchema, StopSandboxRequestSchema, StopSandboxResponseSchema, WriteShellRequestSchema, WriteShellResponseSchema } from "./sandboxes_pb";
 import { file_sandboxes_v1_sandboxes } from "./sandboxes_pb";
 
 /**
  * Describes the file sandboxes/v1/service.proto.
  */
 export const file_sandboxes_v1_service: GenFile = /*@__PURE__*/
-  fileDesc("ChpzYW5kYm94ZXMvdjEvc2VydmljZS5wcm90bxIMc2FuZGJveGVzLnYxMt0EChBTYW5kYm94ZXNTZXJ2aWNlElgKDUNyZWF0ZVNhbmRib3gSIi5zYW5kYm94ZXMudjEuQ3JlYXRlU2FuZGJveFJlcXVlc3QaIy5zYW5kYm94ZXMudjEuQ3JlYXRlU2FuZGJveFJlc3BvbnNlEk8KCkdldFNhbmRib3gSHy5zYW5kYm94ZXMudjEuR2V0U2FuZGJveFJlcXVlc3QaIC5zYW5kYm94ZXMudjEuR2V0U2FuZGJveFJlc3BvbnNlElgKDUxpc3RTYW5kYm94ZXMSIi5zYW5kYm94ZXMudjEuTGlzdFNhbmRib3hlc1JlcXVlc3QaIy5zYW5kYm94ZXMudjEuTGlzdFNhbmRib3hlc1Jlc3BvbnNlElUKDFN0YXJ0U2FuZGJveBIhLnNhbmRib3hlcy52MS5TdGFydFNhbmRib3hSZXF1ZXN0GiIuc2FuZGJveGVzLnYxLlN0YXJ0U2FuZGJveFJlc3BvbnNlElIKC1N0b3BTYW5kYm94EiAuc2FuZGJveGVzLnYxLlN0b3BTYW5kYm94UmVxdWVzdBohLnNhbmRib3hlcy52MS5TdG9wU2FuZGJveFJlc3BvbnNlElgKDURlbGV0ZVNhbmRib3gSIi5zYW5kYm94ZXMudjEuRGVsZXRlU2FuZGJveFJlcXVlc3QaIy5zYW5kYm94ZXMudjEuRGVsZXRlU2FuZGJveFJlc3BvbnNlEj8KBEV4ZWMSGS5zYW5kYm94ZXMudjEuRXhlY1JlcXVlc3QaGi5zYW5kYm94ZXMudjEuRXhlY1Jlc3BvbnNlMAFiBnByb3RvMw", [file_sandboxes_v1_sandboxes]);
+  fileDesc("ChpzYW5kYm94ZXMvdjEvc2VydmljZS5wcm90bxIMc2FuZGJveGVzLnYxMtIGChBTYW5kYm94ZXNTZXJ2aWNlElgKDUNyZWF0ZVNhbmRib3gSIi5zYW5kYm94ZXMudjEuQ3JlYXRlU2FuZGJveFJlcXVlc3QaIy5zYW5kYm94ZXMudjEuQ3JlYXRlU2FuZGJveFJlc3BvbnNlEk8KCkdldFNhbmRib3gSHy5zYW5kYm94ZXMudjEuR2V0U2FuZGJveFJlcXVlc3QaIC5zYW5kYm94ZXMudjEuR2V0U2FuZGJveFJlc3BvbnNlElgKDUxpc3RTYW5kYm94ZXMSIi5zYW5kYm94ZXMudjEuTGlzdFNhbmRib3hlc1JlcXVlc3QaIy5zYW5kYm94ZXMudjEuTGlzdFNhbmRib3hlc1Jlc3BvbnNlElUKDFN0YXJ0U2FuZGJveBIhLnNhbmRib3hlcy52MS5TdGFydFNhbmRib3hSZXF1ZXN0GiIuc2FuZGJveGVzLnYxLlN0YXJ0U2FuZGJveFJlc3BvbnNlElIKC1N0b3BTYW5kYm94EiAuc2FuZGJveGVzLnYxLlN0b3BTYW5kYm94UmVxdWVzdBohLnNhbmRib3hlcy52MS5TdG9wU2FuZGJveFJlc3BvbnNlElgKDURlbGV0ZVNhbmRib3gSIi5zYW5kYm94ZXMudjEuRGVsZXRlU2FuZGJveFJlcXVlc3QaIy5zYW5kYm94ZXMudjEuRGVsZXRlU2FuZGJveFJlc3BvbnNlEj8KBEV4ZWMSGS5zYW5kYm94ZXMudjEuRXhlY1JlcXVlc3QaGi5zYW5kYm94ZXMudjEuRXhlY1Jlc3BvbnNlMAESTgoJT3BlblNoZWxsEh4uc2FuZGJveGVzLnYxLk9wZW5TaGVsbFJlcXVlc3QaHy5zYW5kYm94ZXMudjEuT3BlblNoZWxsUmVzcG9uc2UwARJPCgpXcml0ZVNoZWxsEh8uc2FuZGJveGVzLnYxLldyaXRlU2hlbGxSZXF1ZXN0GiAuc2FuZGJveGVzLnYxLldyaXRlU2hlbGxSZXNwb25zZRJSCgtSZXNpemVTaGVsbBIgLnNhbmRib3hlcy52MS5SZXNpemVTaGVsbFJlcXVlc3QaIS5zYW5kYm94ZXMudjEuUmVzaXplU2hlbGxSZXNwb25zZWIGcHJvdG8z", [file_sandboxes_v1_sandboxes]);
 
 /**
  * SandboxesService runs sandboxes: microVMs that stay up, keep a disk and
@@ -89,6 +89,39 @@ export const SandboxesService: GenService<{
     methodKind: "server_streaming";
     input: typeof ExecRequestSchema;
     output: typeof ExecResponseSchema;
+  },
+  /**
+   * OpenShell runs a process on a terminal of its own and streams what it
+   * prints. The session ends when the process exits or the call does.
+   * Calls for one session should be sent one at a time, so what was typed
+   * arrives in order.
+   *
+   * @generated from rpc sandboxes.v1.SandboxesService.OpenShell
+   */
+  openShell: {
+    methodKind: "server_streaming";
+    input: typeof OpenShellRequestSchema;
+    output: typeof OpenShellResponseSchema;
+  },
+  /**
+   * WriteShell types into an open session.
+   *
+   * @generated from rpc sandboxes.v1.SandboxesService.WriteShell
+   */
+  writeShell: {
+    methodKind: "unary";
+    input: typeof WriteShellRequestSchema;
+    output: typeof WriteShellResponseSchema;
+  },
+  /**
+   * ResizeShell changes an open session's window size.
+   *
+   * @generated from rpc sandboxes.v1.SandboxesService.ResizeShell
+   */
+  resizeShell: {
+    methodKind: "unary";
+    input: typeof ResizeShellRequestSchema;
+    output: typeof ResizeShellResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_sandboxes_v1_service, 0);
