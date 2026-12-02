@@ -49,7 +49,7 @@ func InvokeSubject(tenantID, functionID string) string {
 
 // ServerResultSubject is where hosts publish the results of server name's
 // invocations.
-func ServerResultSubject(name string) string { return "server." + name + ".result" }
+func ServerResultSubject(name string) string { return "server." + token(name) + ".result" }
 
 // InvokeQueueConfig sizes the invoke queue.
 type InvokeQueueConfig struct {

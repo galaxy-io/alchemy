@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -29,11 +30,14 @@ const (
 	HostSecretsInvalidateSubject = "host.secrets.invalidate"
 )
 
+// token makes name one subject token: node names can hold dots.
+func token(name string) string { return strings.ReplaceAll(name, ".", "_") }
+
 // HostBuildSubject is where host name takes builds.
-func HostBuildSubject(name string) string { return "host." + name + ".build" }
+func HostBuildSubject(name string) string { return "host." + token(name) + ".build" }
 
 // HostCompileSubject is where host name takes compiles.
-func HostCompileSubject(name string) string { return "host." + name + ".compile" }
+func HostCompileSubject(name string) string { return "host." + token(name) + ".compile" }
 
 // LayerDigestMetadata names the blob metadata a compiled layer carries its
 // sha256 under, so a server that finds the layer already compiled can name
@@ -41,17 +45,17 @@ func HostCompileSubject(name string) string { return "host." + name + ".compile"
 const LayerDigestMetadata = "sha256"
 
 // HeartbeatSubject is where host name announces itself.
-func HeartbeatSubject(name string) string { return "host." + name + ".heartbeat" }
+func HeartbeatSubject(name string) string { return "host." + token(name) + ".heartbeat" }
 
 // HeartbeatWildcard matches every host's heartbeat.
 const HeartbeatWildcard = "host.*.heartbeat"
 
 // ServerStateSubject is where hosts report progress on server name's
 // invocations.
-func ServerStateSubject(name string) string { return "server." + name + ".state" }
+func ServerStateSubject(name string) string { return "server." + token(name) + ".state" }
 
 // ServerHeartbeatSubject is where server name announces itself.
-func ServerHeartbeatSubject(name string) string { return "server." + name + ".heartbeat" }
+func ServerHeartbeatSubject(name string) string { return "server." + token(name) + ".heartbeat" }
 
 // ServerHeartbeatWildcard matches every server's heartbeat.
 const ServerHeartbeatWildcard = "server.*.heartbeat"
