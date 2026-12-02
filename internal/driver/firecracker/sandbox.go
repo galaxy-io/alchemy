@@ -195,6 +195,30 @@ func (s *sandbox) Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdou
 	return nil, errors.New("the guest ended the command without a result")
 }
 
+func (s *sandbox) OpenShell(ctx context.Context, req *supervisorv1.OpenShellRequest, send func(*supervisorv1.OpenShellResponse) error) error {
+	stream, err := s.client.OpenShell(ctx, connect.NewRequest(req))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stream.Close() }()
+	for stream.Receive() {
+		if err := send(stream.Msg()); err != nil {
+			return err
+		}
+	}
+	return stream.Err()
+}
+
+func (s *sandbox) WriteShell(ctx context.Context, req *supervisorv1.WriteShellRequest) error {
+	_, err := s.client.WriteShell(ctx, connect.NewRequest(req))
+	return err
+}
+
+func (s *sandbox) ResizeShell(ctx context.Context, req *supervisorv1.ResizeShellRequest) error {
+	_, err := s.client.ResizeShell(ctx, connect.NewRequest(req))
+	return err
+}
+
 // Stop has the guest end its processes and flush the disk, then kills the
 // microVM either way.
 func (s *sandbox) Stop(ctx context.Context) error {

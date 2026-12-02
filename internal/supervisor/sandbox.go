@@ -51,6 +51,8 @@ type Sandbox struct {
 	dir     string
 	// running holds the pids Exec waits on, which the reaper leaves alone.
 	running map[int]bool
+	// shells holds the open terminal sessions, by id.
+	shells  map[string]*shell
 	reaping sync.Once
 	orphans chan struct{}
 }
