@@ -37,6 +37,9 @@ Interactive mode is optional. Every operation also has flags for scripts and CI.
 | `alchemy function <list\|get>` | List functions, or show one with its versions |
 | `alchemy invoke [function]` | Run a function and print its output |
 | `alchemy invocation <list\|get\|logs>` | List invocations, show one, or print its logs |
+| `alchemy sandbox <list\|create\|get\|start\|stop\|delete>` | Manage sandboxes |
+| `alchemy sandbox exec <sandbox> -- <command>` | Run one command in a sandbox |
+| `alchemy sandbox shell <sandbox>` | Open a terminal in a sandbox |
 | `alchemy status` | Show the selected context and whether its server answers |
 | `alchemy context <add\|list\|current\|use\|rename\|delete>` | Manage servers |
 | `alchemy auth <login\|status\|logout>` | Manage authentication |
@@ -93,6 +96,30 @@ alchemy invocation logs <invocation-id> --follow
 `get` shows the status, start kind, duration, sizes, host and error. `logs --follow` keeps printing until the invocation ends.
 
 List commands show 25 items by default. Use `--limit` to change the page size and the printed `--next` cursor to fetch the next page.
+
+## Sandboxes
+
+A sandbox is a microVM that stays up and keeps its disk. Every command takes a sandbox's name or its id.
+
+```sh
+alchemy sandbox create --name dev
+alchemy sandbox ls
+alchemy sandbox stop dev
+alchemy sandbox start dev
+alchemy sandbox delete dev
+```
+
+`create` returns once the sandbox runs. It takes `--image`, `--vcpus`, `--memory-mib`, `--disk-mib`, `--egress` and a repeatable `--env KEY=VALUE`. Without `--image` the sandbox boots the default sandbox image. `stop` keeps the disk, and `start` boots the sandbox on it again. `delete` removes the disk too, and asks first unless you pass `--force`.
+
+```sh
+alchemy sandbox exec dev -- ls -la /root
+echo hello | alchemy sandbox exec dev -- tr a-z A-Z
+alchemy sandbox shell dev
+```
+
+`exec` runs one command, prints its output and exits with its exit code. Piped input becomes the command's stdin. It takes `--timeout`, `--workdir` and `--env`.
+
+`shell` opens a terminal in the sandbox on a login shell, or on the command after `--`. It follows your window's size, and it exits with the session's exit code.
 
 ## Contexts
 
