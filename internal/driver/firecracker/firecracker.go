@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -100,6 +101,9 @@ type Driver struct {
 	// egressErr.
 	egress    *egress
 	egressErr error
+	// sandboxes holds the ids of running sandboxes, one microVM per disk.
+	sandboxesMu sync.Mutex
+	sandboxes   map[string]bool
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -136,7 +140,7 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	if d.supervisorID, err = fileID(cfg.SupervisorBin); err != nil {
 		return nil, fmt.Errorf("supervisor: %w", err)
 	}
-	for _, dir := range []string{d.rootfsDir(), d.layersDir(), d.snapshotsDir(), filepath.Join(cfg.DataDir, "jail")} {
+	for _, dir := range []string{d.rootfsDir(), d.layersDir(), d.disksDir(), d.snapshotsDir(), filepath.Join(cfg.DataDir, "jail")} {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return nil, err
 		}
@@ -147,7 +151,7 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	if err := d.dropStaleRootfs(); err != nil {
 		return nil, err
 	}
-	if err := dropPartial(d.layersDir(), d.snapshotsDir()); err != nil {
+	if err := dropPartial(d.layersDir(), d.disksDir(), d.snapshotsDir()); err != nil {
 		return nil, err
 	}
 	if err := installFile(cfg.Kernel, d.kernel(), 0o444); err != nil {
@@ -306,14 +310,43 @@ func (s *instance) launch(ctx context.Context, a *driver.Artifact) (*api, error)
 	return newAPI(apiSock), nil
 }
 
+// step is one call of the Firecracker API.
+type step struct {
+	path string
+	body any
+}
+
+// drive attaches the jail file at path as the microVM's next drive.
+func drive(id, path string, readOnly bool) step {
+	return step{"/drives/" + id, map[string]any{"drive_id": id, "path_on_host": path, "is_root_device": false, "is_read_only": readOnly}}
+}
+
 // boot configures the microVM, starts it, waits for the supervisor to
 // accept on vsock, and calls Start.
 func (s *instance) boot(ctx context.Context, a *driver.Artifact) error {
+	var drives []step
+	// The layer drive is the second one, /dev/vdb in the guest, where init
+	// looks for it.
+	if len(a.Layers) > 0 {
+		drives = append(drives, drive("layers", jailLayers, true))
+	}
+	if err := s.bootVM(ctx, a, "", drives); err != nil {
+		return err
+	}
+	if _, err := s.client.Start(ctx, connect.NewRequest(a.StartRequest())); err != nil {
+		return s.failed(fmt.Errorf("supervisor start: %w", err))
+	}
+	return nil
+}
+
+// bootVM configures the microVM with drives after its root and args after
+// its boot arguments, starts it, and waits for the guest to accept on vsock.
+func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, drives []step) error {
 	fc, err := s.launch(ctx, a)
 	if err != nil {
 		return err
 	}
-	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + supervisorPath
+	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + supervisorPath + args
 	if s.driver.cfg.Console {
 		bootArgs = "console=ttyS0 " + bootArgs
 		if runtime.GOARCH == "arm64" {
@@ -327,31 +360,15 @@ func (s *instance) boot(ctx context.Context, a *driver.Artifact) error {
 	if s.net != nil {
 		bootArgs += s.driver.egress.bootArgs()
 	}
-	steps := []struct {
-		path string
-		body any
-	}{
+	steps := []step{
 		{"/boot-source", map[string]any{"kernel_image_path": jailKernel, "boot_args": bootArgs}},
 		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": jailRootfs, "is_root_device": true, "is_read_only": true}},
 	}
-	// The layer drive is the second one, /dev/vdb in the guest, where init
-	// looks for it.
-	if len(a.Layers) > 0 {
-		steps = append(steps, struct {
-			path string
-			body any
-		}{"/drives/layers", map[string]any{"drive_id": "layers", "path_on_host": jailLayers, "is_root_device": false, "is_read_only": true}})
-	}
+	steps = append(steps, drives...)
 	if s.net != nil {
-		steps = append(steps, struct {
-			path string
-			body any
-		}{"/network-interfaces/" + guestIfName, map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}})
+		steps = append(steps, step{"/network-interfaces/" + guestIfName, map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}})
 	}
-	steps = append(steps, []struct {
-		path string
-		body any
-	}{
+	steps = append(steps, []step{
 		{"/machine-config", map[string]any{"vcpu_count": a.VCPUs, "mem_size_mib": a.MemoryMiB}},
 		{"/vsock", map[string]any{"guest_cid": guestCID, "uds_path": jailVsock}},
 		// virtio-rng: without it the guest's RNG takes seconds to seed and
@@ -364,14 +381,7 @@ func (s *instance) boot(ctx context.Context, a *driver.Artifact) error {
 			return s.failed(err)
 		}
 	}
-
-	if err := s.connect(ctx); err != nil {
-		return err
-	}
-	if _, err := s.client.Start(ctx, connect.NewRequest(a.StartRequest())); err != nil {
-		return s.failed(fmt.Errorf("supervisor start: %w", err))
-	}
-	return nil
+	return s.connect(ctx)
 }
 
 // restore loads the snapshot linked into the jail and resumes the microVM,
@@ -405,12 +415,15 @@ func (s *instance) connect(ctx context.Context) error {
 			return dialVsock(ctx, vsockPath, supervisorPort)
 		},
 	}
-	s.client = supervisorv1connect.NewSupervisorServiceClient(&http.Client{Transport: s.transport}, "http://supervisor",
+	s.client = supervisorv1connect.NewSupervisorServiceClient(&http.Client{Transport: s.transport}, supervisorURL,
 		// The guest runs the function as root, so a function that takes over
 		// the supervisor could send any size; this bounds what the host reads.
 		connect.WithReadMaxBytes(maxSupervisorMessage))
 	return nil
 }
+
+// supervisorURL names the guest for Connect; the transport dials vsock.
+const supervisorURL = "http://supervisor"
 
 // maxSupervisorMessage is the largest message the host reads from a
 // supervisor: the supervisor's 64 MiB cap on a function's output, with room

@@ -24,25 +24,41 @@ var File_supervisor_v1_service_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1bsupervisor/v1/service.proto\x12\rsupervisor.v1\x1a\x1esupervisor/v1/supervisor.proto2\xa0\x01\n" +
+	"\x1bsupervisor/v1/service.proto\x12\rsupervisor.v1\x1a\x1bsupervisor/v1/sandbox.proto\x1a\x1esupervisor/v1/supervisor.proto2\xa0\x01\n" +
 	"\x11SupervisorService\x12B\n" +
 	"\x05Start\x12\x1b.supervisor.v1.StartRequest\x1a\x1c.supervisor.v1.StartResponse\x12G\n" +
-	"\x06Invoke\x12\x1c.supervisor.v1.InvokeRequest\x1a\x1d.supervisor.v1.InvokeResponse0\x01B\xb3\x01\n" +
+	"\x06Invoke\x12\x1c.supervisor.v1.InvokeRequest\x1a\x1d.supervisor.v1.InvokeResponse0\x012\xd8\x01\n" +
+	"\x0eSandboxService\x12B\n" +
+	"\x05Mount\x12\x1b.supervisor.v1.MountRequest\x1a\x1c.supervisor.v1.MountResponse\x12A\n" +
+	"\x04Exec\x12\x1a.supervisor.v1.ExecRequest\x1a\x1b.supervisor.v1.ExecResponse0\x01\x12?\n" +
+	"\x04Stop\x12\x1a.supervisor.v1.StopRequest\x1a\x1b.supervisor.v1.StopResponseB\xb3\x01\n" +
 	"\x11com.supervisor.v1B\fServiceProtoP\x01Z;github.com/galaxy-io/alchemy/api/supervisor/v1;supervisorv1\xa2\x02\x03SXX\xaa\x02\rSupervisor.V1\xca\x02\rSupervisor\\V1\xe2\x02\x19Supervisor\\V1\\GPBMetadata\xea\x02\x0eSupervisor::V1b\x06proto3"
 
 var file_supervisor_v1_service_proto_goTypes = []any{
 	(*StartRequest)(nil),   // 0: supervisor.v1.StartRequest
 	(*InvokeRequest)(nil),  // 1: supervisor.v1.InvokeRequest
-	(*StartResponse)(nil),  // 2: supervisor.v1.StartResponse
-	(*InvokeResponse)(nil), // 3: supervisor.v1.InvokeResponse
+	(*MountRequest)(nil),   // 2: supervisor.v1.MountRequest
+	(*ExecRequest)(nil),    // 3: supervisor.v1.ExecRequest
+	(*StopRequest)(nil),    // 4: supervisor.v1.StopRequest
+	(*StartResponse)(nil),  // 5: supervisor.v1.StartResponse
+	(*InvokeResponse)(nil), // 6: supervisor.v1.InvokeResponse
+	(*MountResponse)(nil),  // 7: supervisor.v1.MountResponse
+	(*ExecResponse)(nil),   // 8: supervisor.v1.ExecResponse
+	(*StopResponse)(nil),   // 9: supervisor.v1.StopResponse
 }
 var file_supervisor_v1_service_proto_depIdxs = []int32{
 	0, // 0: supervisor.v1.SupervisorService.Start:input_type -> supervisor.v1.StartRequest
 	1, // 1: supervisor.v1.SupervisorService.Invoke:input_type -> supervisor.v1.InvokeRequest
-	2, // 2: supervisor.v1.SupervisorService.Start:output_type -> supervisor.v1.StartResponse
-	3, // 3: supervisor.v1.SupervisorService.Invoke:output_type -> supervisor.v1.InvokeResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	2, // 2: supervisor.v1.SandboxService.Mount:input_type -> supervisor.v1.MountRequest
+	3, // 3: supervisor.v1.SandboxService.Exec:input_type -> supervisor.v1.ExecRequest
+	4, // 4: supervisor.v1.SandboxService.Stop:input_type -> supervisor.v1.StopRequest
+	5, // 5: supervisor.v1.SupervisorService.Start:output_type -> supervisor.v1.StartResponse
+	6, // 6: supervisor.v1.SupervisorService.Invoke:output_type -> supervisor.v1.InvokeResponse
+	7, // 7: supervisor.v1.SandboxService.Mount:output_type -> supervisor.v1.MountResponse
+	8, // 8: supervisor.v1.SandboxService.Exec:output_type -> supervisor.v1.ExecResponse
+	9, // 9: supervisor.v1.SandboxService.Stop:output_type -> supervisor.v1.StopResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -53,6 +69,7 @@ func file_supervisor_v1_service_proto_init() {
 	if File_supervisor_v1_service_proto != nil {
 		return
 	}
+	file_supervisor_v1_sandbox_proto_init()
 	file_supervisor_v1_supervisor_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -62,7 +79,7 @@ func file_supervisor_v1_service_proto_init() {
 			NumEnums:      0,
 			NumMessages:   0,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_supervisor_v1_service_proto_goTypes,
 		DependencyIndexes: file_supervisor_v1_service_proto_depIdxs,

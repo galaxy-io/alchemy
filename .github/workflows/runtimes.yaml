@@ -55,6 +55,9 @@ jobs:
             context: runtimes/rust
             version: "1.99-build"
             target: build
+          - image: alchemy/runtime/sandbox
+            context: runtimes/sandbox
+            version: "24.04"
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
       PLATFORMS: linux/amd64,linux/arm64
