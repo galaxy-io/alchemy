@@ -80,6 +80,8 @@ export const functionSearchSchema = z.object({
 
 export type FunctionSearch = z.infer<typeof functionSearchSchema>;
 
+export const sandboxesSearchSchema = listSearchParamsSchema;
+
 export const invocationsSearchSchema = z.object({
   timeframe: z.enum(InvocationsTimeframe).optional().catch(undefined),
   statuses: z.array(z.enum(InvocationStatus)).optional().catch(undefined),
