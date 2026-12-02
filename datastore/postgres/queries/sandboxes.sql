@@ -1,0 +1,64 @@
+-- name: CreateSandbox :one
+INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING *;
+
+-- name: GetSandbox :one
+SELECT * FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted;
+
+-- name: ListSandboxes :many
+SELECT * FROM sandboxes
+WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%')
+ORDER BY created_at, id
+LIMIT sqlc.arg('row_limit') OFFSET sqlc.arg('row_offset');
+
+-- name: CountSandboxes :one
+SELECT count(*) FROM sandboxes
+WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%');
+
+-- name: ClaimSandboxStart :one
+-- Moves a stopped or failed sandbox to starting, so one caller starts it.
+UPDATE sandboxes
+SET status = 'starting', status_message = '', updated_at = now()
+WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted AND status IN ('stopped', 'failed')
+RETURNING *;
+
+-- name: SetSandboxRunning :one
+-- Skips a sandbox deleted while it started, so its start can undo itself.
+UPDATE sandboxes
+SET status = 'running', status_message = '', host = $2, image_digest = $3, started_at = now(), stopped_at = NULL, updated_at = now()
+WHERE id = $1 AND NOT is_deleted AND status = 'starting'
+RETURNING *;
+
+-- name: SetSandboxFailed :one
+-- Keeps the host a failed start reached, since the disk may be there.
+UPDATE sandboxes
+SET status = 'failed', status_message = $2, host = CASE WHEN sqlc.arg('host')::text = '' THEN host ELSE sqlc.arg('host') END, updated_at = now()
+WHERE id = $1 AND status = 'starting'
+RETURNING *;
+
+-- name: SetSandboxStopped :one
+UPDATE sandboxes
+SET status = 'stopped', stopped_at = now(), updated_at = now()
+WHERE id = $1 AND status = 'running'
+RETURNING *;
+
+-- name: SetSandboxLost :exec
+UPDATE sandboxes
+SET status = 'lost', status_message = $2, updated_at = now()
+WHERE id = $1 AND status = sqlc.arg('was')::sandbox_status AND host = sqlc.arg('host');
+
+-- name: DeleteSandbox :one
+-- Returns the host, which a start may have set since the caller read it.
+UPDATE sandboxes
+SET is_deleted = true, deleted_at = now(), updated_at = now()
+WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
+RETURNING host;
+
+-- name: ListPlacedSandboxes :many
+-- Every live sandbox a host should hold or a server is starting.
+SELECT * FROM sandboxes
+WHERE NOT is_deleted AND status IN ('starting', 'running', 'stopped', 'failed');
+
+-- name: CountRunningSandboxes :one
+SELECT count(*) FROM sandboxes WHERE NOT is_deleted AND status IN ('starting', 'running');
