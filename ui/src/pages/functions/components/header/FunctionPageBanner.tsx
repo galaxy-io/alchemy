@@ -4,7 +4,6 @@ import { match } from "ts-pattern";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Alert, { AlertVariant } from "@galaxy-io/dls/feedback/Alert";
-import Text, { TextVariant } from "@galaxy-io/dls/text/Text";
 
 import {
   type Function as AlchemyFunction,
@@ -48,10 +47,9 @@ const FunctionPageBanner: FC<FunctionPageBannerProps> = ({ alchemyFunction }) =>
         color="blue"
         header={`Building ${formatVersion(newest.version)}`}
         actions={viewBuildAction}
+        isTruncated
       >
-        <Text variant={TextVariant.INHERIT} lineClamp={1} shouldTooltipOnOverflow>
-          {newest.statusMessage || "Queued"}
-        </Text>
+        {newest.statusMessage || "Queued"}
       </Alert>
     ))
     .with(FunctionVersionStatus.FAILED, () => (
@@ -60,10 +58,9 @@ const FunctionPageBanner: FC<FunctionPageBannerProps> = ({ alchemyFunction }) =>
         variant={AlertVariant.ERROR}
         header="Latest version failed to build"
         actions={viewBuildAction}
+        isTruncated
       >
-        <Text variant={TextVariant.INHERIT} lineClamp={1} shouldTooltipOnOverflow>
-          {newest.statusMessage}
-        </Text>
+        {newest.statusMessage}
       </Alert>
     ))
     .otherwise(() => null);
