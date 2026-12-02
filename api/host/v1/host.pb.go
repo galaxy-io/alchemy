@@ -1558,7 +1558,12 @@ type Heartbeat struct {
 	// what it holds of each.
 	Artifacts []*ArtifactState `protobuf:"bytes,2,rep,name=artifacts,proto3" json:"artifacts,omitempty"`
 	// running is how many invocations of each function the host is running.
-	Running       []*FunctionRunning `protobuf:"bytes,3,rep,name=running,proto3" json:"running,omitempty"`
+	Running []*FunctionRunning `protobuf:"bytes,3,rep,name=running,proto3" json:"running,omitempty"`
+	// sandboxes are the ids of the sandboxes the host runs.
+	Sandboxes []string `protobuf:"bytes,4,rep,name=sandboxes,proto3" json:"sandboxes,omitempty"`
+	// stream_addr is where servers dial the host's HostService. Empty means
+	// the host serves none.
+	StreamAddr    string `protobuf:"bytes,5,opt,name=stream_addr,json=streamAddr,proto3" json:"stream_addr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1612,6 +1617,20 @@ func (x *Heartbeat) GetRunning() []*FunctionRunning {
 		return x.Running
 	}
 	return nil
+}
+
+func (x *Heartbeat) GetSandboxes() []string {
+	if x != nil {
+		return x.Sandboxes
+	}
+	return nil
+}
+
+func (x *Heartbeat) GetStreamAddr() string {
+	if x != nil {
+		return x.StreamAddr
+	}
+	return ""
 }
 
 // FunctionRunning is how many invocations of one function a host runs.
@@ -2142,11 +2161,14 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\"\x16\n" +
 	"\x14ListInstancesRequest\"M\n" +
 	"\x15ListInstancesResponse\x124\n" +
-	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\x9d\x01\n" +
+	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xdc\x01\n" +
 	"\tHeartbeat\x12&\n" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\x124\n" +
 	"\tartifacts\x18\x02 \x03(\v2\x16.host.v1.ArtifactStateR\tartifacts\x122\n" +
-	"\arunning\x18\x03 \x03(\v2\x18.host.v1.FunctionRunningR\arunning\"e\n" +
+	"\arunning\x18\x03 \x03(\v2\x18.host.v1.FunctionRunningR\arunning\x12\x1c\n" +
+	"\tsandboxes\x18\x04 \x03(\tR\tsandboxes\x12\x1f\n" +
+	"\vstream_addr\x18\x05 \x01(\tR\n" +
+	"streamAddr\"e\n" +
 	"\x0fFunctionRunning\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vfunction_id\x18\x02 \x01(\tR\n" +

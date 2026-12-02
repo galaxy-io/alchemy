@@ -102,6 +102,51 @@ func (ns NullInvocationStatus) Value() (driver.Value, error) {
 	return string(ns.InvocationStatus), nil
 }
 
+type SandboxStatus string
+
+const (
+	SandboxStatusStarting SandboxStatus = "starting"
+	SandboxStatusRunning  SandboxStatus = "running"
+	SandboxStatusStopped  SandboxStatus = "stopped"
+	SandboxStatusFailed   SandboxStatus = "failed"
+	SandboxStatusLost     SandboxStatus = "lost"
+)
+
+func (e *SandboxStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = SandboxStatus(s)
+	case string:
+		*e = SandboxStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for SandboxStatus: %T", src)
+	}
+	return nil
+}
+
+type NullSandboxStatus struct {
+	SandboxStatus SandboxStatus
+	Valid         bool // Valid is true if SandboxStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullSandboxStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.SandboxStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.SandboxStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullSandboxStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.SandboxStatus), nil
+}
+
 type StartKind string
 
 const (
@@ -218,6 +263,28 @@ type Invocation struct {
 	CreatedAt       pgtype.Timestamptz
 	StartedAt       pgtype.Timestamptz
 	EndedAt         pgtype.Timestamptz
+}
+
+type Sandbox struct {
+	ID            string
+	TenantID      string
+	Name          string
+	Image         string
+	ImageDigest   string
+	Vcpus         int32
+	MemoryMib     int32
+	DiskMib       int32
+	Network       int32
+	Env           []byte
+	Status        SandboxStatus
+	StatusMessage string
+	Host          string
+	StartedAt     pgtype.Timestamptz
+	StoppedAt     pgtype.Timestamptz
+	IsDeleted     bool
+	DeletedAt     pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type Secret struct {
