@@ -4,7 +4,6 @@ import { create } from "@bufbuild/protobuf";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
-import Box from "@galaxy-io/dls/layout/Box";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
 import FlexItem from "@galaxy-io/dls/layout/FlexItem";
 import EditableText from "@galaxy-io/dls/text/EditableText";
@@ -99,7 +98,7 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
           </IconTile>
         </FlexItem>
       )}
-      <Box as="h1" minWidth={0}>
+      <FlexItem as="h1" shrink={0}>
         <EditableText
           ariaLabel="Function name"
           value={alchemyFunction.name}
@@ -108,7 +107,7 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
           weight={TextWeight.MEDIUM}
           maxLength={FUNCTION_NAME_MAX_LENGTH}
         />
-      </Box>
+      </FlexItem>
       <FunctionPageVersionSelect alchemyFunction={alchemyFunction} />
       <FlexItem grow={1} minWidth={0}>
         <EditableText
