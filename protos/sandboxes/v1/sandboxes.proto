@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package sandboxes.v1;
+
+import "functions/v1/common.proto";
+import "functions/v1/pagination.proto";
+
+// SandboxStatus is where a sandbox is in its life.
+enum SandboxStatus {
+  SANDBOX_STATUS_UNSPECIFIED = 0;
+  // STARTING: a host is pulling the image and booting the microVM.
+  SANDBOX_STATUS_STARTING = 1;
+  SANDBOX_STATUS_RUNNING = 2;
+  // STOPPED: the microVM is gone and the disk is kept on its host.
+  SANDBOX_STATUS_STOPPED = 3;
+  // FAILED: a start did not finish; status_message says why. StartSandbox
+  // tries again.
+  SANDBOX_STATUS_FAILED = 4;
+  // LOST is terminal: the host that held the disk is gone.
+  SANDBOX_STATUS_LOST = 5;
+}
+
+// Sandbox is a long-lived microVM with a disk of its own. Commands run in
+// it side by side, and what they write is still there after a stop and a
+// start. Lifecycle stamps are epoch millis; 0 means unset.
+message Sandbox {
+  string tenant_id = 1;
+  string id = 2;
+  // name is optional, and unique among the tenant's sandboxes when set.
+  string name = 3;
+  // image is an OCI reference. Any image with the commands to run works:
+  // nothing in it is started on boot.
+  string image = 4;
+  // image_digest is what image resolved to on the first start. The disk
+  // holds changes on top of this digest.
+  string image_digest = 5;
+  functions.v1.Resources resources = 6;
+  // disk_mib is the most the sandbox may write on top of its image.
+  uint32 disk_mib = 7;
+  functions.v1.Network network = 8;
+  // env is added on top of the image's Env for every command. Not for
+  // secrets: the values are visible wherever the sandbox is.
+  map<string, string> env = 9;
+  SandboxStatus status = 10;
+  string status_message = 11;
+  // host holds the disk, and the microVM while the sandbox runs.
+  string host = 12;
+  int64 created_at = 13;
+  int64 updated_at = 14;
+  int64 started_at = 15;
+  int64 stopped_at = 16;
+}
+
+// CreateSandboxRequest makes a sandbox and starts it. Zero resources and
+// disk_mib take the server defaults, an empty image the default sandbox
+// image, and an unspecified network none.
+message CreateSandboxRequest {
+  string name = 1;
+  string image = 2;
+  functions.v1.Resources resources = 3;
+  uint32 disk_mib = 4;
+  functions.v1.Network network = 5;
+  map<string, string> env = 6;
+}
+
+message CreateSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message GetSandboxRequest {
+  string id = 1;
+}
+
+message GetSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message ListSandboxesRequest {
+  functions.v1.PaginationRequest pagination = 1;
+  string search = 2;
+}
+
+message ListSandboxesResponse {
+  repeated Sandbox sandboxes = 1;
+  functions.v1.PaginationResponse pagination = 2;
+}
+
+message StartSandboxRequest {
+  string id = 1;
+}
+
+message StartSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message StopSandboxRequest {
+  string id = 1;
+}
+
+message StopSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message DeleteSandboxRequest {
+  string id = 1;
+}
+
+message DeleteSandboxResponse {}
+
+// ExecRequest runs one command in a running sandbox.
+message ExecRequest {
+  string sandbox_id = 1;
+  // command is the process to run, as an argv. Its first element is looked
+  // up on the sandbox's PATH.
+  repeated string command = 2;
+  // env is added on top of the sandbox's for this command.
+  map<string, string> env = 3;
+  // working_dir is where the command runs. Empty is the image's.
+  string working_dir = 4;
+  bytes stdin = 5;
+  // timeout_ms kills the command once it has run this long. Zero is no limit.
+  int64 timeout_ms = 6;
+}
+
+// ExecResult is how a command ended. A command killed by signal n has
+// exit_code 128 + n.
+message ExecResult {
+  int32 exit_code = 1;
+  bool timed_out = 2;
+}
+
+// ExecResponse is one event of a running command: output as it is written,
+// then the result, last.
+message ExecResponse {
+  oneof event {
+    bytes stdout = 1;
+    bytes stderr = 2;
+    ExecResult result = 3;
+  }
+}
