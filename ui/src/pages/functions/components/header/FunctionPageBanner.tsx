@@ -47,6 +47,7 @@ const FunctionPageBanner: FC<FunctionPageBannerProps> = ({ alchemyFunction }) =>
         color="blue"
         header={`Building ${formatVersion(newest.version)}`}
         actions={viewBuildAction}
+        isTruncated
       >
         {newest.statusMessage || "Queued"}
       </Alert>
@@ -57,6 +58,7 @@ const FunctionPageBanner: FC<FunctionPageBannerProps> = ({ alchemyFunction }) =>
         variant={AlertVariant.ERROR}
         header="Latest version failed to build"
         actions={viewBuildAction}
+        isTruncated
       >
         {newest.statusMessage}
       </Alert>
