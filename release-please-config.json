@@ -44,7 +44,8 @@
       "initial-version": "0.3.0",
       "component": "api",
       "include-component-in-tag": true,
-      "tag-separator": "/"
+      "tag-separator": "/",
+      "skip-changelog": false
     }
   }
 }

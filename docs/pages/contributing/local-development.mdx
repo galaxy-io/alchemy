@@ -65,6 +65,10 @@ for reuse (`5m`, and `0s` always cold boots) and `prewarm` how many to keep
 booted per function (0). `just dev` passes the same arguments after its mode
 and defaults to 3 hosts. The hosts reach Compose at `host.lima.internal`.
 
+The VM keeps the packages from the `lima.yaml` it was created with. When
+`lima.yaml` changes, or a host logs that it needs a tool such as `conntrack`,
+recreate the VM with `just vm delete` and `just vm`.
+
 `just server` points at the Compose services by default, and every variable
 can be overridden from the environment or a `.env` file. Its `mode` turns
 auth on: `zitadel` or `keycloak` after `just infra zitadel` or
