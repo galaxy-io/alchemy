@@ -45,3 +45,46 @@ message ExecResponse {
 message StopRequest {}
 
 message StopResponse {}
+
+// OpenShellRequest starts a process on a terminal of its own.
+message OpenShellRequest {
+  // argv is the process to run. Empty is a login shell.
+  repeated string argv = 1;
+  map<string, string> env = 2;
+  string working_dir = 3;
+  uint32 rows = 4;
+  uint32 cols = 5;
+  // term is the TERM the process sees. Empty is xterm-256color.
+  string term = 6;
+}
+
+// ShellStarted names the session, for WriteShell and ResizeShell.
+message ShellStarted {
+  string session_id = 1;
+}
+
+// OpenShellResponse is one event of a terminal session: started first,
+// then what the terminal prints, then the result, last.
+message OpenShellResponse {
+  oneof event {
+    ShellStarted started = 1;
+    bytes output = 2;
+    ExecResult result = 3;
+  }
+}
+
+message WriteShellRequest {
+  string session_id = 1;
+  // data is what was typed, as the terminal would send it.
+  bytes data = 2;
+}
+
+message WriteShellResponse {}
+
+message ResizeShellRequest {
+  string session_id = 1;
+  uint32 rows = 2;
+  uint32 cols = 3;
+}
+
+message ResizeShellResponse {}

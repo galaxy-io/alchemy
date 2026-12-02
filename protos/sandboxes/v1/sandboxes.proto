@@ -138,3 +138,52 @@ message ExecResponse {
     ExecResult result = 3;
   }
 }
+
+// OpenShellRequest opens a terminal session in a running sandbox.
+message OpenShellRequest {
+  string sandbox_id = 1;
+  // command is the process to run, as an argv. Empty is a login shell.
+  repeated string command = 2;
+  // env is added on top of the sandbox's for this session.
+  map<string, string> env = 3;
+  // working_dir is where the process starts. Empty is the image's.
+  string working_dir = 4;
+  // rows and cols are the terminal's size. Zero is 24 by 80.
+  uint32 rows = 5;
+  uint32 cols = 6;
+  // term is the TERM the process sees. Empty is xterm-256color.
+  string term = 7;
+}
+
+// ShellStarted names the session, for WriteShell and ResizeShell.
+message ShellStarted {
+  string session_id = 1;
+}
+
+// OpenShellResponse is one event of a terminal session: started first,
+// then what the terminal prints, then the result, last.
+message OpenShellResponse {
+  oneof event {
+    ShellStarted started = 1;
+    bytes output = 2;
+    ExecResult result = 3;
+  }
+}
+
+message WriteShellRequest {
+  string sandbox_id = 1;
+  string session_id = 2;
+  // data is what was typed, as a terminal would send it.
+  bytes data = 3;
+}
+
+message WriteShellResponse {}
+
+message ResizeShellRequest {
+  string sandbox_id = 1;
+  string session_id = 2;
+  uint32 rows = 3;
+  uint32 cols = 4;
+}
+
+message ResizeShellResponse {}
