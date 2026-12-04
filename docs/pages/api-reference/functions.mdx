@@ -25,6 +25,7 @@ the model.
 | `GetFunctionVersion` | Read one version, with its build status and source files |
 | `ListFunctionVersions` | Page through a function's versions, newest first |
 | `ListRuntimes` | List the runtimes for functions built from source, and the source limits |
+| `TestFunction` | Build a spec and run it once to read its output, keeping nothing |
 
 ## FunctionSpec
 
@@ -173,6 +174,34 @@ content. An unknown function is `not_found`.
 
 Takes no fields. Returns `runtimes` and the source `limits` (`max_files`,
 `max_bytes`).
+
+## TestFunction
+
+Builds a `spec` on a host and runs one `input` through it. It creates no
+function, version, invocation or secret, and the reply is the only record. Use
+it to check that a spec builds and to read the output side of its contract
+before creating the function.
+
+| Request field | Behavior |
+|---|---|
+| `spec` | The spec to test. `spec.contract` needs only its input side |
+| `secret_values` | Variable name to value, for this run only |
+| `input` | Checked against the input side. Required for JSON Schema. Empty for Arrow sends the input schema with no rows |
+| `timeout_ms`, `resources`, `network` | As on a function. Zero takes the server default |
+| `function_id` | Tests a new version of that function. The run takes the function's timeout, resources and network, and `spec.secrets` may name its secrets |
+
+The reply holds one of `output`, `function_error` or `build_error`, with
+`build_log`, `log` (the tail of the function's stderr) and `run_us`. With an
+`output`, `contract` is the spec's contract with the output side filled in. For
+Arrow that is the schema of the batch the function wrote, which is exact. For
+JSON Schema it is inferred from the one output value, so treat it as a draft:
+every key is required, every number is `number`, and a `null` constrains
+nothing.
+
+The output is not checked against a contract. An output that cannot be read as
+the contract's kind, or an Arrow output whose row count differs from the
+input's, is a `function_error` of kind `OUTPUT_INVALID`. An input and an output
+are each at most 4 MiB.
 
 | `Runtime` field | Meaning |
 |---|---|

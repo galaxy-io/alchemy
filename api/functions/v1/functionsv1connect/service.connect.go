@@ -63,6 +63,9 @@ const (
 	// FunctionsServiceListTemplatesProcedure is the fully-qualified name of the FunctionsService's
 	// ListTemplates RPC.
 	FunctionsServiceListTemplatesProcedure = "/functions.v1.FunctionsService/ListTemplates"
+	// FunctionsServiceTestFunctionProcedure is the fully-qualified name of the FunctionsService's
+	// TestFunction RPC.
+	FunctionsServiceTestFunctionProcedure = "/functions.v1.FunctionsService/TestFunction"
 	// FunctionsServiceGetVersionProcedure is the fully-qualified name of the FunctionsService's
 	// GetVersion RPC.
 	FunctionsServiceGetVersionProcedure = "/functions.v1.FunctionsService/GetVersion"
@@ -113,6 +116,8 @@ type FunctionsServiceClient interface {
 	// Templates a function can be built from, each with a handler and a sample
 	// contract per contract kind.
 	ListTemplates(context.Context, *connect.Request[v1.ListTemplatesRequest]) (*connect.Response[v1.ListTemplatesResponse], error)
+	// Test; build a spec and run it once to read what it writes. Nothing is kept.
+	TestFunction(context.Context, *connect.Request[v1.TestFunctionRequest]) (*connect.Response[v1.TestFunctionResponse], error)
 	// The build the server runs.
 	GetVersion(context.Context, *connect.Request[v1.GetVersionRequest]) (*connect.Response[v1.GetVersionResponse], error)
 	// Invocation; validate input, run one version against it, validate output.
@@ -214,6 +219,12 @@ func NewFunctionsServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(functionsServiceMethods.ByName("ListTemplates")),
 			connect.WithClientOptions(opts...),
 		),
+		testFunction: connect.NewClient[v1.TestFunctionRequest, v1.TestFunctionResponse](
+			httpClient,
+			baseURL+FunctionsServiceTestFunctionProcedure,
+			connect.WithSchema(functionsServiceMethods.ByName("TestFunction")),
+			connect.WithClientOptions(opts...),
+		),
 		getVersion: connect.NewClient[v1.GetVersionRequest, v1.GetVersionResponse](
 			httpClient,
 			baseURL+FunctionsServiceGetVersionProcedure,
@@ -289,6 +300,7 @@ type functionsServiceClient struct {
 	listFunctionVersions  *connect.Client[v1.ListFunctionVersionsRequest, v1.ListFunctionVersionsResponse]
 	listRuntimes          *connect.Client[v1.ListRuntimesRequest, v1.ListRuntimesResponse]
 	listTemplates         *connect.Client[v1.ListTemplatesRequest, v1.ListTemplatesResponse]
+	testFunction          *connect.Client[v1.TestFunctionRequest, v1.TestFunctionResponse]
 	getVersion            *connect.Client[v1.GetVersionRequest, v1.GetVersionResponse]
 	invoke                *connect.Client[v1.InvokeRequest, v1.InvokeResponse]
 	invokeAsync           *connect.Client[v1.InvokeAsyncRequest, v1.InvokeAsyncResponse]
@@ -349,6 +361,11 @@ func (c *functionsServiceClient) ListRuntimes(ctx context.Context, req *connect.
 // ListTemplates calls functions.v1.FunctionsService.ListTemplates.
 func (c *functionsServiceClient) ListTemplates(ctx context.Context, req *connect.Request[v1.ListTemplatesRequest]) (*connect.Response[v1.ListTemplatesResponse], error) {
 	return c.listTemplates.CallUnary(ctx, req)
+}
+
+// TestFunction calls functions.v1.FunctionsService.TestFunction.
+func (c *functionsServiceClient) TestFunction(ctx context.Context, req *connect.Request[v1.TestFunctionRequest]) (*connect.Response[v1.TestFunctionResponse], error) {
+	return c.testFunction.CallUnary(ctx, req)
 }
 
 // GetVersion calls functions.v1.FunctionsService.GetVersion.
@@ -420,6 +437,8 @@ type FunctionsServiceHandler interface {
 	// Templates a function can be built from, each with a handler and a sample
 	// contract per contract kind.
 	ListTemplates(context.Context, *connect.Request[v1.ListTemplatesRequest]) (*connect.Response[v1.ListTemplatesResponse], error)
+	// Test; build a spec and run it once to read what it writes. Nothing is kept.
+	TestFunction(context.Context, *connect.Request[v1.TestFunctionRequest]) (*connect.Response[v1.TestFunctionResponse], error)
 	// The build the server runs.
 	GetVersion(context.Context, *connect.Request[v1.GetVersionRequest]) (*connect.Response[v1.GetVersionResponse], error)
 	// Invocation; validate input, run one version against it, validate output.
@@ -517,6 +536,12 @@ func NewFunctionsServiceHandler(svc FunctionsServiceHandler, opts ...connect.Han
 		connect.WithSchema(functionsServiceMethods.ByName("ListTemplates")),
 		connect.WithHandlerOptions(opts...),
 	)
+	functionsServiceTestFunctionHandler := connect.NewUnaryHandler(
+		FunctionsServiceTestFunctionProcedure,
+		svc.TestFunction,
+		connect.WithSchema(functionsServiceMethods.ByName("TestFunction")),
+		connect.WithHandlerOptions(opts...),
+	)
 	functionsServiceGetVersionHandler := connect.NewUnaryHandler(
 		FunctionsServiceGetVersionProcedure,
 		svc.GetVersion,
@@ -599,6 +624,8 @@ func NewFunctionsServiceHandler(svc FunctionsServiceHandler, opts ...connect.Han
 			functionsServiceListRuntimesHandler.ServeHTTP(w, r)
 		case FunctionsServiceListTemplatesProcedure:
 			functionsServiceListTemplatesHandler.ServeHTTP(w, r)
+		case FunctionsServiceTestFunctionProcedure:
+			functionsServiceTestFunctionHandler.ServeHTTP(w, r)
 		case FunctionsServiceGetVersionProcedure:
 			functionsServiceGetVersionHandler.ServeHTTP(w, r)
 		case FunctionsServiceInvokeProcedure:
@@ -666,6 +693,10 @@ func (UnimplementedFunctionsServiceHandler) ListRuntimes(context.Context, *conne
 
 func (UnimplementedFunctionsServiceHandler) ListTemplates(context.Context, *connect.Request[v1.ListTemplatesRequest]) (*connect.Response[v1.ListTemplatesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("functions.v1.FunctionsService.ListTemplates is not implemented"))
+}
+
+func (UnimplementedFunctionsServiceHandler) TestFunction(context.Context, *connect.Request[v1.TestFunctionRequest]) (*connect.Response[v1.TestFunctionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("functions.v1.FunctionsService.TestFunction is not implemented"))
 }
 
 func (UnimplementedFunctionsServiceHandler) GetVersion(context.Context, *connect.Request[v1.GetVersionRequest]) (*connect.Response[v1.GetVersionResponse], error) {

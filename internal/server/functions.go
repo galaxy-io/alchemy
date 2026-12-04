@@ -360,7 +360,7 @@ func (s *Service) build(v *sqlcgen.FunctionVersion) {
 	var compileLog, buildLog string
 	if err == nil {
 		failure = telemetry.BuildFailedCompile
-		layers, compileLog, err = s.versionLayers(ctx, v, spec)
+		layers, compileLog, err = s.versionLayers(ctx, v.TenantID, spec, "")
 	}
 	var fn *sqlcgen.Function
 	if err == nil {
@@ -590,6 +590,14 @@ func validRetries(n int32) (int32, error) {
 // contract compiles and puts its source, if any, in the artifacts bucket.
 // The returned spec is a copy. functionID is empty for a new function.
 func (s *Service) prepareSpec(ctx context.Context, functionID string, in *functionsv1.FunctionSpec) (*functionsv1.FunctionSpec, error) {
+	return s.prepare(ctx, functionID, in, "", func(c *functionsv1.Contract) error {
+		_, err := contract.Compile(c)
+		return err
+	})
+}
+
+// prepare is prepareSpec with the source kept at sourceKey, when there is one, and the contract checked by check.
+func (s *Service) prepare(ctx context.Context, functionID string, in *functionsv1.FunctionSpec, sourceKey string, check func(*functionsv1.Contract) error) (*functionsv1.FunctionSpec, error) {
 	invalid := func(format string, args ...any) error {
 		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(format, args...))
 	}
@@ -608,14 +616,14 @@ func (s *Service) prepareSpec(ctx context.Context, functionID string, in *functi
 	default:
 		return nil, invalid("spec.protocol is required")
 	}
-	if _, err := contract.Compile(spec.GetContract()); err != nil {
+	if err := check(spec.GetContract()); err != nil {
 		return nil, invalid("spec.%w", err)
 	}
 	if err := s.checkSecrets(ctx, functionID, spec); err != nil {
 		return nil, err
 	}
 
-	if err := s.takeSource(ctx, spec); err != nil {
+	if err := s.takeSource(ctx, spec, sourceKey); err != nil {
 		return nil, err
 	}
 	return spec, nil

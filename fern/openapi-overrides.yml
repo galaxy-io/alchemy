@@ -114,6 +114,11 @@ paths:
       parameters: *connect_headers
       x-fern-sdk-group-name: "template"
       x-fern-sdk-method-name: list
+  /functions.v1.FunctionsService/TestFunction:
+    post:
+      parameters: *connect_headers
+      x-fern-sdk-group-name: "function"
+      x-fern-sdk-method-name: test
   /functions.v1.FunctionsService/UpdateFunction:
     post:
       parameters: *connect_headers

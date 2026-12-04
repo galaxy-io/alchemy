@@ -36,8 +36,9 @@ const (
 // bucket and leaves the spec naming the layer, with the files' paths and
 // sizes but not their content. A spec that already names a layer and
 // carries no content keeps the layer it names, once it is found in the
-// bucket. The spec is the caller's copy.
-func (s *Service) takeSource(ctx context.Context, spec *functionsv1.FunctionSpec) error {
+// bucket. The spec is the caller's copy. A key is where the archive goes
+// instead of under its digest.
+func (s *Service) takeSource(ctx context.Context, spec *functionsv1.FunctionSpec, key string) error {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
 		return err
@@ -78,7 +79,9 @@ func (s *Service) takeSource(ctx context.Context, spec *functionsv1.FunctionSpec
 	}
 
 	archive, sum := packSource(src.GetFiles())
-	key := layerKey(tenant, sum)
+	if key == "" {
+		key = layerKey(tenant, sum)
+	}
 	found, err := s.artifacts.Exists(ctx, key)
 	if err != nil {
 		return connect.NewError(connect.CodeInternal, fmt.Errorf("artifacts bucket: %w", err))

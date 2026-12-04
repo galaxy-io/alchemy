@@ -161,7 +161,7 @@ functionLogs:
 artifacts:
   # -- Bucket of the layers builds extract over an image, such as the files
   # of a function built from source: `s3://BUCKET?region=REGION` or
-  # `gs://BUCKET`. The server needs write access and hosts read access,
+  # `gs://BUCKET`. The server needs write and delete access and hosts read access,
   # through the service accounts' cloud identity. Layers must outlive every
   # version that uses them, so give it no expiry rule. Empty means functions
   # are built from images only.
