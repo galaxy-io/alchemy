@@ -39,6 +39,12 @@ func HostBuildSubject(name string) string { return "host." + token(name) + ".bui
 // HostCompileSubject is where host name takes compiles.
 func HostCompileSubject(name string) string { return "host." + token(name) + ".compile" }
 
+// HostTestSubject is where host name takes tests.
+func HostTestSubject(name string) string { return "host." + token(name) + ".test" }
+
+// HostTestCancelSubject is where host name is told to stop a test.
+func HostTestCancelSubject(name string) string { return HostTestSubject(name) + ".cancel" }
+
 // LayerDigestMetadata names the blob metadata a compiled layer carries its
 // sha256 under, so a server that finds the layer already compiled can name
 // it without reading it.

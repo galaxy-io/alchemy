@@ -79,8 +79,8 @@ func (h *Host) handleCompile(ctx context.Context, data []byte) proto.Message {
 	artifact := toProto(&hostv1.BuildRequest{TenantId: req.GetTenantId(), Spec: spec, Resources: resources, Layers: []*hostv1.Layer{req.GetSource()}}, built)
 	defer h.endCompile(source, built)
 
-	key := compiledKey(req.GetTenantId(), built.Digest, source)
-	if kept := h.keptLayer(ctx, key); kept != nil {
+	key, kept := h.compileKey(ctx, req, built.Digest)
+	if kept != nil {
 		return kept
 	}
 
@@ -129,6 +129,15 @@ func (h *Host) countCompile(ctx context.Context, data []byte) proto.Message {
 		h.metrics.SourceCompiled(ctx, resp.GetError() != nil)
 	}
 	return reply
+}
+
+// compileKey is where a compile's layer goes, with the reply when one kept there can be reused.
+func (h *Host) compileKey(ctx context.Context, req *hostv1.CompileRequest, buildDigest string) (string, *hostv1.CompileResponse) {
+	if key := req.GetKey(); key != "" {
+		return key, nil
+	}
+	key := compiledKey(req.GetTenantId(), buildDigest, req.GetSource().GetSha256())
+	return key, h.keptLayer(ctx, key)
 }
 
 // keptLayer answers a compile whose layer is already kept at key, and is
