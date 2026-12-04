@@ -3,7 +3,7 @@ import { match } from "ts-pattern";
 
 import { formatBytes } from "@galaxy-io/dls/utils/format";
 
-import { Network } from "@/gen/functions/v1/common_pb";
+import { type Contract, Network } from "@/gen/functions/v1/common_pb";
 import type {
   Function as AlchemyFunction,
   FunctionVersion,
@@ -24,6 +24,8 @@ import {
   CREATE_FUNCTION_MODAL_MODE_TO_SKIPPED_STEPS_MAP,
   CREATE_FUNCTION_MODAL_SOURCE_KIND_TO_SKIPPED_STEPS_MAP,
   CREATE_FUNCTION_MODAL_STEPS,
+  CREATE_FUNCTION_MODAL_TEST_RUNNING_HINT,
+  CREATE_FUNCTION_MODAL_TEST_STATUS_TO_SUMMARY_MAP,
   CREATE_FUNCTION_MODAL_TIMEOUT_MAX_MS,
   CREATE_FUNCTION_MODAL_TIMEOUT_MIN_MS,
   CREATE_FUNCTION_MODAL_VCPUS_MAX,
@@ -36,6 +38,9 @@ import {
   type CreateFunctionModalState,
   CreateFunctionModalStep,
   type CreateFunctionModalTemplateSnapshot,
+  CreateFunctionModalTestOutcome,
+  type CreateFunctionModalTestSection,
+  CreateFunctionModalTestStatus,
 } from "@/pages/functions/components/create/types";
 import {
   FUNCTION_CONTRACT_KIND_TO_LABEL_MAP,
@@ -60,7 +65,8 @@ import type { AlchemyFlowContract } from "@/module/schemas";
 
 import { parseArrowType } from "@/utils/arrow";
 import { formatMemory, formatMillis } from "@/utils/format";
-import { formatJson, isJsonObject, parseJson } from "@/utils/json";
+import { decodeJson, formatJson, isJsonObject, parseJson } from "@/utils/json";
+import { createJsonSchemaSample } from "@/utils/jsonSchema";
 
 export interface CreateFunctionModalSeed {
   alchemyFunction: AlchemyFunction | undefined;
@@ -157,6 +163,113 @@ const mapCreateFunctionModalTemplateCallerContract = (
   const input = arrowFields[FunctionContractSide.INPUT];
   const kept = input.filter(({ name }) => !added.some((field) => field.name === name));
   return { arrowFields: mapCreateFunctionModalArrowFields(input, [...kept, ...added]) };
+};
+
+export const applyCreateFunctionModalDetectedOutput = (
+  state: CreateFunctionModalState,
+  contract: Contract | undefined,
+): CreateFunctionModalState =>
+  match(contract?.kind)
+    .with({ case: "arrow" }, ({ value }) => ({
+      ...state,
+      arrowFields: {
+        ...state.arrowFields,
+        [FunctionContractSide.OUTPUT]: mapCreateFunctionModalArrowFields(
+          [],
+          decodeFunctionArrowFields(value.outputSchema),
+        )[FunctionContractSide.OUTPUT],
+      },
+    }))
+    .with({ case: "jsonSchema" }, ({ value }) => ({
+      ...state,
+      schemaTexts: {
+        ...state.schemaTexts,
+        [FunctionContractSide.OUTPUT]: formatJson(value.output ?? {}),
+      },
+    }))
+    .otherwise(() => state);
+
+export const createCreateFunctionModalTestInput = (
+  state: Pick<CreateFunctionModalState, "contractKind" | "schemaTexts">,
+) =>
+  match(state.contractKind)
+    .with("jsonSchema", () =>
+      formatJson(
+        createJsonSchemaSample(parseJson(state.schemaTexts[FunctionContractSide.INPUT]).value) ??
+          {},
+      ),
+    )
+    .with("arrow", () => "")
+    .exhaustive();
+
+export const getCreateFunctionModalTestInputError = (
+  state: Pick<CreateFunctionModalState, "contractKind" | "testInput">,
+) =>
+  match(state.contractKind)
+    .with("jsonSchema", () => parseJson(state.testInput).error)
+    .with("arrow", () => undefined)
+    .exhaustive();
+
+export const getCreateFunctionModalTestOutcome = ({
+  test,
+  isTestStale,
+}: Pick<CreateFunctionModalState, "test"> & Pick<CreateFunctionModalDerivedState, "isTestStale">):
+  | CreateFunctionModalTestOutcome
+  | undefined =>
+  match(test.status)
+    .with(CreateFunctionModalTestStatus.IDLE, () => undefined)
+    .with(CreateFunctionModalTestStatus.RUNNING, () => CreateFunctionModalTestOutcome.RUNNING)
+    .with(CreateFunctionModalTestStatus.PASSED, CreateFunctionModalTestStatus.FAILED, () =>
+      isTestStale
+        ? CreateFunctionModalTestOutcome.STALE
+        : match(test.response?.result.case)
+            .with("output", () => CreateFunctionModalTestOutcome.PASSED)
+            .with("buildError", () => CreateFunctionModalTestOutcome.BUILD_FAILED)
+            .with("functionError", () => CreateFunctionModalTestOutcome.FUNCTION_FAILED)
+            .with(undefined, () => CreateFunctionModalTestOutcome.UNAVAILABLE)
+            .exhaustive(),
+    )
+    .exhaustive();
+
+export const getCreateFunctionModalTestMessage = ({
+  response,
+  error,
+}: CreateFunctionModalState["test"]) =>
+  match(response?.result)
+    .with({ case: "buildError" }, ({ value }) => value)
+    .with({ case: "functionError" }, ({ value }) => value.message)
+    .otherwise(() => error ?? "");
+
+export const createCreateFunctionModalTestSections = (
+  { response }: CreateFunctionModalState["test"],
+  contractKind: FunctionContractKind,
+): CreateFunctionModalTestSection[] => {
+  if (!response) return [];
+  const { result } = response;
+  const violations =
+    result.case === "functionError"
+      ? result.value.violations.map(({ instancePath, message }) =>
+          instancePath ? `${instancePath} ${message}` : message,
+        )
+      : [];
+  const output =
+    result.case === "output" && contractKind === "jsonSchema"
+      ? decodeJson(result.value)
+      : undefined;
+  return [
+    { label: "Violations", text: violations.join("\n") },
+    { label: "Output", text: output === undefined ? "" : formatJson(output) },
+    { label: "Logs", text: response.log },
+    { label: "Build log", text: result.case === "buildError" ? response.buildLog : "" },
+  ]
+    .filter(({ text }) => text.trim())
+    .map(({ label, text }) => ({
+      label,
+      lines: text
+        .trimEnd()
+        .split("\n")
+        .map((line, index) => ({ number: index + 1, text: line })),
+    }));
 };
 
 export const isCreateFunctionModalTemplateAvailable = (
@@ -370,13 +483,29 @@ const getContractSideHints = (
   const label = CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP[side];
   return match(state.contractKind)
     .with("jsonSchema", () => (schemaErrors[side] ? [`${label}: ${schemaErrors[side]}`] : []))
-    .with("arrow", () =>
-      !state.arrowFields[side].length || state.arrowFields[side].some((field) => !field.name.trim())
+    .with("arrow", () => [
+      ...(!state.arrowFields[side].length ||
+      state.arrowFields[side].some((field) => !field.name.trim())
         ? [`Every ${label.toLowerCase()} field needs a name`]
-        : [],
-    )
+        : []),
+      ...state.arrowFields[side]
+        .filter(({ type }) => !parseArrowType(type))
+        .map(
+          ({ name, type }) => `${label} field ${name} has a type the wizard cannot write: ${type}`,
+        ),
+    ])
     .exhaustive();
 };
+
+const getOutputHints = (
+  state: CreateFunctionModalState,
+  schemaErrors: CreateFunctionModalDerivedState["schemaErrors"],
+) => [
+  ...(state.test.status === CreateFunctionModalTestStatus.RUNNING
+    ? [CREATE_FUNCTION_MODAL_TEST_RUNNING_HINT]
+    : []),
+  ...getContractSideHints(state, schemaErrors, FunctionContractSide.OUTPUT),
+];
 
 const getResourcesHints = (state: CreateFunctionModalState) =>
   [
@@ -404,9 +533,7 @@ export const getCreateFunctionModalStepHints = (
     .with(CreateFunctionModalStep.INPUT, () =>
       getContractSideHints(state, schemaErrors, FunctionContractSide.INPUT),
     )
-    .with(CreateFunctionModalStep.OUTPUT, () =>
-      getContractSideHints(state, schemaErrors, FunctionContractSide.OUTPUT),
-    )
+    .with(CreateFunctionModalStep.OUTPUT, () => getOutputHints(state, schemaErrors))
     .with(CreateFunctionModalStep.RESOURCES, () => getResourcesHints(state))
     .exhaustive();
 
@@ -432,8 +559,11 @@ export const getCreateFunctionModalStepSummary = (
     .with(CreateFunctionModalStep.CODE, () => state.sourceFiles.map((file) => file.path).join(", "))
     .with(
       CreateFunctionModalStep.INPUT,
-      CreateFunctionModalStep.OUTPUT,
       () => FUNCTION_CONTRACT_KIND_TO_LABEL_MAP[state.contractKind],
+    )
+    .with(
+      CreateFunctionModalStep.OUTPUT,
+      () => CREATE_FUNCTION_MODAL_TEST_STATUS_TO_SUMMARY_MAP[state.test.status],
     )
     .with(
       CreateFunctionModalStep.RESOURCES,

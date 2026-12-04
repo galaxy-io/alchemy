@@ -8,6 +8,8 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 
+import { AlertVariant } from "@galaxy-io/dls/feedback/Alert";
+
 import { Network } from "@/gen/functions/v1/common_pb";
 
 import {
@@ -15,6 +17,9 @@ import {
   CreateFunctionModalMode,
   type CreateFunctionModalState,
   CreateFunctionModalStep,
+  type CreateFunctionModalTest,
+  CreateFunctionModalTestOutcome,
+  CreateFunctionModalTestStatus,
 } from "@/pages/functions/components/create/types";
 import type { FunctionContractKind } from "@/pages/functions/types";
 import { FunctionContractSide, FunctionSourceKind } from "@/pages/functions/types";
@@ -76,7 +81,7 @@ export const CREATE_FUNCTION_MODAL_SOURCE_KIND_TO_DETAILS_MAP: Record<FunctionSo
     [FunctionSourceKind.SOURCE]:
       "Write the handler here. It lands on a runtime image with the language and Arrow in it, and Alchemy builds the version from it.",
     [FunctionSourceKind.TEMPLATE]:
-      "Pick a template, then describe the input. The template's code reads it, and the output starts with the template's fields. The code stays yours to edit.",
+      "Pick a template, then describe the input. The template's code reads it, and a test reads the output back from the code. The code stays yours to edit.",
     [FunctionSourceKind.IMAGE]:
       "Point at an OCI image you build and push yourself. Its entrypoint reads input on stdin and writes output on stdout.",
   };
@@ -101,7 +106,7 @@ export const CREATE_FUNCTION_MODAL_STEP_TO_DESCRIPTION_MAP: Record<
   [CreateFunctionModalStep.CODE]:
     "Start from the handler your input generated. It reads one input on stdin and writes one output on stdout.",
   [CreateFunctionModalStep.OUTPUT]:
-    "Describe what the function returns. Every invocation's output is checked against it.",
+    "Run a test to read the output the function writes, or define it by hand. A test builds the function and runs it once, and nothing is kept.",
   [CreateFunctionModalStep.RESOURCES]: "Size the microVM each invocation runs in.",
   [CreateFunctionModalStep.DETAILS]:
     "Name your function and add an optional description so your team knows what it does.",
@@ -148,6 +153,78 @@ export const CREATE_FUNCTION_MODAL_MODE_TO_SUBMIT_ICON_MAP: Record<CreateFunctio
 export const CREATE_FUNCTION_MODAL_CONTRACT_DEFAULT_CALLER = "the calling app";
 export const CREATE_FUNCTION_MODAL_INPUT_CALLER_NOTE =
   "It sends this input and gets back the output your function writes";
+
+export const CREATE_FUNCTION_MODAL_TEST_DEFAULT: CreateFunctionModalTest = {
+  status: CreateFunctionModalTestStatus.IDLE,
+  runId: undefined,
+  controller: undefined,
+  output: undefined,
+  key: undefined,
+  response: undefined,
+  error: undefined,
+  isSuperseded: false,
+};
+
+export const CREATE_FUNCTION_MODAL_TEST_LABEL = "Run test";
+export const CREATE_FUNCTION_MODAL_TEST_INPUT_LABEL = "Sample input";
+export const CREATE_FUNCTION_MODAL_TEST_INPUT_CAPTION = "JSON";
+export const CREATE_FUNCTION_MODAL_TEST_RUNNING_HINT = "Wait for the test to finish, or cancel it";
+export const CREATE_FUNCTION_MODAL_TEST_ERROR_FALLBACK = "The test could not run";
+export const CREATE_FUNCTION_MODAL_TEST_SECTION_MAX_HEIGHT = 200;
+
+export const CREATE_FUNCTION_MODAL_CONTRACT_KIND_TO_TEST_NOTE_MAP: Record<
+  FunctionContractKind,
+  string
+> = {
+  jsonSchema: "A test runs the sample input once",
+  arrow: "A test sends the input schema with no rows",
+};
+
+export const CREATE_FUNCTION_MODAL_TEST_STATUS_TO_SUMMARY_MAP: Record<
+  CreateFunctionModalTestStatus,
+  string
+> = {
+  [CreateFunctionModalTestStatus.IDLE]: "Not tested",
+  [CreateFunctionModalTestStatus.RUNNING]: "Testing",
+  [CreateFunctionModalTestStatus.PASSED]: "Tested",
+  [CreateFunctionModalTestStatus.FAILED]: "Test failed",
+};
+
+export const CREATE_FUNCTION_MODAL_TEST_OUTCOME_TO_CONFIG_MAP: Record<
+  CreateFunctionModalTestOutcome,
+  { variant: AlertVariant; header: string; note: string }
+> = {
+  [CreateFunctionModalTestOutcome.RUNNING]: {
+    variant: AlertVariant.PRIMARY,
+    header: "Building and running",
+    note: "The first build of new code can take a minute",
+  },
+  [CreateFunctionModalTestOutcome.STALE]: {
+    variant: AlertVariant.WARNING,
+    header: "Changed since the last test",
+    note: "Run the test again to read the output",
+  },
+  [CreateFunctionModalTestOutcome.PASSED]: {
+    variant: AlertVariant.SUCCESS,
+    header: "Output read from the test",
+    note: "",
+  },
+  [CreateFunctionModalTestOutcome.BUILD_FAILED]: {
+    variant: AlertVariant.ERROR,
+    header: "Build failed",
+    note: "",
+  },
+  [CreateFunctionModalTestOutcome.FUNCTION_FAILED]: {
+    variant: AlertVariant.ERROR,
+    header: "Function failed",
+    note: "",
+  },
+  [CreateFunctionModalTestOutcome.UNAVAILABLE]: {
+    variant: AlertVariant.ERROR,
+    header: "Test could not run",
+    note: "",
+  },
+};
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP: Record<
   FunctionContractSide,
@@ -240,6 +317,9 @@ export const CREATE_FUNCTION_MODAL_DEFAULT_STATE: CreateFunctionModalState = {
     [FunctionContractSide.OUTPUT]: formatJson(CREATE_FUNCTION_MODAL_DEFAULT_SCHEMA),
   },
   arrowFields: CREATE_FUNCTION_MODAL_DEFAULT_ARROW_FIELDS,
+  test: CREATE_FUNCTION_MODAL_TEST_DEFAULT,
+  testInput: "",
+  isTestInputTouched: false,
   vcpus: 1,
   memoryMib: 256,
   timeoutMs: 30_000,

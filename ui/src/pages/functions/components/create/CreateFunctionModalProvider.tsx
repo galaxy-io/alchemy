@@ -14,6 +14,9 @@ import type { Template } from "@/gen/functions/v1/templates_pb";
 import {
   type CreateFunctionModalAction,
   CreateFunctionModalActionType,
+  type FailTestAction,
+  type FinishTestAction,
+  type StartTestAction,
 } from "@/pages/functions/components/create/actions";
 import {
   CREATE_FUNCTION_MODAL_DEFAULT_ARROW_TYPE,
@@ -21,8 +24,10 @@ import {
 } from "@/pages/functions/components/create/constants";
 import createFunctionModalReducer from "@/pages/functions/components/create/reducer";
 import {
+  createCreateFunctionModalTestKey,
   getCreateFunctionModalInputContract,
   mapCreateFunctionModalStateToSpec,
+  mapCreateFunctionModalStateToTestRequest,
 } from "@/pages/functions/components/create/serialize";
 import type {
   CreateFunctionModalArrowField,
@@ -35,6 +40,7 @@ import {
   createInitialCreateFunctionModalState,
   getCreateFunctionModalStepHints,
   getCreateFunctionModalSteps,
+  getCreateFunctionModalTestInputError,
 } from "@/pages/functions/components/create/utils";
 import type {
   FunctionContractKind,
@@ -137,6 +143,15 @@ export const useCreateFunctionModalActions = () => {
         dispatch({ type: CreateFunctionModalActionType.SET_RETRIES, payload }),
       setNetwork: (payload: CreateFunctionModalState["network"]) =>
         dispatch({ type: CreateFunctionModalActionType.SET_NETWORK, payload }),
+      setTestInput: (payload: CreateFunctionModalState["testInput"]) =>
+        dispatch({ type: CreateFunctionModalActionType.SET_TEST_INPUT, payload }),
+      startTest: (payload: StartTestAction["payload"]) =>
+        dispatch({ type: CreateFunctionModalActionType.START_TEST, payload }),
+      finishTest: (payload: FinishTestAction["payload"]) =>
+        dispatch({ type: CreateFunctionModalActionType.FINISH_TEST, payload }),
+      failTest: (payload: FailTestAction["payload"]) =>
+        dispatch({ type: CreateFunctionModalActionType.FAIL_TEST, payload }),
+      cancelTest: () => dispatch({ type: CreateFunctionModalActionType.CANCEL_TEST }),
       goToStep: (payload: CreateFunctionModalStep) =>
         dispatch({ type: CreateFunctionModalActionType.GO_TO_STEP, payload }),
       goBack: () => dispatch({ type: CreateFunctionModalActionType.GO_BACK }),
@@ -180,6 +195,11 @@ const CreateFunctionModalProvider: FC<PropsWithChildren<CreateFunctionModalSeed>
     const stepHints = getCreateFunctionModalStepHints(state, { nameError, schemaErrors });
     const isNextDisabled = stepHints.length > 0 || state.isSubmitting;
     const fallbackHint = CREATE_FUNCTION_MODAL_STEP_TO_HINT_MAP[state.step];
+    const testInputError = getCreateFunctionModalTestInputError(state);
+    const testRequest = testInputError
+      ? undefined
+      : mapCreateFunctionModalStateToTestRequest(state);
+    const testKey = testRequest && createCreateFunctionModalTestKey(testRequest);
 
     return {
       ...state,
@@ -193,6 +213,11 @@ const CreateFunctionModalProvider: FC<PropsWithChildren<CreateFunctionModalSeed>
       schemaErrors,
       spec: mapCreateFunctionModalStateToSpec(state),
       inputContract: getCreateFunctionModalInputContract(state),
+      testRequest,
+      testKey,
+      testInputError,
+      isTestStale:
+        state.test.isSuperseded || (state.test.key !== undefined && state.test.key !== testKey),
     };
   }, [state]);
 
