@@ -82,6 +82,16 @@
       ],
       "output": [
         {
+          "name": "company",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
+          "name": "domain",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
           "name": "industry",
           "type": "utf8",
           "nullable": true

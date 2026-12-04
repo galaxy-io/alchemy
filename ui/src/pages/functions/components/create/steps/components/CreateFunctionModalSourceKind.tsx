@@ -16,6 +16,7 @@ import {
   CREATE_FUNCTION_MODAL_SOURCE_TOOLTIP_MAX_WIDTH,
 } from "@/pages/functions/components/create/constants";
 import CreateFunctionModalSourceOption from "@/pages/functions/components/create/steps/components/CreateFunctionModalSourceOption";
+import { isCreateFunctionModalTemplateAvailable } from "@/pages/functions/components/create/utils";
 import {
   FUNCTION_SOURCE_KIND_TO_LABEL_MAP,
   FUNCTION_SOURCE_KINDS,
@@ -23,8 +24,9 @@ import {
 import { FunctionSourceKind } from "@/pages/functions/types";
 
 const CreateFunctionModalSourceKind: FC = () => {
-  const { sourceKind, contractCaller, templates } = useCreateFunctionModalState();
-  const isTemplateAvailable = contractCaller === undefined && templates.length > 0;
+  const state = useCreateFunctionModalState();
+  const { sourceKind } = state;
+  const isTemplateAvailable = isCreateFunctionModalTemplateAvailable(state);
   const kinds = FUNCTION_SOURCE_KINDS.filter(
     (kind) => kind !== FunctionSourceKind.TEMPLATE || isTemplateAvailable,
   );

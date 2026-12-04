@@ -140,6 +140,10 @@ export const CREATE_FUNCTION_MODAL_MODE_TO_SUBMIT_ICON_MAP: Record<CreateFunctio
   };
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_DEFAULT_CALLER = "the calling app";
+export const CREATE_FUNCTION_MODAL_CONTRACT_CALLER_NOTE =
+  "It sends this input and expects this output";
+export const CREATE_FUNCTION_MODAL_CONTRACT_TEMPLATE_NOTE =
+  "It sends this input, and the template adds its fields to the output";
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP: Record<
   FunctionContractSide,
