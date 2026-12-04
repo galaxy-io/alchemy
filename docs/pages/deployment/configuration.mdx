@@ -141,7 +141,7 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 
 The binary's default for `CONSOLE_ENABLED` is `true`. The chart's is `false`.
 
-Hosts read nothing from PostgreSQL and need no Secret beyond `NATS_URL`. They fetch secret values from a server over NATS.
+Hosts read nothing from PostgreSQL and need no Secret beyond `NATS_URL`. They fetch secret values from a server over NATS, encrypted to a key each host makes when it starts.
 
 ## Fixed limits
 

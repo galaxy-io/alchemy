@@ -30,6 +30,7 @@ import (
 	"github.com/galaxy-io/alchemy/internal/contract"
 	"github.com/galaxy-io/alchemy/internal/driver"
 	"github.com/galaxy-io/alchemy/internal/logs"
+	"github.com/galaxy-io/alchemy/internal/sealed"
 	"github.com/galaxy-io/alchemy/internal/telemetry"
 )
 
@@ -106,6 +107,7 @@ type Host struct {
 	records   *recordQueue
 	contracts *contractCache
 	secrets   secretCache
+	sealKey   *sealed.Key // what servers seal this host's secret values to
 	metrics   *telemetry.Set
 
 	// drives orders builds against eviction. A build holds it shared from
@@ -140,7 +142,11 @@ type Host struct {
 // New returns a host that is not yet serving; Run starts it. Function logs
 // are uploaded to logBucket, when there is one. Builds read their layers
 // from artifactBucket. It records metrics to metrics, which may be nil.
-func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blob.Bucket, metrics *telemetry.Set, log *slog.Logger) *Host {
+func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blob.Bucket, metrics *telemetry.Set, log *slog.Logger) (*Host, error) {
+	sealKey, err := sealed.NewKey()
+	if err != nil {
+		return nil, err
+	}
 	bg, stop := context.WithCancel(context.Background())
 	h := &Host{
 		cfg:             cfg,
@@ -154,6 +160,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		records:         newRecordQueue(b, log),
 		contracts:       newContractCache(),
 		secrets:         secretCache{values: make(map[string]cachedSecret)},
+		sealKey:         sealKey,
 		metrics:         metrics,
 		background:      bg,
 		stop:            stop,
@@ -171,7 +178,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		log.Warn("watch host metrics", "err", err)
 	}
 	metrics.Started(bg, telemetry.Host)
-	return h
+	return h, nil
 }
 
 // Run subscribes to the host subjects and heartbeats until ctx ends, then
@@ -296,7 +303,7 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 }
 
 func (h *Host) heartbeat() {
-	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: h.describe(), Artifacts: h.artifactStates(), Running: h.runningByFunction()}); err != nil {
+	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: h.describe(), Artifacts: h.artifactStates(), Running: h.runningByFunction(), SecretsKey: h.sealKey.Public()}); err != nil {
 		h.log.Warn("heartbeat", "err", err)
 	}
 }

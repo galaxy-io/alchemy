@@ -19,6 +19,8 @@ type knownHost struct {
 	artifacts map[string]*hostv1.ArtifactState // what it holds, by artifact id
 	running   []*hostv1.FunctionRunning        // what it runs, by function
 	seen      time.Time
+	// secretsKey is the public key its secret values are sealed to.
+	secretsKey []byte
 }
 
 // knownServer is what another server last said about itself.
@@ -122,7 +124,7 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 		artifacts[st.GetId()] = st
 	}
 	s.mu.Lock()
-	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now()}
+	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now(), secretsKey: msg.GetSecretsKey()}
 	s.mu.Unlock()
 	return nil
 }
