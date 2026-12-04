@@ -23,8 +23,8 @@ reads one record on stdin and writes one on stdout. With Arrow it reads a
 record batch and writes the same rows back, with the fields in `ADDED` after
 the input's columns. The output contract is the input fields followed by those
 fields. Both call [OpenRouter](https://openrouter.ai). What a handler asks or
-embeds is a constant at the top of the file. Change the constant and the
-contract together.
+embeds is a constant at the top of the file. Change the constant, then run the
+test on **Define output** to read the new output from the handler.
 
 A failed call raises with OpenRouter's error message. Every call costs money,
 so a template sets the function's retries to 0 and a timeout sized for its
@@ -124,11 +124,12 @@ transformation. The step keeps the resource's columns, primary key included,
 and gains the template's fields.
 
 Choose **New function** on the step in Filament. The wizard opens with the
-resource's columns as the contract. Choose **Template** and pick a card. The
-input stays what Filament sends, and the output is those columns followed by
-the template's fields. A column with the same name as a template field is
-replaced. Then change the constants at the top of `handler.py` to name the
-resource's columns.
+resource's columns as the input, which stays what Filament sends. Choose
+**Template** and pick a card, then change the constants at the top of
+`handler.py` to name the resource's columns. On **Define output**, run the
+test. It reads the output from the handler: the resource's columns followed by
+the template's fields, with a column of the same name as a template field
+replaced.
 
 Filament joins batches into one call, up to `ALCHEMY_BATCH_MAX_BYTES`. The
 handlers that call the model once per row refuse a call over `MAX_ROWS` rows,
