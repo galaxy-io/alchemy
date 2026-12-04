@@ -1,4 +1,4 @@
-import { create, type JsonObject } from "@bufbuild/protobuf";
+import { create, type JsonObject, toJsonString } from "@bufbuild/protobuf";
 
 import { type Contract, ContractSchema, InvocationProtocol } from "@/gen/functions/v1/common_pb";
 import {
@@ -8,13 +8,18 @@ import {
   type FunctionSpec,
   FunctionSpecSchema,
 } from "@/gen/functions/v1/functions_pb";
+import { type TestFunctionRequest, TestFunctionRequestSchema } from "@/gen/functions/v1/tests_pb";
 
-import type { CreateFunctionModalState } from "@/pages/functions/components/create/types";
+import {
+  CreateFunctionModalMode,
+  type CreateFunctionModalState,
+} from "@/pages/functions/components/create/types";
 import { getCreateFunctionModalRuntime } from "@/pages/functions/components/create/utils";
 import { FunctionContractSide, FunctionSourceKind } from "@/pages/functions/types";
 import {
   createFunctionSource,
   encodeFunctionArrowFields,
+  encodeFunctionSourceFile,
   serializeFunctionEnv,
 } from "@/pages/functions/utils";
 
@@ -99,6 +104,54 @@ export const mapCreateFunctionModalStateToSpec = (
   } catch {
     return undefined;
   }
+};
+
+export const mapCreateFunctionModalStateToTestRequest = (
+  state: CreateFunctionModalState,
+): TestFunctionRequest | undefined => {
+  try {
+    return create(TestFunctionRequestSchema, {
+      spec: createCreateFunctionModalSpec(state, mapCreateFunctionModalStateToInputContract(state)),
+      secretValues: serializeFunctionEnv(state).secretValues,
+      input:
+        state.contractKind === "jsonSchema"
+          ? encodeFunctionSourceFile(state.testInput)
+          : new Uint8Array(),
+      functionId: state.functionId ?? "",
+      ...(state.mode === CreateFunctionModalMode.FUNCTION && {
+        timeoutMs: BigInt(Math.round(state.timeoutMs)),
+        network: state.network,
+        resources: { vcpus: state.vcpus, memoryMib: state.memoryMib },
+      }),
+    });
+  } catch {
+    return undefined;
+  }
+};
+
+export const createCreateFunctionModalTestKey = (request: TestFunctionRequest) =>
+  toJsonString(
+    TestFunctionRequestSchema,
+    create(TestFunctionRequestSchema, {
+      ...request,
+      secretValues: Object.fromEntries(Object.keys(request.secretValues).map((key) => [key, ""])),
+    }),
+  );
+
+export const isCreateFunctionModalTestSuperseded = (
+  state: CreateFunctionModalState,
+  key: NonNullable<CreateFunctionModalState["test"]["key"]>,
+) => {
+  const request = mapCreateFunctionModalStateToTestRequest(state);
+  const { output } = state.test;
+  return (
+    !request ||
+    createCreateFunctionModalTestKey(request) !== key ||
+    output?.arrowFields[FunctionContractSide.OUTPUT] !==
+      state.arrowFields[FunctionContractSide.OUTPUT] ||
+    output?.schemaTexts[FunctionContractSide.OUTPUT] !==
+      state.schemaTexts[FunctionContractSide.OUTPUT]
+  );
 };
 
 export const mapCreateFunctionModalStateToRequest = (

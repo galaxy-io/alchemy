@@ -27,7 +27,7 @@ The sidebar has four sections: Observability, Functions, Hosts and Invocations. 
     Code only. One tab per file over a full height editor, seeded with a handler generated from the contract kind.
   </Step>
   <Step title="Define output">
-    Write the output schema, in the same kind as the input. A template starts it with its own fields.
+    **Run test** builds the function, runs it once and fills the output schema from what it writes. Arrow sends the input schema with no rows. JSON Schema sends the sample input, and the schema is a draft inferred from that one output. Nothing is created or recorded, and the output stays editable, so it can be written by hand instead.
   </Step>
   <Step title="Set resources">
     vCPUs, memory, timeout, max concurrency and retries.

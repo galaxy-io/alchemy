@@ -4,6 +4,8 @@ import {
   type AddArrowFieldAction,
   type CreateFunctionModalAction,
   CreateFunctionModalActionType,
+  type FailTestAction,
+  type FinishTestAction,
   type GoToStepAction,
   type RemoveArrowFieldAction,
   type SetCommandAction,
@@ -24,19 +26,26 @@ import {
   type SetStoredSecretsAction,
   type SetSubmittingAction,
   type SetTemplateAction,
+  type SetTestInputAction,
   type SetTimeoutMsAction,
   type SetVariablesAction,
   type SetVcpusAction,
+  type StartTestAction,
   type UpdateArrowFieldAction,
 } from "@/pages/functions/components/create/actions";
+import { CREATE_FUNCTION_MODAL_TEST_DEFAULT } from "@/pages/functions/components/create/constants";
+import { isCreateFunctionModalTestSuperseded } from "@/pages/functions/components/create/serialize";
 import {
   type CreateFunctionModalState,
   CreateFunctionModalStep,
+  CreateFunctionModalTestStatus,
 } from "@/pages/functions/components/create/types";
 import {
+  applyCreateFunctionModalDetectedOutput,
   applyCreateFunctionModalTemplate,
   clearCreateFunctionModalTemplate,
   createCreateFunctionModalTemplateFiles,
+  createCreateFunctionModalTestInput,
   getCreateFunctionModalRuntime,
   getCreateFunctionModalSteps,
   getCreateFunctionModalTemplate,
@@ -77,9 +86,18 @@ function regenerateStarter(state: CreateFunctionModalState): CreateFunctionModal
     .exhaustive();
 }
 
+function regenerateTestInput(state: CreateFunctionModalState): CreateFunctionModalState {
+  return state.isTestInputTouched
+    ? state
+    : { ...state, testInput: createCreateFunctionModalTestInput(state) };
+}
+
 function enterStep(state: CreateFunctionModalState, step: CreateFunctionModalStep) {
   const next = { ...state, step };
-  return step === CreateFunctionModalStep.CODE ? regenerateStarter(next) : next;
+  return match(step)
+    .with(CreateFunctionModalStep.CODE, () => regenerateStarter(next))
+    .with(CreateFunctionModalStep.OUTPUT, () => regenerateTestInput(next))
+    .otherwise(() => next);
 }
 
 function setName(state: CreateFunctionModalState, action: SetNameAction): CreateFunctionModalState {
@@ -241,6 +259,76 @@ function setSubmitting(
   return { ...state, isSubmitting: action.payload };
 }
 
+function setTestInput(
+  state: CreateFunctionModalState,
+  action: SetTestInputAction,
+): CreateFunctionModalState {
+  return { ...state, testInput: action.payload, isTestInputTouched: true };
+}
+
+function startTest(
+  state: CreateFunctionModalState,
+  action: StartTestAction,
+): CreateFunctionModalState {
+  return {
+    ...state,
+    test: {
+      ...CREATE_FUNCTION_MODAL_TEST_DEFAULT,
+      status: CreateFunctionModalTestStatus.RUNNING,
+      runId: action.payload.runId,
+      controller: action.payload.controller,
+      output: { arrowFields: state.arrowFields, schemaTexts: state.schemaTexts },
+    },
+  };
+}
+
+function finishTest(
+  state: CreateFunctionModalState,
+  action: FinishTestAction,
+): CreateFunctionModalState {
+  const { runId, key, response } = action.payload;
+  if (state.test.runId !== runId) return state;
+  const isPassed = response.result.case === "output";
+  const isSuperseded = isPassed && isCreateFunctionModalTestSuperseded(state, key);
+  const next =
+    isPassed && !isSuperseded
+      ? applyCreateFunctionModalDetectedOutput(state, response.contract)
+      : state;
+  return {
+    ...next,
+    test: {
+      ...CREATE_FUNCTION_MODAL_TEST_DEFAULT,
+      status: isPassed
+        ? CreateFunctionModalTestStatus.PASSED
+        : CreateFunctionModalTestStatus.FAILED,
+      key,
+      response,
+      isSuperseded,
+    },
+  };
+}
+
+function failTest(
+  state: CreateFunctionModalState,
+  action: FailTestAction,
+): CreateFunctionModalState {
+  const { runId, key, error } = action.payload;
+  if (state.test.runId !== runId) return state;
+  return {
+    ...state,
+    test: {
+      ...CREATE_FUNCTION_MODAL_TEST_DEFAULT,
+      status: CreateFunctionModalTestStatus.FAILED,
+      key,
+      error,
+    },
+  };
+}
+
+function cancelTest(state: CreateFunctionModalState): CreateFunctionModalState {
+  return { ...state, test: CREATE_FUNCTION_MODAL_TEST_DEFAULT };
+}
+
 function setSchemaText(
   state: CreateFunctionModalState,
   action: SetSchemaTextAction,
@@ -364,6 +452,16 @@ const createFunctionModalReducer = (
       return setRetries(state, action);
     case CreateFunctionModalActionType.SET_NETWORK:
       return setNetwork(state, action);
+    case CreateFunctionModalActionType.SET_TEST_INPUT:
+      return setTestInput(state, action);
+    case CreateFunctionModalActionType.START_TEST:
+      return startTest(state, action);
+    case CreateFunctionModalActionType.FINISH_TEST:
+      return finishTest(state, action);
+    case CreateFunctionModalActionType.FAIL_TEST:
+      return failTest(state, action);
+    case CreateFunctionModalActionType.CANCEL_TEST:
+      return cancelTest(state);
     case CreateFunctionModalActionType.GO_TO_STEP:
       return goToStep(state, action);
     case CreateFunctionModalActionType.GO_BACK:

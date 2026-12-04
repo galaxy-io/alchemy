@@ -1,10 +1,12 @@
 import type { Runtime } from "@/gen/functions/v1/functions_pb";
 import type { Template } from "@/gen/functions/v1/templates_pb";
+import type { TestFunctionResponse } from "@/gen/functions/v1/tests_pb";
 
 import type {
   CreateFunctionModalArrowField,
   CreateFunctionModalState,
   CreateFunctionModalStep,
+  CreateFunctionModalTest,
 } from "@/pages/functions/components/create/types";
 import type {
   FunctionContractKind,
@@ -37,6 +39,11 @@ export enum CreateFunctionModalActionType {
   SET_MAX_CONCURRENCY = "SET_MAX_CONCURRENCY",
   SET_RETRIES = "SET_RETRIES",
   SET_NETWORK = "SET_NETWORK",
+  SET_TEST_INPUT = "SET_TEST_INPUT",
+  START_TEST = "START_TEST",
+  FINISH_TEST = "FINISH_TEST",
+  FAIL_TEST = "FAIL_TEST",
+  CANCEL_TEST = "CANCEL_TEST",
   GO_TO_STEP = "GO_TO_STEP",
   GO_BACK = "GO_BACK",
   GO_NEXT = "GO_NEXT",
@@ -162,6 +169,41 @@ export interface SetNetworkAction {
   payload: CreateFunctionModalState["network"];
 }
 
+export interface SetTestInputAction {
+  type: CreateFunctionModalActionType.SET_TEST_INPUT;
+  payload: CreateFunctionModalState["testInput"];
+}
+
+export interface StartTestAction {
+  type: CreateFunctionModalActionType.START_TEST;
+  payload: {
+    runId: NonNullable<CreateFunctionModalTest["runId"]>;
+    controller: NonNullable<CreateFunctionModalTest["controller"]>;
+  };
+}
+
+export interface FinishTestAction {
+  type: CreateFunctionModalActionType.FINISH_TEST;
+  payload: {
+    runId: NonNullable<CreateFunctionModalTest["runId"]>;
+    key: NonNullable<CreateFunctionModalTest["key"]>;
+    response: TestFunctionResponse;
+  };
+}
+
+export interface FailTestAction {
+  type: CreateFunctionModalActionType.FAIL_TEST;
+  payload: {
+    runId: NonNullable<CreateFunctionModalTest["runId"]>;
+    key: NonNullable<CreateFunctionModalTest["key"]>;
+    error: NonNullable<CreateFunctionModalTest["error"]>;
+  };
+}
+
+export interface CancelTestAction {
+  type: CreateFunctionModalActionType.CANCEL_TEST;
+}
+
 export interface GoToStepAction {
   type: CreateFunctionModalActionType.GO_TO_STEP;
   payload: CreateFunctionModalStep;
@@ -204,6 +246,11 @@ export type CreateFunctionModalAction =
   | SetMaxConcurrencyAction
   | SetRetriesAction
   | SetNetworkAction
+  | SetTestInputAction
+  | StartTestAction
+  | FinishTestAction
+  | FailTestAction
+  | CancelTestAction
   | GoToStepAction
   | GoBackAction
   | GoNextAction
