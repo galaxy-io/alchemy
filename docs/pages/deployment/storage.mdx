@@ -11,7 +11,7 @@ Alchemy keeps state in four places. PostgreSQL holds what must last. NATS JetStr
 | PostgreSQL | Functions, versions, tenants, users, finished invocation records, idempotency keys, and tenant secrets with the `datastore` provider | Server |
 | NATS JetStream | The invoke queue and its payloads, invocation records not yet written, recent function logs | Server and hosts |
 | Function logs bucket | One gzipped log per invocation, and outputs kept for idempotent replays | Hosts write, server reads |
-| Artifacts bucket | Build layers, such as a function's source files | Server writes, hosts read |
+| Artifacts bucket | Build layers, such as a function's source files | Server writes and deletes, hosts read |
 
 ## PostgreSQL
 
@@ -87,7 +87,7 @@ Older logs move to colder storage through the bucket's own lifecycle rules. Add 
 
 ### Artifacts
 
-Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. The server needs write access and hosts read access.
+Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. The server needs write and delete access and hosts read access. It deletes only what a test kept, under each tenant's `tests/` prefix, when the test ends.
 
 A build can extract layers over a function's image: tar archives kept in this bucket, each checked against its digest. They are how a function built from source reaches its root filesystem. The server writes the function's files as one archive, and the hosts that build the version read it. Without a bucket, functions are built from images only.
 

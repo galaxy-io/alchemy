@@ -7,7 +7,6 @@ import (
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
-	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/runtimes"
 )
@@ -24,20 +23,22 @@ const (
 // runtime that compiles is compiled first, once for all the version's hosts,
 // and the version gets the compiled files instead of the source. The host
 // keeps the compiled layer by the build image's digest and the source's, so
-// the same files on the same build image compile once.
-func (s *Service) versionLayers(ctx context.Context, v *sqlcgen.FunctionVersion, spec *functionsv1.FunctionSpec) ([]*hostv1.Layer, string, error) {
+// the same files on the same build image compile once. A compiledKey is
+// where the host keeps it instead.
+func (s *Service) versionLayers(ctx context.Context, tenant string, spec *functionsv1.FunctionSpec, compiledKey string) ([]*hostv1.Layer, string, error) {
 	source := sourceLayers(spec)
 	buildImage := runtimes.BuildImage(s.cfg.RuntimeImagePrefix, spec.GetImage())
 	if buildImage == "" || len(source) == 0 {
 		return source, "", nil
 	}
 	req := &hostv1.CompileRequest{
-		TenantId:  v.TenantID,
+		TenantId:  tenant,
 		Image:     buildImage,
 		Source:    source[0],
 		TimeoutMs: compileTimeout.Milliseconds(),
 		Vcpus:     compileVCPUs,
 		MemoryMib: compileMemoryMiB,
+		Key:       compiledKey,
 	}
 	// The least busy host that has room compiles. A compile that fails is
 	// the source's fault and is not tried elsewhere.

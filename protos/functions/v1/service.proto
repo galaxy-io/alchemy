@@ -6,6 +6,7 @@ import "functions/v1/functions.proto";
 import "functions/v1/host.proto";
 import "functions/v1/invocations.proto";
 import "functions/v1/templates.proto";
+import "functions/v1/tests.proto";
 import "functions/v1/version.proto";
 
 // FunctionsService is the control plane for typed, image-based functions:
@@ -31,6 +32,9 @@ service FunctionsService {
   // Templates a function can be built from, each with a handler and a sample
   // contract per contract kind.
   rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse);
+
+  // Test; build a spec and run it once to read what it writes. Nothing is kept.
+  rpc TestFunction(TestFunctionRequest) returns (TestFunctionResponse);
 
   // The build the server runs.
   rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);

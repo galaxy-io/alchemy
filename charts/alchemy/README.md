@@ -87,7 +87,7 @@ Older logs move to colder storage through the bucket's own lifecycle rules, not 
 
 ## Artifacts
 
-A build can extract layers over a function's image: tar archives kept in `artifacts.bucket`, each checked against its digest. They are how a function built from source reaches its root filesystem: the server writes the function's files there as one archive, and the hosts that build the version read it. The server needs to write the bucket and hosts to read it, through their service accounts' cloud identity (`server.serviceAccount.annotations`, `host.serviceAccount.annotations`). Without a bucket, functions are built from images only.
+A build can extract layers over a function's image: tar archives kept in `artifacts.bucket`, each checked against its digest. They are how a function built from source reaches its root filesystem: the server writes the function's files there as one archive, and the hosts that build the version read it. The server needs to write and delete in the bucket and hosts to read it, through their service accounts' cloud identity (`server.serviceAccount.annotations`, `host.serviceAccount.annotations`). Without a bucket, functions are built from images only.
 
 ## Runtimes
 
@@ -262,7 +262,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. The server needs write access and hosts read access, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only. |
+| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. The server needs write and delete access and hosts read access, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only. |
 
 ## Runtime parameters
 

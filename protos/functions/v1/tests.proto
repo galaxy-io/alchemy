@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package functions.v1;
+
+import "functions/v1/common.proto";
+import "functions/v1/functions.proto";
+import "functions/v1/invocations.proto";
+
+// TestFunction builds spec and runs one input through it without creating anything.
+message TestFunctionRequest {
+  // spec.contract needs only its input side: the output is not checked.
+  FunctionSpec spec = 1;
+  // secret_values are as in CreateFunctionRequest, and nothing is stored.
+  map<string, string> secret_values = 2;
+  // input is required for JSON Schema. Empty sends an Arrow contract its input schema with no rows.
+  bytes input = 3;
+  // timeout_ms, resources and network are as on Function. Zero values take the server defaults.
+  int64 timeout_ms = 4;
+  Resources resources = 5;
+  Network network = 6;
+  // function_id is set to test a new version. It runs as that function does, and spec.secrets can name its secrets.
+  string function_id = 7;
+}
+
+message TestFunctionResponse {
+  oneof result {
+    // build_error is why spec did not build. Nothing ran.
+    string build_error = 1;
+    FunctionError function_error = 2;
+    // output is what the function wrote, unchecked.
+    bytes output = 3;
+  }
+  // contract is spec.contract with its output side read from output.
+  Contract contract = 4;
+  string build_log = 5;
+  // log is the tail of the function's stderr.
+  string log = 6;
+  int64 run_us = 7;
+}
