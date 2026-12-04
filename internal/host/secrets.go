@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -104,7 +103,7 @@ func (h *Host) handleSecretsInvalidate(_ context.Context, data []byte) proto.Mes
 	return nil
 }
 
-// fetchSecrets asks a server for names' values.
+// fetchSecrets asks a server for names' values, which come sealed to this host's key.
 func (h *Host) fetchSecrets(ctx context.Context, a *hostv1.Artifact, names []string) (map[string]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, secretsFetchTimeout)
 	defer cancel()
@@ -113,10 +112,17 @@ func (h *Host) fetchSecrets(ctx context.Context, a *hostv1.Artifact, names []str
 	if err := h.bus.Request(ctx, bus.ServerSecretsSubject, req, resp); err != nil {
 		return nil, err
 	}
-	if e := resp.GetError(); e != nil {
-		return resp.GetValues(), errors.New(e.GetMessage())
+	var values map[string]string
+	if len(resp.GetSealed()) > 0 {
+		var err error
+		if values, err = h.sealKey.Open(resp.GetSealed()); err != nil {
+			return nil, err
+		}
 	}
-	return maps.Clone(resp.GetValues()), nil
+	if e := resp.GetError(); e != nil {
+		return values, errors.New(e.GetMessage())
+	}
+	return values, nil
 }
 
 const secretsFetchTimeout = 5 * time.Second

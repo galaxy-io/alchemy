@@ -123,7 +123,11 @@ func run(log *slog.Logger) error {
 	}
 	defer flushMetrics()
 
-	return host.New(cfg, drv, b, bucket, artifacts, metrics, log).Run(ctx)
+	h, err := host.New(cfg, drv, b, bucket, artifacts, metrics, log)
+	if err != nil {
+		return err
+	}
+	return h.Run(ctx)
 }
 
 // envList splits a comma-separated variable, dropping empty entries.
