@@ -18,8 +18,34 @@ import {
   serializeFunctionEnv,
 } from "@/pages/functions/utils";
 
+type CreateFunctionModalContractState = Pick<
+  CreateFunctionModalState,
+  "contractKind" | "schemaTexts" | "arrowFields"
+>;
+
+const mapCreateFunctionModalStateToInputContract = (
+  state: CreateFunctionModalContractState,
+): Contract =>
+  state.contractKind === "jsonSchema"
+    ? create(ContractSchema, {
+        kind: {
+          case: "jsonSchema",
+          value: {
+            input: JSON.parse(state.schemaTexts[FunctionContractSide.INPUT]) as JsonObject,
+          },
+        },
+      })
+    : create(ContractSchema, {
+        kind: {
+          case: "arrow",
+          value: {
+            inputSchema: encodeFunctionArrowFields(state.arrowFields[FunctionContractSide.INPUT]),
+          },
+        },
+      });
+
 export const mapCreateFunctionModalStateToContract = (
-  state: Pick<CreateFunctionModalState, "contractKind" | "schemaTexts" | "arrowFields">,
+  state: CreateFunctionModalContractState,
 ): Contract =>
   state.contractKind === "jsonSchema"
     ? create(ContractSchema, {
@@ -41,21 +67,35 @@ export const mapCreateFunctionModalStateToContract = (
         },
       });
 
+export const getCreateFunctionModalInputContract = (
+  state: CreateFunctionModalContractState,
+): Contract | undefined => {
+  try {
+    return mapCreateFunctionModalStateToInputContract(state);
+  } catch {
+    return undefined;
+  }
+};
+
+const createCreateFunctionModalSpec = (state: CreateFunctionModalState, contract: Contract) => {
+  const isSource = state.sourceKind !== FunctionSourceKind.IMAGE;
+  const { env, secrets } = serializeFunctionEnv(state);
+  return create(FunctionSpecSchema, {
+    image: isSource ? (getCreateFunctionModalRuntime(state)?.image ?? "") : state.image.trim(),
+    source: isSource ? createFunctionSource(state.sourceFiles) : undefined,
+    command: state.command,
+    env,
+    secrets,
+    protocol: InvocationProtocol.EXEC,
+    contract,
+  });
+};
+
 export const mapCreateFunctionModalStateToSpec = (
   state: CreateFunctionModalState,
 ): FunctionSpec | undefined => {
-  const isSource = state.sourceKind !== FunctionSourceKind.IMAGE;
-  const { env, secrets } = serializeFunctionEnv(state);
   try {
-    return create(FunctionSpecSchema, {
-      image: isSource ? (getCreateFunctionModalRuntime(state)?.image ?? "") : state.image.trim(),
-      source: isSource ? createFunctionSource(state.sourceFiles) : undefined,
-      command: state.command,
-      env,
-      secrets,
-      protocol: InvocationProtocol.EXEC,
-      contract: mapCreateFunctionModalStateToContract(state),
-    });
+    return createCreateFunctionModalSpec(state, mapCreateFunctionModalStateToContract(state));
   } catch {
     return undefined;
   }

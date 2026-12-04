@@ -17,7 +17,6 @@ import { getFunctionRuntime } from "@/components/functions/utils";
 import {
   CREATE_FUNCTION_MODAL_CONTRACT_DEFAULT_CALLER,
   CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP,
-  CREATE_FUNCTION_MODAL_CONTRACT_SIDES,
   CREATE_FUNCTION_MODAL_DEFAULT_STATE,
   CREATE_FUNCTION_MODAL_IMAGE_PATTERN,
   CREATE_FUNCTION_MODAL_MEMORY_MIB_MAX,
@@ -363,22 +362,21 @@ const getCodeHints = (state: CreateFunctionModalState) => {
   ].filter((hint): hint is string => hint !== undefined);
 };
 
-const getContractHints = (
+const getContractSideHints = (
   state: CreateFunctionModalState,
   schemaErrors: CreateFunctionModalDerivedState["schemaErrors"],
-) =>
-  CREATE_FUNCTION_MODAL_CONTRACT_SIDES.flatMap((side) => {
-    const label = CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP[side];
-    return match(state.contractKind)
-      .with("jsonSchema", () => (schemaErrors[side] ? [`${label}: ${schemaErrors[side]}`] : []))
-      .with("arrow", () =>
-        !state.arrowFields[side].length ||
-        state.arrowFields[side].some((field) => !field.name.trim())
-          ? [`Every ${label.toLowerCase()} field needs a name`]
-          : [],
-      )
-      .exhaustive();
-  });
+  side: FunctionContractSide,
+) => {
+  const label = CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP[side];
+  return match(state.contractKind)
+    .with("jsonSchema", () => (schemaErrors[side] ? [`${label}: ${schemaErrors[side]}`] : []))
+    .with("arrow", () =>
+      !state.arrowFields[side].length || state.arrowFields[side].some((field) => !field.name.trim())
+        ? [`Every ${label.toLowerCase()} field needs a name`]
+        : [],
+    )
+    .exhaustive();
+};
 
 const getResourcesHints = (state: CreateFunctionModalState) =>
   [
@@ -403,7 +401,12 @@ export const getCreateFunctionModalStepHints = (
     .with(CreateFunctionModalStep.DETAILS, () => (nameError ? [nameError] : []))
     .with(CreateFunctionModalStep.SOURCE, () => getSourceHints(state))
     .with(CreateFunctionModalStep.CODE, () => getCodeHints(state))
-    .with(CreateFunctionModalStep.CONTRACT, () => getContractHints(state, schemaErrors))
+    .with(CreateFunctionModalStep.INPUT, () =>
+      getContractSideHints(state, schemaErrors, FunctionContractSide.INPUT),
+    )
+    .with(CreateFunctionModalStep.OUTPUT, () =>
+      getContractSideHints(state, schemaErrors, FunctionContractSide.OUTPUT),
+    )
     .with(CreateFunctionModalStep.RESOURCES, () => getResourcesHints(state))
     .exhaustive();
 
@@ -428,7 +431,8 @@ export const getCreateFunctionModalStepSummary = (
     )
     .with(CreateFunctionModalStep.CODE, () => state.sourceFiles.map((file) => file.path).join(", "))
     .with(
-      CreateFunctionModalStep.CONTRACT,
+      CreateFunctionModalStep.INPUT,
+      CreateFunctionModalStep.OUTPUT,
       () => FUNCTION_CONTRACT_KIND_TO_LABEL_MAP[state.contractKind],
     )
     .with(

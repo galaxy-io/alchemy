@@ -22,8 +22,9 @@ import {
   CREATE_FUNCTION_MODAL_STEP_TO_IS_PADDED_MAP,
 } from "@/pages/functions/components/create/constants";
 import CreateFunctionModalCode from "@/pages/functions/components/create/steps/CreateFunctionModalCode";
-import CreateFunctionModalContract from "@/pages/functions/components/create/steps/CreateFunctionModalContract";
 import CreateFunctionModalDetails from "@/pages/functions/components/create/steps/CreateFunctionModalDetails";
+import CreateFunctionModalInput from "@/pages/functions/components/create/steps/CreateFunctionModalInput";
+import CreateFunctionModalOutput from "@/pages/functions/components/create/steps/CreateFunctionModalOutput";
 import CreateFunctionModalResources from "@/pages/functions/components/create/steps/CreateFunctionModalResources";
 import CreateFunctionModalSource from "@/pages/functions/components/create/steps/CreateFunctionModalSource";
 import {
@@ -60,8 +61,9 @@ const CreateFunctionModalContent: FC<CreateFunctionModalContentProps> = ({
   const renderBody = () => {
     const body = match(step)
       .with(CreateFunctionModalStep.SOURCE, () => <CreateFunctionModalSource />)
-      .with(CreateFunctionModalStep.CONTRACT, () => <CreateFunctionModalContract />)
+      .with(CreateFunctionModalStep.INPUT, () => <CreateFunctionModalInput />)
       .with(CreateFunctionModalStep.CODE, () => <CreateFunctionModalCode />)
+      .with(CreateFunctionModalStep.OUTPUT, () => <CreateFunctionModalOutput />)
       .with(CreateFunctionModalStep.RESOURCES, () => <CreateFunctionModalResources />)
       .with(CreateFunctionModalStep.DETAILS, () => <CreateFunctionModalDetails />)
       .exhaustive();
