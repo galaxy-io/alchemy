@@ -104,9 +104,14 @@ message SecretsRequest {
 }
 
 message SecretsResponse {
-  // values are by secret name.
-  map<string, string> values = 1;
+  // sealed is a SecretValues by secret name, encrypted to the host's secrets_key.
+  bytes sealed = 1;
   Error error = 2;
+}
+
+// SecretValues is what a server seals to a host. It never crosses the bus in the clear.
+message SecretValues {
+  map<string, string> values = 1;
 }
 
 // SecretsInvalidate tells every host to drop its cached values for these
@@ -292,6 +297,8 @@ message Heartbeat {
   repeated ArtifactState artifacts = 2;
   // running is how many invocations of each function the host is running.
   repeated FunctionRunning running = 3;
+  // secrets_key is the public key servers seal this host's secret values to.
+  bytes secrets_key = 4;
 }
 
 // FunctionRunning is how many invocations of one function a host runs.
