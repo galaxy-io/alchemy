@@ -144,6 +144,8 @@ type Host struct {
 	functionConfigs map[functionKey]cachedFunctionConfig // function configs as last read, by function
 	filling         map[string]int                       // prewarm boots in flight, by artifact id
 	sandboxes       map[string]*liveSandbox              // sandboxes booting and running, by id
+	tests           map[string]testedArtifact            // what tests built, by artifact id
+	testStops       map[string]context.CancelFunc        // how to stop each running test, by test id
 }
 
 // New returns a host that is not yet serving; Run starts it. Function logs
@@ -178,6 +180,8 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		instances:       make(map[string]*liveInstance),
 		warm:            make(map[string][]*liveInstance),
 		filling:         make(map[string]int),
+		tests:           make(map[string]testedArtifact),
+		testStops:       make(map[string]context.CancelFunc),
 		compiling:       make(map[string]int),
 		building:        make(map[string]*pendingBuild),
 		running:         make(map[functionKey]int32),
@@ -212,6 +216,8 @@ func (h *Host) Run(ctx context.Context) error {
 		{bus.HostSandboxStartSubject(h.cfg.Name), "", h.handleSandboxStart, &hostv1.StartSandboxResponse{Error: sandboxError(errShuttingDown)}},
 		{bus.HostSandboxStopSubject(h.cfg.Name), "", h.handleSandboxStop, &hostv1.StopSandboxResponse{Error: sandboxError(errShuttingDown)}},
 		{bus.HostSandboxRemoveSubject(h.cfg.Name), "", h.handleSandboxRemove, &hostv1.RemoveSandboxResponse{Error: sandboxError(errShuttingDown)}},
+		{bus.HostTestSubject(h.cfg.Name), "", h.handleTest, testError("unavailable", errShuttingDown)},
+		{bus.HostTestCancelSubject(h.cfg.Name), "", h.handleTestCancel, nil},
 		{bus.DescribeSubject, "", h.handleDescribe, nil},
 		{bus.InstancesSubject, "", h.handleInstances, nil},
 		{bus.HostSecretsInvalidateSubject, "", h.handleSecretsInvalidate, nil},
@@ -257,6 +263,7 @@ func (h *Host) Run(ctx context.Context) error {
 		case <-ticker.C:
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
+			h.forgetTests(time.Now())
 			h.heartbeat()
 		case <-ctx.Done():
 			stopPulling()
