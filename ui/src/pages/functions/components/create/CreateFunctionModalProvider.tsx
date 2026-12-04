@@ -20,7 +20,10 @@ import {
   CREATE_FUNCTION_MODAL_STEP_TO_HINT_MAP,
 } from "@/pages/functions/components/create/constants";
 import createFunctionModalReducer from "@/pages/functions/components/create/reducer";
-import { mapCreateFunctionModalStateToSpec } from "@/pages/functions/components/create/serialize";
+import {
+  getCreateFunctionModalInputContract,
+  mapCreateFunctionModalStateToSpec,
+} from "@/pages/functions/components/create/serialize";
 import type {
   CreateFunctionModalArrowField,
   CreateFunctionModalContextValue,
@@ -189,6 +192,7 @@ const CreateFunctionModalProvider: FC<PropsWithChildren<CreateFunctionModalSeed>
       nameError,
       schemaErrors,
       spec: mapCreateFunctionModalStateToSpec(state),
+      inputContract: getCreateFunctionModalInputContract(state),
     };
   }, [state]);
 

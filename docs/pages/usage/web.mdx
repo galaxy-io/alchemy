@@ -20,11 +20,14 @@ The sidebar has four sections: Observability, Functions, Hosts and Invocations. 
   <Step title="Choose source">
     Pick **Code** and a language to write the handler in the browser, or **Image** and an OCI image reference. Under the source, the Environment section holds Variables, which go to the version's `spec.env`, and Secrets, which are stored apart from the spec. Advanced holds the Command.
   </Step>
-  <Step title="Define contract">
-    Write the input and output schemas, as JSON Schema or as Arrow fields. See [Contracts](/pages/concepts/contracts).
+  <Step title="Define input">
+    Write the input schema, as JSON Schema or as Arrow fields. See [Contracts](/pages/concepts/contracts).
   </Step>
   <Step title="Write code">
-    Code only. One tab per file over a full height editor, seeded with a handler generated from the contract.
+    Code only. One tab per file over a full height editor, seeded with a handler generated from the contract kind.
+  </Step>
+  <Step title="Define output">
+    Write the output schema, in the same kind as the input. A template starts it with its own fields.
   </Step>
   <Step title="Set resources">
     vCPUs, memory, timeout, max concurrency and retries.

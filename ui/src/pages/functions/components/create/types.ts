@@ -1,6 +1,6 @@
 import type { KeyValueInputPair } from "@galaxy-io/dls/inputs/KeyValueInput";
 
-import type { Network, Resources } from "@/gen/functions/v1/common_pb";
+import type { Contract, Network, Resources } from "@/gen/functions/v1/common_pb";
 import type {
   Function as AlchemyFunction,
   FunctionSpec,
@@ -21,8 +21,9 @@ import type { AlchemyFlowSeed } from "@/module/schemas";
 
 export enum CreateFunctionModalStep {
   SOURCE = "SOURCE",
-  CONTRACT = "CONTRACT",
+  INPUT = "INPUT",
   CODE = "CODE",
+  OUTPUT = "OUTPUT",
   RESOURCES = "RESOURCES",
   DETAILS = "DETAILS",
 }
@@ -100,6 +101,7 @@ export interface CreateFunctionModalDerivedState {
   nameError: string | undefined;
   schemaErrors: Record<FunctionContractSide, string | undefined>;
   spec: FunctionSpec | undefined;
+  inputContract: Contract | undefined;
 }
 
 export type CreateFunctionModalContextValue = CreateFunctionModalState &

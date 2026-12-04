@@ -29,8 +29,9 @@ export const CREATE_FUNCTION_MODAL_SOURCE_TOOLTIP_MAX_WIDTH = 320;
 
 export const CREATE_FUNCTION_MODAL_STEPS: CreateFunctionModalStep[] = [
   CreateFunctionModalStep.SOURCE,
-  CreateFunctionModalStep.CONTRACT,
+  CreateFunctionModalStep.INPUT,
   CreateFunctionModalStep.CODE,
+  CreateFunctionModalStep.OUTPUT,
   CreateFunctionModalStep.RESOURCES,
   CreateFunctionModalStep.DETAILS,
 ];
@@ -66,7 +67,7 @@ export const CREATE_FUNCTION_MODAL_SOURCE_KIND_TO_DESCRIPTION_MAP: Record<
   string
 > = {
   [FunctionSourceKind.SOURCE]: "Write it here and Alchemy builds it",
-  [FunctionSourceKind.TEMPLATE]: "Start from one and shape it with a contract",
+  [FunctionSourceKind.TEMPLATE]: "Start from one and shape it with an input",
   [FunctionSourceKind.IMAGE]: "Run an OCI image you build",
 };
 
@@ -75,15 +76,16 @@ export const CREATE_FUNCTION_MODAL_SOURCE_KIND_TO_DETAILS_MAP: Record<FunctionSo
     [FunctionSourceKind.SOURCE]:
       "Write the handler here. It lands on a runtime image with the language and Arrow in it, and Alchemy builds the version from it.",
     [FunctionSourceKind.TEMPLATE]:
-      "Pick a template, then write the contract. The template's code reads the contract, so the fields you describe decide what it computes. The code stays yours to edit.",
+      "Pick a template, then describe the input. The template's code reads it, and the output starts with the template's fields. The code stays yours to edit.",
     [FunctionSourceKind.IMAGE]:
       "Point at an OCI image you build and push yourself. Its entrypoint reads input on stdin and writes output on stdout.",
   };
 
 export const CREATE_FUNCTION_MODAL_STEP_TO_TITLE_MAP: Record<CreateFunctionModalStep, string> = {
   [CreateFunctionModalStep.SOURCE]: "Choose source",
-  [CreateFunctionModalStep.CONTRACT]: "Define contract",
+  [CreateFunctionModalStep.INPUT]: "Define input",
   [CreateFunctionModalStep.CODE]: "Write code",
+  [CreateFunctionModalStep.OUTPUT]: "Define output",
   [CreateFunctionModalStep.RESOURCES]: "Set resources",
   [CreateFunctionModalStep.DETAILS]: "Name function",
 };
@@ -94,10 +96,12 @@ export const CREATE_FUNCTION_MODAL_STEP_TO_DESCRIPTION_MAP: Record<
 > = {
   [CreateFunctionModalStep.SOURCE]:
     "Write the function here and Alchemy builds it, or point at an OCI image you already ship.",
-  [CreateFunctionModalStep.CONTRACT]:
-    "Describe what the function takes and returns. Every invocation is checked against it.",
+  [CreateFunctionModalStep.INPUT]:
+    "Describe what the function takes. Every invocation's input is checked against it.",
   [CreateFunctionModalStep.CODE]:
-    "Start from the handler your contract generated. It reads one input on stdin and writes one output on stdout.",
+    "Start from the handler your input generated. It reads one input on stdin and writes one output on stdout.",
+  [CreateFunctionModalStep.OUTPUT]:
+    "Describe what the function returns. Every invocation's output is checked against it.",
   [CreateFunctionModalStep.RESOURCES]: "Size the microVM each invocation runs in.",
   [CreateFunctionModalStep.DETAILS]:
     "Name your function and add an optional description so your team knows what it does.",
@@ -105,8 +109,9 @@ export const CREATE_FUNCTION_MODAL_STEP_TO_DESCRIPTION_MAP: Record<
 
 export const CREATE_FUNCTION_MODAL_STEP_TO_HINT_MAP: Record<CreateFunctionModalStep, string> = {
   [CreateFunctionModalStep.SOURCE]: "Choose a source",
-  [CreateFunctionModalStep.CONTRACT]: "Fix the schemas",
+  [CreateFunctionModalStep.INPUT]: "Fix the input",
   [CreateFunctionModalStep.CODE]: "Write the handler",
+  [CreateFunctionModalStep.OUTPUT]: "Fix the output",
   [CreateFunctionModalStep.RESOURCES]: "Fix the limits",
   [CreateFunctionModalStep.DETAILS]: "Enter a valid function name",
 };
@@ -114,8 +119,9 @@ export const CREATE_FUNCTION_MODAL_STEP_TO_HINT_MAP: Record<CreateFunctionModalS
 export const CREATE_FUNCTION_MODAL_STEP_TO_IS_PADDED_MAP: Record<CreateFunctionModalStep, boolean> =
   {
     [CreateFunctionModalStep.SOURCE]: true,
-    [CreateFunctionModalStep.CONTRACT]: false,
+    [CreateFunctionModalStep.INPUT]: false,
     [CreateFunctionModalStep.CODE]: false,
+    [CreateFunctionModalStep.OUTPUT]: false,
     [CreateFunctionModalStep.RESOURCES]: true,
     [CreateFunctionModalStep.DETAILS]: true,
   };
@@ -140,10 +146,8 @@ export const CREATE_FUNCTION_MODAL_MODE_TO_SUBMIT_ICON_MAP: Record<CreateFunctio
   };
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_DEFAULT_CALLER = "the calling app";
-export const CREATE_FUNCTION_MODAL_CONTRACT_CALLER_NOTE =
-  "It sends this input and expects this output";
-export const CREATE_FUNCTION_MODAL_CONTRACT_TEMPLATE_NOTE =
-  "It sends this input, and the template adds its fields to the output";
+export const CREATE_FUNCTION_MODAL_INPUT_CALLER_NOTE =
+  "It sends this input and gets back the output your function writes";
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP: Record<
   FunctionContractSide,
@@ -152,8 +156,6 @@ export const CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP: Record<
   [FunctionContractSide.INPUT]: "Input",
   [FunctionContractSide.OUTPUT]: "Output",
 };
-
-export const CREATE_FUNCTION_MODAL_CONTRACT_SIDES = Object.values(FunctionContractSide);
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_KINDS: FunctionContractKind[] = ["jsonSchema", "arrow"];
 
