@@ -11,7 +11,7 @@ Alchemy keeps state in four places. PostgreSQL holds what must last. NATS JetStr
 | PostgreSQL | Functions, versions, tenants, users, finished invocation records, idempotency keys, and tenant secrets with the `datastore` provider | Server |
 | NATS JetStream | The invoke queue and its payloads, invocation records not yet written, recent function logs | Server and hosts |
 | Function logs bucket | One gzipped log per invocation, and outputs kept for idempotent replays | Hosts write, server reads |
-| Artifacts bucket | Build layers, such as a function's source files | Server writes, hosts read |
+| Artifacts bucket | Build layers, such as a function's source files | Server writes and deletes, hosts read |
 
 ## PostgreSQL
 
@@ -70,7 +70,7 @@ Credentials embedded in `NATS_URL` also work when no auth variable is set, and a
 
 For private CAs or mTLS, set `NATS_TLS_CA` and optionally `NATS_TLS_CERT` with `NATS_TLS_KEY`, and use a `tls://` NATS URL.
 
-When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build, compile, describe and sandbox requests:
+When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build, compile, test, describe and sandbox requests:
 
 ```text
 authorization {
@@ -84,6 +84,7 @@ authorization {
             "invoke.>",
             "host.*.build", "host.*.compile",
             "host.*.sandbox.start", "host.*.sandbox.stop", "host.*.sandbox.remove",
+            "host.*.test", "host.*.test.cancel",
             "host.describe", "host.instances", "host.secrets.invalidate",
             "server.invocations", "server.*.heartbeat",
             "invocation.*", "invocations.server",
@@ -140,6 +141,7 @@ authorization {
           allow: [
             "host.*.build", "host.*.compile",
             "host.*.sandbox.start", "host.*.sandbox.stop", "host.*.sandbox.remove",
+            "host.*.test", "host.*.test.cancel",
             "host.describe", "host.instances", "host.secrets.invalidate",
             "_INBOX.>"
           ]
@@ -153,7 +155,7 @@ authorization {
 
 Each `$JS.ACK` entry appears twice. The form with `*.*` matches the acknowledgement subject NATS uses by default from 2.16, which adds a domain and an account hash. The host's reply window is ten minutes because a host answers a build or compile once, when it ends, and the two-minute default would drop the reply to a longer one.
 
-With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build, compile or sandbox commands to peer hosts.
+With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build, compile, test or sandbox commands to peer hosts.
 
 ## Buckets
 
@@ -189,7 +191,7 @@ Older logs move to colder storage through the bucket's own lifecycle rules. Add 
 
 ### Artifacts
 
-Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. The server needs write access and hosts read access.
+Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. The server needs write and delete access and hosts read access. It deletes only what a test kept, under each tenant's `tests/` prefix, when the test ends.
 
 A build can extract layers over a function's image: tar archives kept in this bucket, each checked against its digest. They are how a function built from source reaches its root filesystem. The server writes the function's files as one archive, and the hosts that build the version read it. Without a bucket, functions are built from images only.
 

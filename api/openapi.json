@@ -1071,6 +1071,69 @@
       }
     },
     "/functions.v1.FunctionsService/TailInvocations": {},
+    "/functions.v1.FunctionsService/TestFunction": {
+      "post": {
+        "tags": [
+          "functions.v1.FunctionsService"
+        ],
+        "summary": "TestFunction",
+        "description": "Test; build a spec and run it once to read what it writes. Nothing is kept.",
+        "operationId": "functions.v1.FunctionsService.TestFunction",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/functions.v1.TestFunctionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/functions.v1.TestFunctionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/functions.v1.FunctionsService/UpdateFunction": {
       "post": {
         "tags": [
@@ -3252,6 +3315,178 @@
         "title": "TemplateSource",
         "additionalProperties": false,
         "description": "TemplateSource is a template's handler and sample contract for one contract\n kind."
+      },
+      "functions.v1.TestFunctionRequest": {
+        "type": "object",
+        "properties": {
+          "spec": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.FunctionSpec"
+              }
+            ],
+            "title": "spec",
+            "description": "spec.contract needs only its input side: the output is not checked."
+          },
+          "secretValues": {
+            "type": "object",
+            "title": "secret_values",
+            "additionalProperties": {
+              "type": "string",
+              "title": "value"
+            },
+            "description": "secret_values are as in CreateFunctionRequest, and nothing is stored."
+          },
+          "input": {
+            "type": "string",
+            "title": "input",
+            "format": "byte",
+            "description": "input is required for JSON Schema. Empty sends an Arrow contract its input schema with no rows."
+          },
+          "timeoutMs": {
+            "type": "string",
+            "title": "timeout_ms",
+            "format": "int64",
+            "description": "timeout_ms, resources and network are as on Function. Zero values take the server defaults."
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Resources"
+              }
+            ],
+            "title": "resources"
+          },
+          "network": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Network"
+              }
+            ],
+            "title": "network"
+          },
+          "functionId": {
+            "type": "string",
+            "title": "function_id",
+            "description": "function_id is set to test a new version. It runs as that function does, and spec.secrets can name its secrets."
+          }
+        },
+        "title": "TestFunctionRequest",
+        "additionalProperties": false,
+        "description": "TestFunction builds spec and runs one input through it without creating anything."
+      },
+      "functions.v1.TestFunctionResponse": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "buildError": {
+                "type": "string",
+                "title": "build_error",
+                "description": "build_error is why spec did not build. Nothing ran."
+              }
+            },
+            "title": "build_error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "functionError": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/functions.v1.FunctionError"
+                  }
+                ],
+                "title": "function_error"
+              }
+            },
+            "title": "function_error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "output": {
+                "type": "string",
+                "title": "output",
+                "format": "byte",
+                "description": "output is what the function wrote, unchecked."
+              }
+            },
+            "title": "output"
+          }
+        ],
+        "unevaluatedProperties": false,
+        "not": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "buildError"
+                  ]
+                },
+                {
+                  "required": [
+                    "functionError"
+                  ]
+                },
+                {
+                  "required": [
+                    "output"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "buildError"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "functionError"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "output"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "properties": {
+          "contract": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Contract"
+              }
+            ],
+            "title": "contract",
+            "description": "contract is spec.contract with its output side read from output."
+          },
+          "buildLog": {
+            "type": "string",
+            "title": "build_log"
+          },
+          "log": {
+            "type": "string",
+            "title": "log",
+            "description": "log is the tail of the function's stderr."
+          },
+          "runUs": {
+            "type": "string",
+            "title": "run_us",
+            "format": "int64"
+          }
+        },
+        "title": "TestFunctionResponse"
       },
       "functions.v1.UpdateFunctionRequest": {
         "type": "object",
