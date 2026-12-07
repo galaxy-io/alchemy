@@ -219,6 +219,12 @@ func (h *Host) Run(ctx context.Context) error {
 		h.shutdown(stopRecords)
 		return nil
 	}
+	// Announce this host and its sealing key before taking invocations, so
+	// a server can answer its first secret fetch immediately.
+	h.heartbeat()
+	if err := h.bus.Flush(ctx); err != nil && ctx.Err() == nil {
+		h.log.Warn("flush initial heartbeat", "err", err)
+	}
 	pulling, stopPulling := context.WithCancel(h.background)
 	defer stopPulling()
 	for range h.cfg.MaxConcurrency {
@@ -228,7 +234,6 @@ func (h *Host) Run(ctx context.Context) error {
 
 	ticker := time.NewTicker(h.cfg.HeartbeatInterval)
 	defer ticker.Stop()
-	h.heartbeat()
 	for {
 		select {
 		case <-ticker.C:

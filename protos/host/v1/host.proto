@@ -91,8 +91,6 @@ message Artifact {
   functions.v1.Network network = 17;
 }
 
-// SecretsRequest asks a server for the values of a function's secrets, for
-// a host the function is placed on.
 // SecretsRequest asks for the values of secrets a version names in
 // spec.secrets. Names the version does not name are refused.
 message SecretsRequest {
@@ -101,6 +99,9 @@ message SecretsRequest {
   string function_id = 3;
   int64 version = 4;
   repeated string names = 5;
+  // nonce binds the sealed response to this request, so a captured reply
+  // cannot be replayed later.
+  bytes nonce = 6;
 }
 
 message SecretsResponse {

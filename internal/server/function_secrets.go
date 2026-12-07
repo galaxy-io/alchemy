@@ -147,8 +147,15 @@ func (s *Service) handleSecrets(ctx context.Context, data []byte) proto.Message 
 	if s.secrets == nil {
 		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "failed_precondition", Message: "the server has no secret provider"}}
 	}
-	if !s.hostLive(req.GetHost()) {
+	if len(req.GetNonce()) != sealed.NonceSize {
+		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "invalid_argument", Message: sealed.ErrBadNonce.Error()}}
+	}
+	key, live := s.hostSecretsKey(req.GetHost())
+	if !live {
 		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "permission_denied", Message: fmt.Sprintf("host %q is not live", req.GetHost())}}
+	}
+	if key == nil {
+		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "failed_precondition", Message: fmt.Sprintf("host %q: %v", req.GetHost(), sealed.ErrNoKey)}}
 	}
 	// A host asks on its function's tenant's behalf: the version lookup
 	// below finds the function only in that tenant, and a host gets only the
@@ -173,26 +180,32 @@ func (s *Service) handleSecrets(ctx context.Context, data []byte) proto.Message 
 		}
 		values[name] = string(sec.Value)
 	}
-	sealedValues, err := s.sealFor(req.GetHost(), values)
-	if err != nil {
-		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "failed_precondition", Message: err.Error()}}
+	var sealedValues []byte
+	if len(values) > 0 {
+		bind := sealed.Binding{
+			Host:       req.GetHost(),
+			TenantID:   req.GetTenantId(),
+			FunctionID: req.GetFunctionId(),
+			Version:    req.GetVersion(),
+			Nonce:      req.GetNonce(),
+		}
+		if sealedValues, err = key.Seal(bind, values); err != nil {
+			return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "internal", Message: err.Error()}}
+		}
 	}
 	return &hostv1.SecretsResponse{Sealed: sealedValues, Error: failed}
 }
 
-// sealFor encrypts values to the key live host name last sent, so they cross the bus as ciphertext.
-func (s *Service) sealFor(name string, values map[string]string) ([]byte, error) {
+// hostSecretsKey returns the sealing key live host name last sent, and
+// whether the host has heartbeated within HostTTL.
+func (s *Service) hostSecretsKey(name string) (key *sealed.PublicKey, live bool) {
 	s.mu.Lock()
-	var key []byte
-	if k, ok := s.hosts[name]; ok && time.Since(k.seen) <= s.cfg.HostTTL {
-		key = k.secretsKey
+	defer s.mu.Unlock()
+	k, ok := s.hosts[name]
+	if !ok || time.Since(k.seen) > s.cfg.HostTTL {
+		return nil, false
 	}
-	s.mu.Unlock()
-	out, err := sealed.Seal(key, values)
-	if err != nil {
-		return nil, fmt.Errorf("host %q: %w", name, err)
-	}
-	return out, nil
+	return k.secretsKey, true
 }
 
 // versionSecrets is the set of secret names a version of one of this

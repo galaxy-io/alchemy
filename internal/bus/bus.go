@@ -92,6 +92,9 @@ func Connect(url, name string) (*Bus, error) {
 // Close drains the connection so in-flight replies are delivered.
 func (b *Bus) Close() { _ = b.nc.Drain() }
 
+// Flush waits until NATS has processed everything published on b.
+func (b *Bus) Flush(ctx context.Context) error { return b.nc.FlushWithContext(ctx) }
+
 // Publish sends msg on subject and forgets it.
 func (b *Bus) Publish(subject string, msg proto.Message) error {
 	data, err := proto.Marshal(msg)

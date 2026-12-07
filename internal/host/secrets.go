@@ -13,6 +13,7 @@ import (
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/internal/bus"
+	"github.com/galaxy-io/alchemy/internal/sealed"
 )
 
 // secretCache holds the secret values this host has fetched, by tenant and
@@ -105,22 +106,44 @@ func (h *Host) handleSecretsInvalidate(_ context.Context, data []byte) proto.Mes
 
 // fetchSecrets asks a server for names' values, which come sealed to this host's key.
 func (h *Host) fetchSecrets(ctx context.Context, a *hostv1.Artifact, names []string) (map[string]string, error) {
+	nonce, err := sealed.NewNonce()
+	if err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, secretsFetchTimeout)
 	defer cancel()
 	resp := &hostv1.SecretsResponse{}
-	req := &hostv1.SecretsRequest{Host: h.cfg.Name, TenantId: a.GetTenantId(), FunctionId: a.GetFunctionId(), Version: a.GetVersion(), Names: names}
+	req := &hostv1.SecretsRequest{
+		Host:       h.cfg.Name,
+		TenantId:   a.GetTenantId(),
+		FunctionId: a.GetFunctionId(),
+		Version:    a.GetVersion(),
+		Names:      names,
+		Nonce:      nonce,
+	}
 	if err := h.bus.Request(ctx, bus.ServerSecretsSubject, req, resp); err != nil {
 		return nil, err
 	}
 	var values map[string]string
 	if len(resp.GetSealed()) > 0 {
-		var err error
-		if values, err = h.sealKey.Open(resp.GetSealed()); err != nil {
+		bind := sealed.Binding{
+			Host:       h.cfg.Name,
+			TenantID:   a.GetTenantId(),
+			FunctionID: a.GetFunctionId(),
+			Version:    a.GetVersion(),
+			Nonce:      nonce,
+		}
+		if values, err = h.sealKey.Open(bind, resp.GetSealed()); err != nil {
+			// A server may still hold a restarted host's previous key; re-announce ours.
+			h.heartbeat()
 			return nil, err
 		}
 	}
 	if e := resp.GetError(); e != nil {
 		return values, errors.New(e.GetMessage())
+	}
+	if len(names) > 0 && len(resp.GetSealed()) == 0 {
+		return nil, errors.New("server returned no sealed secrets")
 	}
 	return values, nil
 }

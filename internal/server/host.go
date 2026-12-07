@@ -11,6 +11,7 @@ import (
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/internal/bus"
+	"github.com/galaxy-io/alchemy/internal/sealed"
 )
 
 // knownHost is what a host last said about itself.
@@ -20,7 +21,7 @@ type knownHost struct {
 	running   []*hostv1.FunctionRunning        // what it runs, by function
 	seen      time.Time
 	// secretsKey is the public key its secret values are sealed to.
-	secretsKey []byte
+	secretsKey *sealed.PublicKey
 }
 
 // knownServer is what another server last said about itself.
@@ -31,29 +32,34 @@ type knownServer struct {
 // serverHeartbeatInterval is how often a server announces itself.
 const serverHeartbeatInterval = 2 * time.Second
 
+// serverSecretsQueue shares host secret fetches across server replicas so one
+// server answers each request instead of every replica reading the secret store.
+const serverSecretsQueue = "servers"
+
 // listen subscribes to what hosts and other servers publish: every host's
 // and server's heartbeats, the progress hosts report on this server's
 // invocations, and other servers' requests for the invocations it holds.
 func (s *Service) listen() error {
 	subs := []struct {
 		subject string
+		queue   string
 		handler bus.Handler
 		serve   bool
 	}{
-		{bus.HeartbeatWildcard, s.onHeartbeat, false},
-		{bus.ServerHeartbeatWildcard, s.onServerHeartbeat, false},
-		{bus.ServerStateSubject(s.cfg.Name), s.onInvocationState, false},
-		{bus.ServerResultSubject(s.cfg.Name), s.onResult, false},
-		{bus.ServerInvocationsSubject, s.handleActiveInvocations, true},
-		{bus.ServerSecretsSubject, s.handleSecrets, true},
+		{bus.HeartbeatWildcard, "", s.onHeartbeat, false},
+		{bus.ServerHeartbeatWildcard, "", s.onServerHeartbeat, false},
+		{bus.ServerStateSubject(s.cfg.Name), "", s.onInvocationState, false},
+		{bus.ServerResultSubject(s.cfg.Name), "", s.onResult, false},
+		{bus.ServerInvocationsSubject, "", s.handleActiveInvocations, true},
+		{bus.ServerSecretsSubject, serverSecretsQueue, s.handleSecrets, true},
 	}
 	for _, sb := range subs {
 		var sub *bus.Subscription
 		var err error
 		if sb.serve {
-			sub, err = s.bus.Serve(s.background, sb.subject, "", sb.handler)
+			sub, err = s.bus.Serve(s.background, sb.subject, sb.queue, sb.handler)
 		} else {
-			sub, err = s.bus.Subscribe(s.background, sb.subject, "", sb.handler)
+			sub, err = s.bus.Subscribe(s.background, sb.subject, sb.queue, sb.handler)
 		}
 		if err != nil {
 			for _, sub := range s.subs {
@@ -123,8 +129,15 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 	for _, st := range msg.GetArtifacts() {
 		artifacts[st.GetId()] = st
 	}
+	var secretsKey *sealed.PublicKey
+	if raw := msg.GetSecretsKey(); len(raw) > 0 {
+		var err error
+		if secretsKey, err = sealed.ParsePublic(raw); err != nil {
+			s.log.Warn("invalid host secrets key", "host", msg.GetHost().GetHostname(), "err", err)
+		}
+	}
 	s.mu.Lock()
-	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now(), secretsKey: msg.GetSecretsKey()}
+	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now(), secretsKey: secretsKey}
 	s.mu.Unlock()
 	return nil
 }
