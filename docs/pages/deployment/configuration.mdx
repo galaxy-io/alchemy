@@ -14,7 +14,15 @@ Both the server and the host read these.
 
 | Variable | Default | Chart value | Description |
 |---|---|---|---|
-| `NATS_URL` | `nats://localhost:4223` | `eventBus.nats.url` (Secret) | NATS connection URL |
+| `NATS_URL` | `nats://localhost:4223` | `eventBus.nats.url` (Secret) | NATS connection URL. Use `tls://` when NATS requires TLS |
+| `NATS_USER` | unset | `eventBus.nats.auth.{server,host}.user` | NATS username (`type=userpass`). Set together with `NATS_PASSWORD` |
+| `NATS_PASSWORD` | unset | `eventBus.nats.auth.{server,host}.password` (Secret) | NATS password (`type=userpass`). Set together with `NATS_USER` |
+| `NATS_TOKEN` | unset | `eventBus.nats.auth.token` (Secret) | NATS auth token (`type=token`) |
+| `NATS_CREDS_FILE` | unset | — | Path to a NATS `.creds` file (JWT and NKey seed) |
+| `NATS_NKEY_FILE` | unset | — | Path to a NATS NKey seed file |
+| `NATS_TLS_CA` | unset | — | Path to a PEM CA bundle for verifying the NATS server |
+| `NATS_TLS_CERT` | unset | — | Path to a PEM client certificate for NATS mTLS. Set together with `NATS_TLS_KEY` |
+| `NATS_TLS_KEY` | unset | — | Path to a PEM client private key for NATS mTLS. Set together with `NATS_TLS_CERT` |
 | `LOGS_BUCKET` | unset | `functionLogs.bucket` | Bucket for function logs and replayed outputs, `s3://BUCKET?region=REGION` or `gs://BUCKET`. Unset keeps logs on NATS only |
 | `ARTIFACTS_BUCKET` | unset | `artifacts.bucket` | Bucket for build layers, in the same form. Unset means functions are built from images only |
 | `LOG_LEVEL` | `INFO` | `server.logLevel`, `host.logLevel` | `DEBUG`, `INFO`, `WARN` or `ERROR` |
@@ -141,7 +149,7 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 
 The binary's default for `CONSOLE_ENABLED` is `true`. The chart's is `false`.
 
-Hosts read nothing from PostgreSQL and need no Secret beyond `NATS_URL`. They fetch secret values from a server over NATS, encrypted to a key each host makes when it starts.
+Hosts read nothing from PostgreSQL and need no Secret beyond their NATS credentials. They fetch secret values from a server over NATS, encrypted to a key each host makes when it starts.
 
 ## Fixed limits
 

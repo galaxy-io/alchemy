@@ -248,6 +248,13 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| eventBus.nats.auth.enabled | bool | `false` | Enable NATS authentication for servers and hosts. Disabled leaves both connecting without extra credentials. |
+| eventBus.nats.auth.host.password | string | `""` | NATS password for hosts when `type=userpass`, kept in the chart-created Secret as `NATS_HOST_PASSWORD`. With `existingSecret`, supply it there. |
+| eventBus.nats.auth.host.user | string | `"alchemy-host"` | NATS username for hosts when `type=userpass`. |
+| eventBus.nats.auth.server.password | string | `""` | NATS password for servers when `type=userpass`, kept in the chart-created Secret as `NATS_SERVER_PASSWORD`. With `existingSecret`, supply it there. |
+| eventBus.nats.auth.server.user | string | `"alchemy-server"` | NATS username for servers when `type=userpass`. |
+| eventBus.nats.auth.token | string | `""` | Shared NATS token when `type=token`, kept in the chart-created Secret as `NATS_TOKEN`. With `existingSecret`, supply it there. |
+| eventBus.nats.auth.type | string | `"userpass"` | Authentication method: `userpass` or `token`. `userpass` gives servers and hosts separate NATS identities so your NATS cluster can enforce per-role subject permissions. |
 | eventBus.nats.url | string | required | NATS connection URL stored in the chart-created Secret as `NATS_URL`. Required unless `existingSecret` is set. The server must allow 64MB payloads (`max_payload`), since messages carry whole function inputs and outputs, and have JetStream enabled with memory storage for function logs. |
 
 ## Function log parameters

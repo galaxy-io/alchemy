@@ -66,6 +66,14 @@ spec:
               port: http
             periodSeconds: 20
             timeoutSeconds: 3
+          {{- if and .Values.eventBus.nats.auth.enabled (eq .Values.eventBus.nats.auth.type "userpass") }}
+          env:
+            - name: NATS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "alchemy.secretName" . }}
+                  key: NATS_SERVER_PASSWORD
+          {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "alchemy.server.fullname" . }}

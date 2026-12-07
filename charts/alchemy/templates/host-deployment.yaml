@@ -55,6 +55,21 @@ spec:
                 secretKeyRef:
                   name: {{ include "alchemy.secretName" . }}
                   key: NATS_URL
+            {{- if .Values.eventBus.nats.auth.enabled }}
+            {{- if eq .Values.eventBus.nats.auth.type "userpass" }}
+            - name: NATS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "alchemy.secretName" . }}
+                  key: NATS_HOST_PASSWORD
+            {{- else if eq .Values.eventBus.nats.auth.type "token" }}
+            - name: NATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "alchemy.secretName" . }}
+                  key: NATS_TOKEN
+            {{- end }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "alchemy.host.fullname" . }}

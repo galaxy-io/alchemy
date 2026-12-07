@@ -145,6 +145,32 @@ eventBus:
     # @default -- required
     url: ""
 
+    auth:
+      # -- Enable NATS authentication for servers and hosts. Disabled leaves
+      # both connecting without extra credentials.
+      enabled: false
+      # -- Authentication method: `userpass` or `token`. `userpass` gives
+      # servers and hosts separate NATS identities so your NATS cluster can
+      # enforce per-role subject permissions.
+      type: userpass
+      # -- Shared NATS token when `type=token`, kept in the chart-created Secret
+      # as `NATS_TOKEN`. With `existingSecret`, supply it there.
+      token: ""
+      server:
+        # -- NATS username for servers when `type=userpass`.
+        user: alchemy-server
+        # -- NATS password for servers when `type=userpass`, kept in the
+        # chart-created Secret as `NATS_SERVER_PASSWORD`. With `existingSecret`,
+        # supply it there.
+        password: ""
+      host:
+        # -- NATS username for hosts when `type=userpass`.
+        user: alchemy-host
+        # -- NATS password for hosts when `type=userpass`, kept in the
+        # chart-created Secret as `NATS_HOST_PASSWORD`. With `existingSecret`,
+        # supply it there.
+        password: ""
+
 functionLogs:
   # -- Bucket every invocation's full log is uploaded to, as a gzipped object
   # per invocation: `s3://BUCKET?region=REGION` or `gs://BUCKET`. Hosts need

@@ -40,3 +40,7 @@ data:
   LOGS_BUCKET: {{ .Values.functionLogs.bucket | quote }}
   # Build layers
   ARTIFACTS_BUCKET: {{ .Values.artifacts.bucket | quote }}
+  # Event bus
+  {{- if and .Values.eventBus.nats.auth.enabled (eq .Values.eventBus.nats.auth.type "userpass") }}
+  NATS_USER: {{ required "eventBus.nats.auth.host.user is required for userpass" .Values.eventBus.nats.auth.host.user | quote }}
+  {{- end }}
