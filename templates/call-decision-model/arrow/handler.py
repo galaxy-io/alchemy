@@ -34,8 +34,8 @@ QUESTIONS = {
 BOOLEANS = {"urgent"}
 # Rows per invocation; each makes one paid call, so send larger batches in parts.
 MAX_ROWS = 20
-# The output batch's schema; it must match the output contract.
-OUTPUT = pa.schema(
+# The fields added to each row; the output contract is the input's fields, then these.
+ADDED = pa.schema(
     [
         pa.field("urgent", pa.bool_()),
         pa.field("churn_risk", pa.float64()),
@@ -65,7 +65,7 @@ def post(url: str, body: dict) -> dict:
 def ask(record: dict) -> dict:
     body = {
         "model": os.environ["DECISION_MODEL"],
-        "state": json.dumps(record),
+        "state": json.dumps(record, default=str),
         "questions": QUESTIONS,
     }
     return post(DECISIONS_URL, body)["answers"]
@@ -86,11 +86,22 @@ def decide(record: dict) -> dict:
     return {name: value(name, answers.get(name, {})) for name in QUESTIONS}
 
 
-records = pa.ipc.open_stream(sys.stdin.buffer).read_next_batch().to_pylist()
+def extend(batch: pa.RecordBatch, rows: list[dict]) -> pa.RecordBatch:
+    added = pa.RecordBatch.from_pylist(rows, schema=ADDED)
+    kept = [i for i, name in enumerate(batch.schema.names) if name not in ADDED.names]
+    return pa.RecordBatch.from_arrays(
+        [*(batch.column(i) for i in kept), *added.columns],
+        schema=pa.schema([*(batch.schema.field(i) for i in kept), *ADDED]),
+    )
+
+
+batch = pa.ipc.open_stream(sys.stdin.buffer).read_next_batch()
+records = batch.to_pylist()
 if len(records) > MAX_ROWS:
     raise ValueError(
         f"{len(records)} rows is over MAX_ROWS ({MAX_ROWS}); send the batch in parts"
     )
 rows = [decide(record) for record in records]
-with pa.ipc.new_stream(sys.stdout.buffer, OUTPUT) as writer:
-    writer.write_batch(pa.RecordBatch.from_pylist(rows, schema=OUTPUT))
+output = extend(batch, rows)
+with pa.ipc.new_stream(sys.stdout.buffer, output.schema) as writer:
+    writer.write_batch(output)

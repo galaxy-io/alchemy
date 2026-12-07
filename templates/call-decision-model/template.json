@@ -76,6 +76,16 @@
       ],
       "output": [
         {
+          "name": "subject",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
+          "name": "body",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
           "name": "urgent",
           "type": "bool",
           "nullable": true

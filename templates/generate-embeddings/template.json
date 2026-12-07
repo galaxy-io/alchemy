@@ -83,6 +83,16 @@
           "nullable": true
         },
         {
+          "name": "title",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
+          "name": "body",
+          "type": "utf8",
+          "nullable": true
+        },
+        {
           "name": "embedding",
           "type": "fixed_size_list<float32>[512]",
           "nullable": true

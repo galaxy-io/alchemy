@@ -13,8 +13,10 @@ import {
   useCreateFunctionModalState,
 } from "@/pages/functions/components/create/CreateFunctionModalProvider";
 import {
+  CREATE_FUNCTION_MODAL_CONTRACT_CALLER_NOTE,
   CREATE_FUNCTION_MODAL_CONTRACT_KINDS,
   CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP,
+  CREATE_FUNCTION_MODAL_CONTRACT_TEMPLATE_NOTE,
 } from "@/pages/functions/components/create/constants";
 import { mapCreateFunctionModalStateToContract } from "@/pages/functions/components/create/serialize";
 import CreateFunctionModalContractArrowFields from "@/pages/functions/components/create/steps/components/CreateFunctionModalContractArrowFields";
@@ -37,7 +39,8 @@ interface CreateFunctionModalContractLockedProps {
 const CreateFunctionModalContractLocked: FC<CreateFunctionModalContractLockedProps> = ({
   caller,
 }) => {
-  const contract = mapCreateFunctionModalStateToContract(useCreateFunctionModalState()).kind;
+  const state = useCreateFunctionModalState();
+  const contract = mapCreateFunctionModalStateToContract(state).kind;
 
   if (!contract.case) return null;
 
@@ -52,7 +55,9 @@ const CreateFunctionModalContractLocked: FC<CreateFunctionModalContractLockedPro
   return (
     <Flex direction={FlexDirection.COLUMN} grow={1} minHeight={0}>
       <Alert isBanner header={`Contract set by ${caller}`}>
-        It sends this input and expects this output
+        {state.template
+          ? CREATE_FUNCTION_MODAL_CONTRACT_TEMPLATE_NOTE
+          : CREATE_FUNCTION_MODAL_CONTRACT_CALLER_NOTE}
       </Alert>
       <FunctionContractCanvas
         input={renderSide(FunctionContractSide.INPUT)}
