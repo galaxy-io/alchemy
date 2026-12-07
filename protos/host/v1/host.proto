@@ -19,6 +19,9 @@ import "functions/v1/invocations.proto";
 //                                with the Artifact
 //   host.<name>.compile          request/reply: that host compiles a
 //                                source, replies with the compiled Layer
+//   host.<name>.sandbox.start    request/reply: that host boots a sandbox
+//   host.<name>.sandbox.stop     request/reply: that host stops one
+//   host.<name>.sandbox.remove   request/reply: that host deletes one's disk
 //   host.<name>.heartbeat        publish: a Heartbeat, periodically
 //   host.describe                request, scatter/gather: every host replies
 //                                with its Host
@@ -300,6 +303,11 @@ message Heartbeat {
   repeated FunctionRunning running = 3;
   // secrets_key is the public key servers seal this host's secret values to.
   bytes secrets_key = 4;
+  // sandboxes are the ids of the sandboxes the host runs.
+  repeated string sandboxes = 5;
+  // stream_addr is where servers dial the host's HostService. Empty means
+  // the host serves none.
+  string stream_addr = 6;
 }
 
 // FunctionRunning is how many invocations of one function a host runs.

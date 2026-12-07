@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package host.v1;
+
+import "functions/v1/common.proto";
+import "host/v1/host.proto";
+import "supervisor/v1/sandbox.proto";
+
+// SandboxSpec is everything a host needs to run one sandbox.
+message SandboxSpec {
+  string id = 1;
+  string tenant_id = 2;
+  string image = 3;
+  map<string, string> env = 4;
+  uint32 vcpus = 5;
+  uint32 memory_mib = 6;
+  uint32 disk_mib = 7;
+  functions.v1.Network network = 8;
+  string hostname = 9;
+  // digest pins image once the sandbox has started, since its disk holds
+  // changes on top of that digest.
+  string digest = 10;
+}
+
+// StartSandboxRequest boots a sandbox on its disk, making the disk when
+// the host has none for it. Starting one that runs already succeeds.
+message StartSandboxRequest {
+  SandboxSpec sandbox = 1;
+}
+
+message StartSandboxResponse {
+  // digest is what the image resolved to.
+  string digest = 1;
+  Error error = 2;
+}
+
+// StopSandboxRequest stops a sandbox and keeps its disk. Stopping one that
+// is not running succeeds.
+message StopSandboxRequest {
+  string id = 1;
+}
+
+message StopSandboxResponse {
+  Error error = 1;
+}
+
+// RemoveSandboxRequest stops a sandbox and deletes its disk.
+message RemoveSandboxRequest {
+  string id = 1;
+}
+
+message RemoveSandboxResponse {
+  Error error = 1;
+}
+
+// ExecRequest runs command in a sandbox the host runs.
+message ExecRequest {
+  string sandbox_id = 1;
+  supervisor.v1.ExecRequest command = 2;
+}
+
+message ExecResponse {
+  supervisor.v1.ExecResponse event = 1;
+}
+
+// HostService is what a host serves on its own port, for what does not fit
+// request/reply on the bus. Servers dial the address in its heartbeat.
+service HostService {
+  rpc Exec(ExecRequest) returns (stream ExecResponse);
+}
