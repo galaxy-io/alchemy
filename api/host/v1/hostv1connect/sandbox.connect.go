@@ -35,11 +35,20 @@ const (
 const (
 	// HostServiceExecProcedure is the fully-qualified name of the HostService's Exec RPC.
 	HostServiceExecProcedure = "/host.v1.HostService/Exec"
+	// HostServiceOpenShellProcedure is the fully-qualified name of the HostService's OpenShell RPC.
+	HostServiceOpenShellProcedure = "/host.v1.HostService/OpenShell"
+	// HostServiceWriteShellProcedure is the fully-qualified name of the HostService's WriteShell RPC.
+	HostServiceWriteShellProcedure = "/host.v1.HostService/WriteShell"
+	// HostServiceResizeShellProcedure is the fully-qualified name of the HostService's ResizeShell RPC.
+	HostServiceResizeShellProcedure = "/host.v1.HostService/ResizeShell"
 )
 
 // HostServiceClient is a client for the host.v1.HostService service.
 type HostServiceClient interface {
 	Exec(context.Context, *connect.Request[v1.ExecRequest]) (*connect.ServerStreamForClient[v1.ExecResponse], error)
+	OpenShell(context.Context, *connect.Request[v1.OpenShellRequest]) (*connect.ServerStreamForClient[v1.OpenShellResponse], error)
+	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
+	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
 }
 
 // NewHostServiceClient constructs a client for the host.v1.HostService service. By default, it uses
@@ -59,12 +68,33 @@ func NewHostServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(hostServiceMethods.ByName("Exec")),
 			connect.WithClientOptions(opts...),
 		),
+		openShell: connect.NewClient[v1.OpenShellRequest, v1.OpenShellResponse](
+			httpClient,
+			baseURL+HostServiceOpenShellProcedure,
+			connect.WithSchema(hostServiceMethods.ByName("OpenShell")),
+			connect.WithClientOptions(opts...),
+		),
+		writeShell: connect.NewClient[v1.WriteShellRequest, v1.WriteShellResponse](
+			httpClient,
+			baseURL+HostServiceWriteShellProcedure,
+			connect.WithSchema(hostServiceMethods.ByName("WriteShell")),
+			connect.WithClientOptions(opts...),
+		),
+		resizeShell: connect.NewClient[v1.ResizeShellRequest, v1.ResizeShellResponse](
+			httpClient,
+			baseURL+HostServiceResizeShellProcedure,
+			connect.WithSchema(hostServiceMethods.ByName("ResizeShell")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // hostServiceClient implements HostServiceClient.
 type hostServiceClient struct {
-	exec *connect.Client[v1.ExecRequest, v1.ExecResponse]
+	exec        *connect.Client[v1.ExecRequest, v1.ExecResponse]
+	openShell   *connect.Client[v1.OpenShellRequest, v1.OpenShellResponse]
+	writeShell  *connect.Client[v1.WriteShellRequest, v1.WriteShellResponse]
+	resizeShell *connect.Client[v1.ResizeShellRequest, v1.ResizeShellResponse]
 }
 
 // Exec calls host.v1.HostService.Exec.
@@ -72,9 +102,27 @@ func (c *hostServiceClient) Exec(ctx context.Context, req *connect.Request[v1.Ex
 	return c.exec.CallServerStream(ctx, req)
 }
 
+// OpenShell calls host.v1.HostService.OpenShell.
+func (c *hostServiceClient) OpenShell(ctx context.Context, req *connect.Request[v1.OpenShellRequest]) (*connect.ServerStreamForClient[v1.OpenShellResponse], error) {
+	return c.openShell.CallServerStream(ctx, req)
+}
+
+// WriteShell calls host.v1.HostService.WriteShell.
+func (c *hostServiceClient) WriteShell(ctx context.Context, req *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error) {
+	return c.writeShell.CallUnary(ctx, req)
+}
+
+// ResizeShell calls host.v1.HostService.ResizeShell.
+func (c *hostServiceClient) ResizeShell(ctx context.Context, req *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error) {
+	return c.resizeShell.CallUnary(ctx, req)
+}
+
 // HostServiceHandler is an implementation of the host.v1.HostService service.
 type HostServiceHandler interface {
 	Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error
+	OpenShell(context.Context, *connect.Request[v1.OpenShellRequest], *connect.ServerStream[v1.OpenShellResponse]) error
+	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
+	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
 }
 
 // NewHostServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -90,10 +138,34 @@ func NewHostServiceHandler(svc HostServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(hostServiceMethods.ByName("Exec")),
 		connect.WithHandlerOptions(opts...),
 	)
+	hostServiceOpenShellHandler := connect.NewServerStreamHandler(
+		HostServiceOpenShellProcedure,
+		svc.OpenShell,
+		connect.WithSchema(hostServiceMethods.ByName("OpenShell")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hostServiceWriteShellHandler := connect.NewUnaryHandler(
+		HostServiceWriteShellProcedure,
+		svc.WriteShell,
+		connect.WithSchema(hostServiceMethods.ByName("WriteShell")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hostServiceResizeShellHandler := connect.NewUnaryHandler(
+		HostServiceResizeShellProcedure,
+		svc.ResizeShell,
+		connect.WithSchema(hostServiceMethods.ByName("ResizeShell")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/host.v1.HostService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case HostServiceExecProcedure:
 			hostServiceExecHandler.ServeHTTP(w, r)
+		case HostServiceOpenShellProcedure:
+			hostServiceOpenShellHandler.ServeHTTP(w, r)
+		case HostServiceWriteShellProcedure:
+			hostServiceWriteShellHandler.ServeHTTP(w, r)
+		case HostServiceResizeShellProcedure:
+			hostServiceResizeShellHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -105,4 +177,16 @@ type UnimplementedHostServiceHandler struct{}
 
 func (UnimplementedHostServiceHandler) Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("host.v1.HostService.Exec is not implemented"))
+}
+
+func (UnimplementedHostServiceHandler) OpenShell(context.Context, *connect.Request[v1.OpenShellRequest], *connect.ServerStream[v1.OpenShellResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("host.v1.HostService.OpenShell is not implemented"))
+}
+
+func (UnimplementedHostServiceHandler) WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.v1.HostService.WriteShell is not implemented"))
+}
+
+func (UnimplementedHostServiceHandler) ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.v1.HostService.ResizeShell is not implemented"))
 }

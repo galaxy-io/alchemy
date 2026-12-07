@@ -24,7 +24,7 @@ var File_sandboxes_v1_service_proto protoreflect.FileDescriptor
 
 const file_sandboxes_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1asandboxes/v1/service.proto\x12\fsandboxes.v1\x1a\x1csandboxes/v1/sandboxes.proto2\xdd\x04\n" +
+	"\x1asandboxes/v1/service.proto\x12\fsandboxes.v1\x1a\x1csandboxes/v1/sandboxes.proto2\xd2\x06\n" +
 	"\x10SandboxesService\x12X\n" +
 	"\rCreateSandbox\x12\".sandboxes.v1.CreateSandboxRequest\x1a#.sandboxes.v1.CreateSandboxResponse\x12O\n" +
 	"\n" +
@@ -33,7 +33,11 @@ const file_sandboxes_v1_service_proto_rawDesc = "" +
 	"\fStartSandbox\x12!.sandboxes.v1.StartSandboxRequest\x1a\".sandboxes.v1.StartSandboxResponse\x12R\n" +
 	"\vStopSandbox\x12 .sandboxes.v1.StopSandboxRequest\x1a!.sandboxes.v1.StopSandboxResponse\x12X\n" +
 	"\rDeleteSandbox\x12\".sandboxes.v1.DeleteSandboxRequest\x1a#.sandboxes.v1.DeleteSandboxResponse\x12?\n" +
-	"\x04Exec\x12\x19.sandboxes.v1.ExecRequest\x1a\x1a.sandboxes.v1.ExecResponse0\x01B\xac\x01\n" +
+	"\x04Exec\x12\x19.sandboxes.v1.ExecRequest\x1a\x1a.sandboxes.v1.ExecResponse0\x01\x12N\n" +
+	"\tOpenShell\x12\x1e.sandboxes.v1.OpenShellRequest\x1a\x1f.sandboxes.v1.OpenShellResponse0\x01\x12O\n" +
+	"\n" +
+	"WriteShell\x12\x1f.sandboxes.v1.WriteShellRequest\x1a .sandboxes.v1.WriteShellResponse\x12R\n" +
+	"\vResizeShell\x12 .sandboxes.v1.ResizeShellRequest\x1a!.sandboxes.v1.ResizeShellResponseB\xac\x01\n" +
 	"\x10com.sandboxes.v1B\fServiceProtoP\x01Z9github.com/galaxy-io/alchemy/api/sandboxes/v1;sandboxesv1\xa2\x02\x03SXX\xaa\x02\fSandboxes.V1\xca\x02\fSandboxes\\V1\xe2\x02\x18Sandboxes\\V1\\GPBMetadata\xea\x02\rSandboxes::V1b\x06proto3"
 
 var file_sandboxes_v1_service_proto_goTypes = []any{
@@ -44,13 +48,19 @@ var file_sandboxes_v1_service_proto_goTypes = []any{
 	(*StopSandboxRequest)(nil),    // 4: sandboxes.v1.StopSandboxRequest
 	(*DeleteSandboxRequest)(nil),  // 5: sandboxes.v1.DeleteSandboxRequest
 	(*ExecRequest)(nil),           // 6: sandboxes.v1.ExecRequest
-	(*CreateSandboxResponse)(nil), // 7: sandboxes.v1.CreateSandboxResponse
-	(*GetSandboxResponse)(nil),    // 8: sandboxes.v1.GetSandboxResponse
-	(*ListSandboxesResponse)(nil), // 9: sandboxes.v1.ListSandboxesResponse
-	(*StartSandboxResponse)(nil),  // 10: sandboxes.v1.StartSandboxResponse
-	(*StopSandboxResponse)(nil),   // 11: sandboxes.v1.StopSandboxResponse
-	(*DeleteSandboxResponse)(nil), // 12: sandboxes.v1.DeleteSandboxResponse
-	(*ExecResponse)(nil),          // 13: sandboxes.v1.ExecResponse
+	(*OpenShellRequest)(nil),      // 7: sandboxes.v1.OpenShellRequest
+	(*WriteShellRequest)(nil),     // 8: sandboxes.v1.WriteShellRequest
+	(*ResizeShellRequest)(nil),    // 9: sandboxes.v1.ResizeShellRequest
+	(*CreateSandboxResponse)(nil), // 10: sandboxes.v1.CreateSandboxResponse
+	(*GetSandboxResponse)(nil),    // 11: sandboxes.v1.GetSandboxResponse
+	(*ListSandboxesResponse)(nil), // 12: sandboxes.v1.ListSandboxesResponse
+	(*StartSandboxResponse)(nil),  // 13: sandboxes.v1.StartSandboxResponse
+	(*StopSandboxResponse)(nil),   // 14: sandboxes.v1.StopSandboxResponse
+	(*DeleteSandboxResponse)(nil), // 15: sandboxes.v1.DeleteSandboxResponse
+	(*ExecResponse)(nil),          // 16: sandboxes.v1.ExecResponse
+	(*OpenShellResponse)(nil),     // 17: sandboxes.v1.OpenShellResponse
+	(*WriteShellResponse)(nil),    // 18: sandboxes.v1.WriteShellResponse
+	(*ResizeShellResponse)(nil),   // 19: sandboxes.v1.ResizeShellResponse
 }
 var file_sandboxes_v1_service_proto_depIdxs = []int32{
 	0,  // 0: sandboxes.v1.SandboxesService.CreateSandbox:input_type -> sandboxes.v1.CreateSandboxRequest
@@ -60,15 +70,21 @@ var file_sandboxes_v1_service_proto_depIdxs = []int32{
 	4,  // 4: sandboxes.v1.SandboxesService.StopSandbox:input_type -> sandboxes.v1.StopSandboxRequest
 	5,  // 5: sandboxes.v1.SandboxesService.DeleteSandbox:input_type -> sandboxes.v1.DeleteSandboxRequest
 	6,  // 6: sandboxes.v1.SandboxesService.Exec:input_type -> sandboxes.v1.ExecRequest
-	7,  // 7: sandboxes.v1.SandboxesService.CreateSandbox:output_type -> sandboxes.v1.CreateSandboxResponse
-	8,  // 8: sandboxes.v1.SandboxesService.GetSandbox:output_type -> sandboxes.v1.GetSandboxResponse
-	9,  // 9: sandboxes.v1.SandboxesService.ListSandboxes:output_type -> sandboxes.v1.ListSandboxesResponse
-	10, // 10: sandboxes.v1.SandboxesService.StartSandbox:output_type -> sandboxes.v1.StartSandboxResponse
-	11, // 11: sandboxes.v1.SandboxesService.StopSandbox:output_type -> sandboxes.v1.StopSandboxResponse
-	12, // 12: sandboxes.v1.SandboxesService.DeleteSandbox:output_type -> sandboxes.v1.DeleteSandboxResponse
-	13, // 13: sandboxes.v1.SandboxesService.Exec:output_type -> sandboxes.v1.ExecResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	7,  // 7: sandboxes.v1.SandboxesService.OpenShell:input_type -> sandboxes.v1.OpenShellRequest
+	8,  // 8: sandboxes.v1.SandboxesService.WriteShell:input_type -> sandboxes.v1.WriteShellRequest
+	9,  // 9: sandboxes.v1.SandboxesService.ResizeShell:input_type -> sandboxes.v1.ResizeShellRequest
+	10, // 10: sandboxes.v1.SandboxesService.CreateSandbox:output_type -> sandboxes.v1.CreateSandboxResponse
+	11, // 11: sandboxes.v1.SandboxesService.GetSandbox:output_type -> sandboxes.v1.GetSandboxResponse
+	12, // 12: sandboxes.v1.SandboxesService.ListSandboxes:output_type -> sandboxes.v1.ListSandboxesResponse
+	13, // 13: sandboxes.v1.SandboxesService.StartSandbox:output_type -> sandboxes.v1.StartSandboxResponse
+	14, // 14: sandboxes.v1.SandboxesService.StopSandbox:output_type -> sandboxes.v1.StopSandboxResponse
+	15, // 15: sandboxes.v1.SandboxesService.DeleteSandbox:output_type -> sandboxes.v1.DeleteSandboxResponse
+	16, // 16: sandboxes.v1.SandboxesService.Exec:output_type -> sandboxes.v1.ExecResponse
+	17, // 17: sandboxes.v1.SandboxesService.OpenShell:output_type -> sandboxes.v1.OpenShellResponse
+	18, // 18: sandboxes.v1.SandboxesService.WriteShell:output_type -> sandboxes.v1.WriteShellResponse
+	19, // 19: sandboxes.v1.SandboxesService.ResizeShell:output_type -> sandboxes.v1.ResizeShellResponse
+	10, // [10:20] is the sub-list for method output_type
+	0,  // [0:10] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
