@@ -87,6 +87,7 @@ authorization {
             "server.invocations", "server.*.heartbeat",
             "invocation.*", "invocations.server",
             "$JS.API.>", "$JS.ACK.INVOCATIONS.recorder.>", "$JS.ACK.LOGS.>",
+            "$JS.ACK.*.*.INVOCATIONS.recorder.>", "$JS.ACK.*.*.LOGS.>",
             "$KV.INVOKE_LEASES.>", "$O.INVOKE_PAYLOADS.>"
           ]
         }
@@ -129,6 +130,7 @@ authorization {
             "$JS.API.CONSUMER.DELETE.OBJ_INVOKE_PAYLOADS.*",
             "$JS.API.CONSUMER.MSG.NEXT.OBJ_INVOKE_PAYLOADS.*",
             "$JS.ACK.INVOKE.hosts.>", "$JS.ACK.OBJ_INVOKE_PAYLOADS.>",
+            "$JS.ACK.*.*.INVOKE.hosts.>", "$JS.ACK.*.*.OBJ_INVOKE_PAYLOADS.>",
             "$KV.INVOKE_LEASES.lease.>", "$KV.INVOKE_ATTEMPTS.>",
             "$O.INVOKE_PAYLOADS.>"
           ]
@@ -140,12 +142,14 @@ authorization {
             "_INBOX.>"
           ]
         }
-        allow_responses: true
+        allow_responses: { max: 1, expires: "10m" }
       }
     }
   ]
 }
 ```
+
+Each `$JS.ACK` entry appears twice. The form with `*.*` matches the acknowledgement subject NATS uses by default from 2.16, which adds a domain and an account hash. The host's reply window is ten minutes because a host answers a build or compile once, when it ends, and the two-minute default would drop the reply to a longer one.
 
 With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build or compile commands to peer hosts.
 

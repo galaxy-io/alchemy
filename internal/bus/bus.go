@@ -137,27 +137,31 @@ func (o Options) natsOptions() ([]nats.Option, error) {
 func RedactURL(raw string) string {
 	parts := strings.Split(raw, ",")
 	for i, part := range parts {
-		trimmed := strings.TrimSpace(part)
-		u, err := neturl.Parse(trimmed)
-		if err != nil {
-			if at := strings.LastIndex(trimmed, "@"); at >= 0 {
-				if scheme := strings.Index(trimmed, "://"); scheme >= 0 && scheme+3 <= at {
-					parts[i] = trimmed[:scheme+3] + "REDACTED" + trimmed[at:]
-				} else {
-					parts[i] = "REDACTED" + trimmed[at:]
-				}
-			} else {
-				parts[i] = trimmed
-			}
+		entry := strings.TrimSpace(part)
+		parts[i] = entry
+		at := strings.LastIndex(entry, "@")
+		if at < 0 {
 			continue
 		}
-		if u.User != nil {
-			u.User = neturl.User("REDACTED")
+		// Credentials run from the scheme, when there is one, to the last @.
+		start := 0
+		if scheme := strings.Index(entry, schemeSep); scheme >= 0 && scheme+len(schemeSep) <= at {
+			start = scheme + len(schemeSep)
 		}
-		parts[i] = u.String()
+		parts[i] = entry[:start] + redacted + entry[at:]
 	}
 	return strings.Join(parts, ",")
 }
+
+const (
+	// schemeSep ends a URL's scheme.
+	schemeSep = "://"
+	// redacted stands in for a URL's credentials.
+	redacted = "REDACTED"
+)
+
+// errBadURL stands in for a parse error, which quotes the URL it was given.
+var errBadURL = errors.New("the URL does not parse, check that its credentials are percent-encoded")
 
 // Bus is one NATS connection.
 type Bus struct {
@@ -177,6 +181,11 @@ func Connect(url, name string, opts Options) (*Bus, error) {
 	}, extra...)
 	nc, err := nats.Connect(url, natsOpts...)
 	if err != nil {
+		// A parse error quotes the URL, and its reason can quote part of a password.
+		var parseErr *neturl.Error
+		if errors.As(err, &parseErr) {
+			err = errBadURL
+		}
 		return nil, fmt.Errorf("bus: connect %s: %w", RedactURL(url), err)
 	}
 	return &Bus{nc: nc}, nil
