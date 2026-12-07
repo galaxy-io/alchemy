@@ -17,7 +17,7 @@ var sandboxIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[
 
 func (a *cliApp) sandboxCommand() *cobra.Command {
 	cmd := a.targetGroup(&cobra.Command{
-		Use:   "sandbox",
+		Use:   sandboxGroup,
 		Short: "Run sandboxes and work inside them",
 		Args:  cobra.NoArgs,
 	}, interactive.SectionMenu)

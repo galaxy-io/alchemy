@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/spf13/cobra"
@@ -21,6 +23,8 @@ const (
 	shellInputBytes = 4096
 	// endOfInput is what Ctrl-D types.
 	endOfInput = 0x04
+	// shellInputGrace is how long a session that takes no more input has to end by itself.
+	shellInputGrace = 2 * time.Second
 )
 
 func (a *cliApp) sandboxShellCommand() *cobra.Command {
@@ -51,8 +55,8 @@ func (a *cliApp) sandboxShellCommand() *cobra.Command {
 // shell runs one terminal session: what is typed goes to the sandbox, what
 // its terminal prints comes back, and the window's size follows the local one.
 func (a *cliApp) shell(ctx context.Context, request *sandboxesv1.OpenShellRequest, input *os.File) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 	fd := int(input.Fd()) //nolint:gosec // a file descriptor fits an int
 	if cols, rows, err := term.GetSize(fd); err == nil {
 		request.Cols, request.Rows = uint32(cols), uint32(rows) //nolint:gosec // a window's size is small
@@ -75,7 +79,18 @@ func (a *cliApp) shell(ctx context.Context, request *sandboxesv1.OpenShellReques
 		}
 		defer func() { _ = term.Restore(fd, saved) }()
 	}
-	go a.typeInto(ctx, request.GetSandboxId(), session, input)
+	go func() {
+		err := a.typeInto(ctx, request.GetSandboxId(), session, input)
+		if err == nil {
+			return
+		}
+		// A session that had ended reports its result first.
+		select {
+		case <-ctx.Done():
+		case <-time.After(shellInputGrace):
+			cancel(fmt.Errorf("send input to the sandbox: %w", err))
+		}
+	}()
 	go a.followWindow(ctx, request.GetSandboxId(), session, fd)
 
 	for stream.Receive() {
@@ -90,11 +105,16 @@ func (a *cliApp) shell(ctx context.Context, request *sandboxesv1.OpenShellReques
 			}
 		}
 	}
+	// A session ended from here says why.
+	if cause := context.Cause(ctx); cause != nil && !errors.Is(cause, context.Canceled) {
+		return cause
+	}
 	return stream.Err()
 }
 
 // typeInto sends what is typed, one call at a time so it arrives in order.
-func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input *os.File) {
+// It returns once input ends, with what stopped it short of that.
+func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input *os.File) error {
 	write := func(data []byte) error {
 		_, err := a.sandboxes.WriteShell(ctx, connect.NewRequest(&sandboxesv1.WriteShellRequest{SandboxId: sandboxID, SessionId: session, Data: data}))
 		return err
@@ -105,7 +125,7 @@ func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input 
 		n, err := input.Read(buf)
 		if n > 0 {
 			if werr := write(buf[:n]); werr != nil {
-				return
+				return werr
 			}
 			// A line left open takes one Ctrl-D to send and one more to end.
 			end = end[:1]
@@ -115,10 +135,10 @@ func (a *cliApp) typeInto(ctx context.Context, sandboxID, session string, input 
 		}
 		if errors.Is(err, io.EOF) {
 			// Input that ends, ends the terminal's too, as Ctrl-D does.
-			_ = write(end)
+			return write(end)
 		}
 		if err != nil {
-			return
+			return err
 		}
 	}
 }

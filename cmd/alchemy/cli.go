@@ -43,10 +43,10 @@ type cliApp struct {
 }
 
 func (a *cliApp) run(ctx context.Context, args []string) error {
-	if err := a.printBanner(args); err != nil {
+	root := a.rootCommand()
+	if err := a.printBanner(root, args); err != nil {
 		return err
 	}
-	root := a.rootCommand()
 	root.SetArgs(args)
 	return a.describe(root.ExecuteContext(ctx))
 }
