@@ -116,6 +116,13 @@ type SandboxInstance interface {
 	ID() string
 	// Exec runs one command, writing its output as it arrives.
 	Exec(ctx context.Context, req *supervisorv1.ExecRequest, stdout, stderr io.Writer) (*supervisorv1.ExecResult, error)
+	// OpenShell runs a process on a terminal, handing each event to send as
+	// it arrives. Ending ctx hangs the terminal up.
+	OpenShell(ctx context.Context, req *supervisorv1.OpenShellRequest, send func(*supervisorv1.OpenShellResponse) error) error
+	// WriteShell types into an open terminal session.
+	WriteShell(ctx context.Context, req *supervisorv1.WriteShellRequest) error
+	// ResizeShell changes an open terminal session's window size.
+	ResizeShell(ctx context.Context, req *supervisorv1.ResizeShellRequest) error
 	// Exited is closed once the instance is gone, stopped or not.
 	Exited() <-chan struct{}
 	// Stop ends the guest's processes, flushes the disk and destroys the

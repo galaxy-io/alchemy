@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -60,6 +61,11 @@ type SandboxesService struct {
 	svc *Service
 	// streams dials hosts' own ports, for what does not fit the bus.
 	streams *http.Client
+
+	// routes remembers where each sandbox runs for a moment, so typing into
+	// a terminal does not read the store for every key.
+	routesMu sync.Mutex
+	routes   map[shellRouteKey]shellRoute
 }
 
 // NewSandboxesService returns the sandboxes handler, scoped to each
@@ -69,7 +75,11 @@ func (s *Service) NewSandboxesService() *SandboxesService {
 	// connection.
 	protocols := new(http.Protocols)
 	protocols.SetUnencryptedHTTP2(true)
-	return &SandboxesService{svc: s, streams: &http.Client{Transport: &http.Transport{Protocols: protocols}}}
+	return &SandboxesService{
+		svc:     s,
+		streams: &http.Client{Transport: &http.Transport{Protocols: protocols}},
+		routes:  make(map[shellRouteKey]shellRoute),
+	}
 }
 
 // CreateSandbox makes a sandbox and starts it on the least loaded host with
