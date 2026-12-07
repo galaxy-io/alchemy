@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 
 	"github.com/mdlayher/vsock"
 	"golang.org/x/sys/unix"
@@ -132,6 +133,13 @@ func mountRoot(hostname string) error {
 	_ = os.Chmod("/tmp", os.ModeSticky|os.ModePerm) //nolint:gosec // /tmp is world-writable
 	if hostname != "" {
 		_ = unix.Sethostname([]byte(hostname))
+	}
+	// A link into /run dangles until its directory is made again.
+	if target, err := os.Readlink(resolvConf); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(resolvConf), target)
+		}
+		_ = os.MkdirAll(filepath.Dir(target), 0o755) //nolint:gosec // traversed by every guest user
 	}
 	if f, err := os.OpenFile(resolvConf, os.O_CREATE|os.O_WRONLY, 0o644); err == nil { //nolint:gosec // read by every guest user
 		_ = f.Close()

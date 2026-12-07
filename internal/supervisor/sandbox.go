@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -99,7 +100,9 @@ func (s *Sandbox) Exec(ctx context.Context, req *connect.Request[supervisorv1.Ex
 	}
 
 	out := &execStream{stream: stream}
-	cmd, err := s.start(runCtx, msg, out)
+	// Set once runCtx, not the command itself, ended the run.
+	var killed atomic.Bool
+	cmd, err := s.start(runCtx, msg, out, &killed)
 	if err != nil {
 		return err
 	}
@@ -115,7 +118,7 @@ func (s *Sandbox) Exec(ctx context.Context, req *connect.Request[supervisorv1.Ex
 	switch {
 	case ctx.Err() != nil:
 		return connect.NewError(connect.CodeCanceled, ctx.Err())
-	case errors.Is(runCtx.Err(), context.DeadlineExceeded):
+	case killed.Load():
 		result.TimedOut = true
 		result.ExitCode = signalExitBase + int32(syscall.SIGKILL)
 	case errors.As(err, &exitErr):
@@ -127,7 +130,8 @@ func (s *Sandbox) Exec(ctx context.Context, req *connect.Request[supervisorv1.Ex
 }
 
 // start launches the command in a session of its own and records its pid.
-func (s *Sandbox) start(ctx context.Context, msg *supervisorv1.ExecRequest, out *execStream) (*exec.Cmd, error) {
+// killed is set when ctx ends the command.
+func (s *Sandbox) start(ctx context.Context, msg *supervisorv1.ExecRequest, out *execStream, killed *atomic.Bool) (*exec.Cmd, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch {
@@ -156,7 +160,11 @@ func (s *Sandbox) start(ctx context.Context, msg *supervisorv1.ExecRequest, out 
 	}}
 	// A session of its own, so a timeout takes the command's children with it.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.Cancel = func() error {
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		killed.Store(err == nil)
+		return err
+	}
 	cmd.WaitDelay = execWaitDelay
 	if err := cmd.Start(); err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("could not run %s: %w", argv[0], err))
