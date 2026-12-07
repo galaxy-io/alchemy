@@ -14,6 +14,7 @@ import {
   ALCHEMY_COMMAND_GROUP_CREATE,
   ALCHEMY_COMMAND_GROUP_FUNCTIONS,
   ALCHEMY_COMMAND_GROUP_GO_TO,
+  ALCHEMY_SANDBOX_CREATE_TITLE,
 } from "@/module/constants";
 import { useAlchemyFlowOpen, useAlchemyMountedBase } from "@/module/hooks";
 import {
@@ -67,6 +68,16 @@ export const useAlchemyCommandItems = ({
       });
     };
 
+    const openCreateSandbox = () => {
+      if (mountedBase) {
+        openFlow(Flow.CREATE_SANDBOX);
+        return;
+      }
+      navigateFromBase(AlchemyPath.SANDBOXES, {
+        search: createAlchemyFlowSearch(Flow.CREATE_SANDBOX),
+      });
+    };
+
     return [
       ...ALCHEMY_NAV_ITEMS.map((item) => ({
         id: ALCHEMY_NAV_ITEM_TO_COMMAND_ID_MAP[item],
@@ -82,6 +93,13 @@ export const useAlchemyCommandItems = ({
         icon: PlusIcon,
         group: ALCHEMY_COMMAND_GROUP_CREATE,
         onSelect: openCreateFunction,
+      },
+      {
+        id: "new-sandbox",
+        label: ALCHEMY_SANDBOX_CREATE_TITLE,
+        icon: PlusIcon,
+        group: ALCHEMY_COMMAND_GROUP_CREATE,
+        onSelect: openCreateSandbox,
       },
       ...(functionsData?.functions ?? []).map((alchemyFunction) => {
         const runtime = getFunctionVersionRuntime(

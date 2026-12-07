@@ -38,6 +38,7 @@ import {
   hostsRouteOptions,
   invocationsRouteOptions,
   observabilityRouteOptions,
+  sandboxesRouteOptions,
 } from "@galaxy-io/alchemy-ui/routes";
 import CommandPalette from "@galaxy-io/dls/navigation/CommandPalette";
 import Text from "@galaxy-io/dls/text/Text";
@@ -197,6 +198,13 @@ const invocationsRoute = createRoute({
   component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/InvocationsPage")),
 });
 
+const sandboxesRoute = createRoute({
+  getParentRoute: () => mountRoute,
+  path: "sandboxes",
+  ...sandboxesRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/SandboxesPage")),
+});
+
 const hostsRoute = createRoute({
   getParentRoute: () => mountRoute,
   path: "hosts",
@@ -219,6 +227,7 @@ const routeTree = rootRoute.addChildren([
       functionSettingsRoute,
     ]),
     invocationsRoute,
+    sandboxesRoute,
     hostsRoute,
     notFoundRoute,
   ]),

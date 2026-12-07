@@ -85,6 +85,10 @@
       "types": "./dist/pages/invocations/InvocationsPage.d.ts",
       "import": "./dist/pages/invocations/InvocationsPage.js"
     },
+    "./pages/SandboxesPage": {
+      "types": "./dist/pages/sandboxes/SandboxesPage.d.ts",
+      "import": "./dist/pages/sandboxes/SandboxesPage.js"
+    },
     "./pages/HostsPage": {
       "types": "./dist/pages/hosts/HostsPage.d.ts",
       "import": "./dist/pages/hosts/HostsPage.js"

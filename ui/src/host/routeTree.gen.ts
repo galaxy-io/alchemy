@@ -16,6 +16,7 @@ import { Route as AppAlchemySplatRouteImport } from './routes/_app/_alchemy/$'
 import { Route as AppAlchemyHostsRouteImport } from './routes/_app/_alchemy/hosts'
 import { Route as AppAlchemyInvocationsRouteImport } from './routes/_app/_alchemy/invocations'
 import { Route as AppAlchemyObservabilityRouteImport } from './routes/_app/_alchemy/observability'
+import { Route as AppAlchemySandboxesRouteImport } from './routes/_app/_alchemy/sandboxes'
 import { Route as AppAlchemyFunctionsIndexRouteImport } from './routes/_app/_alchemy/functions/index'
 import { Route as AppAlchemyFunctionsIdRouteImport } from './routes/_app/_alchemy/functions/$id'
 import { Route as AppAlchemyFunctionsIdIndexRouteImport } from './routes/_app/_alchemy/functions/$id/index'
@@ -56,6 +57,11 @@ const AppAlchemyInvocationsRoute = AppAlchemyInvocationsRouteImport.update({
 const AppAlchemyObservabilityRoute = AppAlchemyObservabilityRouteImport.update({
   id: '/observability',
   path: '/observability',
+  getParentRoute: () => AppAlchemyRouteRoute,
+} as any)
+const AppAlchemySandboxesRoute = AppAlchemySandboxesRouteImport.update({
+  id: '/sandboxes',
+  path: '/sandboxes',
   getParentRoute: () => AppAlchemyRouteRoute,
 } as any)
 const AppAlchemyFunctionsIndexRoute =
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/hosts': typeof AppAlchemyHostsRoute
   '/invocations': typeof AppAlchemyInvocationsRoute
   '/observability': typeof AppAlchemyObservabilityRoute
+  '/sandboxes': typeof AppAlchemySandboxesRoute
   '/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
   '/functions/': typeof AppAlchemyFunctionsIndexRoute
   '/functions/$id/contract': typeof AppAlchemyFunctionsIdContractRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/hosts': typeof AppAlchemyHostsRoute
   '/invocations': typeof AppAlchemyInvocationsRoute
   '/observability': typeof AppAlchemyObservabilityRoute
+  '/sandboxes': typeof AppAlchemySandboxesRoute
   '/functions': typeof AppAlchemyFunctionsIndexRoute
   '/functions/$id/contract': typeof AppAlchemyFunctionsIdContractRoute
   '/functions/$id/invocations': typeof AppAlchemyFunctionsIdInvocationsRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/_app/_alchemy/hosts': typeof AppAlchemyHostsRoute
   '/_app/_alchemy/invocations': typeof AppAlchemyInvocationsRoute
   '/_app/_alchemy/observability': typeof AppAlchemyObservabilityRoute
+  '/_app/_alchemy/sandboxes': typeof AppAlchemySandboxesRoute
   '/_app/_alchemy/': typeof AppAlchemyIndexRoute
   '/_app/_alchemy/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
   '/_app/_alchemy/functions/': typeof AppAlchemyFunctionsIndexRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/hosts'
     | '/invocations'
     | '/observability'
+    | '/sandboxes'
     | '/functions/$id'
     | '/functions/'
     | '/functions/$id/contract'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/hosts'
     | '/invocations'
     | '/observability'
+    | '/sandboxes'
     | '/functions'
     | '/functions/$id/contract'
     | '/functions/$id/invocations'
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/_app/_alchemy/hosts'
     | '/_app/_alchemy/invocations'
     | '/_app/_alchemy/observability'
+    | '/_app/_alchemy/sandboxes'
     | '/_app/_alchemy/'
     | '/_app/_alchemy/functions/$id'
     | '/_app/_alchemy/functions/'
@@ -255,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/observability'
       fullPath: '/observability'
       preLoaderRoute: typeof AppAlchemyObservabilityRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/sandboxes': {
+      id: '/_app/_alchemy/sandboxes'
+      path: '/sandboxes'
+      fullPath: '/sandboxes'
+      preLoaderRoute: typeof AppAlchemySandboxesRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
     }
     '/_app/_alchemy/functions/': {
@@ -344,6 +363,7 @@ interface AppAlchemyRouteRouteChildren {
   AppAlchemyHostsRoute: typeof AppAlchemyHostsRoute
   AppAlchemyInvocationsRoute: typeof AppAlchemyInvocationsRoute
   AppAlchemyObservabilityRoute: typeof AppAlchemyObservabilityRoute
+  AppAlchemySandboxesRoute: typeof AppAlchemySandboxesRoute
   AppAlchemyIndexRoute: typeof AppAlchemyIndexRoute
   AppAlchemyFunctionsIdRoute: typeof AppAlchemyFunctionsIdRouteWithChildren
   AppAlchemyFunctionsIndexRoute: typeof AppAlchemyFunctionsIndexRoute
@@ -354,6 +374,7 @@ const AppAlchemyRouteRouteChildren: AppAlchemyRouteRouteChildren = {
   AppAlchemyHostsRoute: AppAlchemyHostsRoute,
   AppAlchemyInvocationsRoute: AppAlchemyInvocationsRoute,
   AppAlchemyObservabilityRoute: AppAlchemyObservabilityRoute,
+  AppAlchemySandboxesRoute: AppAlchemySandboxesRoute,
   AppAlchemyIndexRoute: AppAlchemyIndexRoute,
   AppAlchemyFunctionsIdRoute: AppAlchemyFunctionsIdRouteWithChildren,
   AppAlchemyFunctionsIndexRoute: AppAlchemyFunctionsIndexRoute,
