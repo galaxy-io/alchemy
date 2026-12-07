@@ -401,6 +401,7 @@ host:
     # enforces NetworkPolicy.
     enabled: true
   # -- Instances a host runs at once, busy and warm together (`MAX_INSTANCES`).
+  # A sandbox holds one while it is up.
   maxInstances: 8
   # -- Guest memory in MiB the host may commit across its instances
   # (`MEMORY_BUDGET_MIB`). 0 means no limit. Guest memory is charged to the

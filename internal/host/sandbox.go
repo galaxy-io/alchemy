@@ -28,6 +28,7 @@ const streamHeaderTimeout = 10 * time.Second
 var (
 	errNoSandboxes       = errors.New("this host runs no sandboxes")
 	errSandboxNotRunning = errors.New("sandbox is not running on this host")
+	errSandboxExited     = errors.New("sandbox exited and is still being cleaned up")
 )
 
 // liveSandbox is a sandbox this host is booting or runs. instance, digest
@@ -46,7 +47,7 @@ type liveSandbox struct {
 func sandboxError(err error) *hostv1.Error {
 	code := "internal"
 	switch {
-	case errors.Is(err, errShuttingDown), errors.Is(err, errCommitted):
+	case errors.Is(err, errShuttingDown), errors.Is(err, errCommitted), errors.Is(err, errNoSlot), errors.Is(err, errSandboxExited):
 		code = "unavailable"
 	case errors.Is(err, errOverBudget), errors.Is(err, errNoSandboxes):
 		code = "failed_precondition"
@@ -103,8 +104,9 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	return &hostv1.RemoveSandboxResponse{}
 }
 
-// startSandbox boots spec within the memory budget and returns the digest
-// it runs. A sandbox that is booting or runs already is waited on instead.
+// startSandbox boots spec in a slot of its own, within the memory budget,
+// and returns the digest it runs. A sandbox that is booting or runs already
+// is waited on instead.
 func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (string, error) {
 	if h.sandboxer == nil {
 		return "", errNoSandboxes
@@ -114,12 +116,23 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 		h.mu.Unlock()
 		select {
 		case <-live.ready:
+			if live.err == nil && live.exited() {
+				return "", errSandboxExited
+			}
 			return live.digest, live.err
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
 	}
+	// A sandbox holds a slot for as long as the host knows it.
+	select {
+	case h.slots <- struct{}{}:
+	default:
+		h.mu.Unlock()
+		return "", errNoSlot
+	}
 	if err := h.makeRoomLocked(ctx, int64(spec.GetMemoryMib())); err != nil {
+		<-h.slots
 		h.mu.Unlock()
 		return "", err
 	}
@@ -131,7 +144,7 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	h.mu.Lock()
 	live.instance, live.digest, live.err = in, digest, err
 	if err != nil {
-		delete(h.sandboxes, spec.GetId())
+		h.forgetLocked(spec.GetId(), live)
 	}
 	h.mu.Unlock()
 	close(live.ready)
@@ -139,6 +152,14 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 		go h.watchSandbox(spec.GetId(), live)
 	}
 	return digest, err
+}
+
+// forgetLocked drops live from the host and frees its slot.
+func (h *Host) forgetLocked(id string, live *liveSandbox) {
+	if h.sandboxes[id] == live {
+		delete(h.sandboxes, id)
+		<-h.slots
+	}
 }
 
 // watchSandbox forgets a sandbox whose microVM went away without a stop.
@@ -149,9 +170,7 @@ func (h *Host) watchSandbox(id string, live *liveSandbox) {
 		defer cancel()
 		live.instance.Release(ctx)
 		h.mu.Lock()
-		if h.sandboxes[id] == live {
-			delete(h.sandboxes, id)
-		}
+		h.forgetLocked(id, live)
 		h.mu.Unlock()
 		h.log.Warn("sandbox exited", "sandbox_id", id)
 	})
@@ -232,9 +251,7 @@ func (h *Host) stopSandbox(ctx context.Context, id string) error {
 			h.log.Warn("sandbox stopped without a clean flush", "sandbox_id", id, "err", err)
 		}
 		h.mu.Lock()
-		if h.sandboxes[id] == live {
-			delete(h.sandboxes, id)
-		}
+		h.forgetLocked(id, live)
 		h.mu.Unlock()
 		h.log.Info("sandbox stopped", "sandbox_id", id)
 	})
@@ -270,11 +287,21 @@ func (h *Host) runningSandboxes() []string {
 	return ids
 }
 
-// booted reports whether the sandbox runs, as opposed to still booting.
+// booted reports whether the sandbox runs, as opposed to booting or exited.
 func (live *liveSandbox) booted() bool {
 	select {
 	case <-live.ready:
-		return live.err == nil
+		return live.err == nil && !live.exited()
+	default:
+		return false
+	}
+}
+
+// exited reports whether the microVM of a sandbox that booted is gone.
+func (live *liveSandbox) exited() bool {
+	select {
+	case <-live.instance.Exited():
+		return true
 	default:
 		return false
 	}

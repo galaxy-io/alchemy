@@ -245,8 +245,8 @@ func (h *Host) Run(ctx context.Context) error {
 	}
 	pulling, stopPulling := context.WithCancel(h.background)
 	defer stopPulling()
-	for range h.cfg.MaxConcurrency {
-		h.tasks.Go(func() { h.pull(pulling, q) })
+	for seat := range h.cfg.MaxConcurrency {
+		h.tasks.Go(func() { h.pull(pulling, q, seat) })
 	}
 	h.log.Info("host serving", "slots", h.cfg.MaxConcurrency, "memory_mib", h.cfg.MemoryMiB, "warm_ttl", h.cfg.WarmTTL, "prewarm", h.cfg.Prewarm, "kept_versions", h.cfg.KeptVersions, "version_idle_ttl", h.cfg.VersionIdleTTL)
 
@@ -276,6 +276,9 @@ var errOverBudget = errors.New("function needs more memory than the host budget"
 
 // errCommitted is a host whose memory is all in use right now.
 var errCommitted = errors.New("host memory is committed")
+
+// errNoSlot is a host whose slots are all in use right now.
+var errNoSlot = errors.New("host is at capacity")
 
 // shutdownGrace is how long in-flight builds and invocations get to finish
 // once the host stops taking work, inside the chart's termination grace.
@@ -311,6 +314,8 @@ func (h *Host) enter() bool {
 // the host. stopRecords ends the record queue once every handler has
 // queued its record, and the queue publishes what is left.
 func (h *Host) shutdown(stopRecords context.CancelFunc) {
+	// Stopping sandboxes spends the same grace the handlers get.
+	grace := time.After(shutdownGrace)
 	h.drainWarm()
 	h.stopSandboxes()
 	done := make(chan struct{})
@@ -320,11 +325,13 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(shutdownGrace):
+	case <-grace:
 		h.log.Warn("shutdown grace over, cancelling in-flight work")
 	}
 	h.stop()
 	<-done
+	// A sandbox that was still booting during the first pass has booted or failed.
+	h.stopSandboxes()
 	stopRecords()
 	h.tasks.Wait()
 }

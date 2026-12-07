@@ -208,7 +208,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.image.tag | string | `""` (defaults to chart appVersion) | Host image tag. |
 | host.logFormat | string | `"json"` | Host log format: `json` or `text`. |
 | host.logLevel | string | `"info"` | Host log level: `debug`, `info`, `warn` or `error`. |
-| host.maxInstances | int | `8` | Instances a host runs at once, busy and warm together (`MAX_INSTANCES`). |
+| host.maxInstances | int | `8` | Instances a host runs at once, busy and warm together (`MAX_INSTANCES`). A sandbox holds one while it is up. |
 | host.maxUnavailable | int | `1` | Hosts replaced at a time during a rolling update. |
 | host.memoryBudgetMiB | int | `0` | Guest memory in MiB the host may commit across its instances (`MEMORY_BUDGET_MIB`). 0 means no limit. Guest memory is charged to the host pod, so `resources.limits.memory` must leave room for it. When set and `resources` names no memory request or limit, it is the pod's memory request. |
 | host.networkPolicy.enabled | bool | `true` | Allow traffic into host pods only from server pods, on the stream port. The port takes no credentials, so turn this off only where something else limits who reaches it. Needs a network plugin that enforces NetworkPolicy. |
