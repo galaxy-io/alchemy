@@ -70,7 +70,7 @@ Credentials embedded in `NATS_URL` also work when no auth variable is set, and a
 
 For private CAs or mTLS, set `NATS_TLS_CA` and optionally `NATS_TLS_CERT` with `NATS_TLS_KEY`, and use a `tls://` NATS URL.
 
-When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build/compile/describe requests:
+When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build, compile, describe and sandbox requests:
 
 ```text
 authorization {
@@ -83,6 +83,7 @@ authorization {
           allow: [
             "invoke.>",
             "host.*.build", "host.*.compile",
+            "host.*.sandbox.start", "host.*.sandbox.stop", "host.*.sandbox.remove",
             "host.describe", "host.instances", "host.secrets.invalidate",
             "server.invocations", "server.*.heartbeat",
             "invocation.*", "invocations.server",
@@ -138,6 +139,7 @@ authorization {
         subscribe: {
           allow: [
             "host.*.build", "host.*.compile",
+            "host.*.sandbox.start", "host.*.sandbox.stop", "host.*.sandbox.remove",
             "host.describe", "host.instances", "host.secrets.invalidate",
             "_INBOX.>"
           ]
@@ -151,7 +153,7 @@ authorization {
 
 Each `$JS.ACK` entry appears twice. The form with `*.*` matches the acknowledgement subject NATS uses by default from 2.16, which adds a domain and an account hash. The host's reply window is ten minutes because a host answers a build or compile once, when it ends, and the two-minute default would drop the reply to a longer one.
 
-With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build or compile commands to peer hosts.
+With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build, compile or sandbox commands to peer hosts.
 
 ## Buckets
 

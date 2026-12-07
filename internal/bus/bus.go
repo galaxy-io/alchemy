@@ -41,13 +41,13 @@ func HostBuildSubject(name string) string { return "host." + token(name) + ".bui
 func HostCompileSubject(name string) string { return "host." + token(name) + ".compile" }
 
 // HostSandboxStartSubject is where host name takes sandboxes to boot.
-func HostSandboxStartSubject(name string) string { return "host." + name + ".sandbox.start" }
+func HostSandboxStartSubject(name string) string { return "host." + token(name) + ".sandbox.start" }
 
 // HostSandboxStopSubject is where host name takes sandboxes to stop.
-func HostSandboxStopSubject(name string) string { return "host." + name + ".sandbox.stop" }
+func HostSandboxStopSubject(name string) string { return "host." + token(name) + ".sandbox.stop" }
 
 // HostSandboxRemoveSubject is where host name takes sandboxes to delete.
-func HostSandboxRemoveSubject(name string) string { return "host." + name + ".sandbox.remove" }
+func HostSandboxRemoveSubject(name string) string { return "host." + token(name) + ".sandbox.remove" }
 
 // LayerDigestMetadata names the blob metadata a compiled layer carries its
 // sha256 under, so a server that finds the layer already compiled can name
