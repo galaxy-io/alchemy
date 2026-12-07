@@ -27,12 +27,12 @@ import (
 
 	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
 	"github.com/galaxy-io/alchemy/api/metrics/v1/metricsv1connect"
+	"github.com/galaxy-io/alchemy/cmd/internal/bus"
 	"github.com/galaxy-io/alchemy/cmd/internal/identity"
 	"github.com/galaxy-io/alchemy/cmd/internal/logger"
 	"github.com/galaxy-io/alchemy/cmd/internal/otel"
 	"github.com/galaxy-io/alchemy/cmd/internal/secrets"
 	"github.com/galaxy-io/alchemy/datastore/postgres"
-	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/logs"
 	"github.com/galaxy-io/alchemy/internal/server"
 	"github.com/galaxy-io/alchemy/internal/version"
@@ -74,7 +74,6 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 
 	addr := envOr("ADDR", ":8780")
 	dsn := persistenceDSN()
-	natsURL := envOr("NATS_URL", "nats://localhost:4223")
 	// Empty keeps function logs on NATS only.
 	logsBucket := os.Getenv("LOGS_BUCKET")
 	// Empty means functions are built from images only.
@@ -96,7 +95,7 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	}
 	defer store.Close()
 
-	b, err := bus.Connect(natsURL, "server")
+	b, natsURL, err := bus.FromEnv("server")
 	if err != nil {
 		return err
 	}

@@ -94,6 +94,14 @@ data:
   AUTH_UI_ORIGIN: {{ . | quote }}
   {{- end }}
   {{- end }}
+  # Event bus
+  {{- if .Values.eventBus.nats.auth.enabled }}
+  {{- if eq .Values.eventBus.nats.auth.type "userpass" }}
+  NATS_USER: {{ required "eventBus.nats.auth.server.user is required for userpass" .Values.eventBus.nats.auth.server.user | quote }}
+  {{- else if ne .Values.eventBus.nats.auth.type "token" }}
+  {{- fail (printf "eventBus.nats.auth.type %q is not one of: userpass, token" .Values.eventBus.nats.auth.type) }}
+  {{- end }}
+  {{- end }}
   # Runtimes
   RUNTIME_IMAGE_PREFIX: {{ .Values.runtimes.imagePrefix | quote }}
   RUNTIME_ICON_BASE_URL: {{ .Values.runtimes.iconBaseUrl | quote }}

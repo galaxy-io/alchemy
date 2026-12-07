@@ -34,7 +34,7 @@ helm upgrade --install alchemy oci://ghcr.io/galaxy-io/charts/alchemy \
   --set existingSecret=alchemy-runtime
 ```
 
-With `existingSecret` set, the chart creates no Secret of its own. The server reads every key in it. Hosts read only `NATS_URL`. When [authentication](/pages/deployment/authentication) is on, put its credentials in the same Secret.
+With `existingSecret` set, the chart creates no Secret of its own. The server reads every key in it. Hosts read only `NATS_URL`, plus `NATS_HOST_PASSWORD` (or `NATS_TOKEN`) when `eventBus.nats.auth.enabled` is true. When [authentication](/pages/deployment/authentication) or [NATS authentication](/pages/deployment/storage#authentication-and-tls) is on, put its credentials in the same Secret.
 
 Without `existingSecret`, the chart creates the Secret itself from the chart values above, named `alchemy-runtime` for a release named `alchemy`.
 

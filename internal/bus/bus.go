@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	neturl "net/url"
 	"strings"
 	"time"
 
@@ -71,20 +72,112 @@ const InvocationWildcard = "invocation.*"
 // subject.
 var ErrNoResponders = errors.New("bus: no responders")
 
+// Options configures authentication and TLS for a NATS connection. Leaving
+// every field empty connects using any credentials carried in the URL alone.
+type Options struct {
+	// User and Password authenticate with NATS user/password auth.
+	User     string
+	Password string
+	// Token authenticates with NATS token auth.
+	Token string
+	// CredsFile is the path to a NATS .creds file (JWT and NKey seed).
+	CredsFile string
+	// NKeyFile is the path to a NATS NKey seed file.
+	NKeyFile string
+	// TLSCA is the path to a PEM CA bundle for verifying the NATS server.
+	TLSCA string
+	// TLSCert and TLSKey are paths to a PEM client certificate and key for mTLS.
+	TLSCert string
+	TLSKey  string
+}
+
+func (o Options) natsOptions() ([]nats.Option, error) {
+	if (o.User == "") != (o.Password == "") {
+		return nil, errors.New("bus: NATS_USER and NATS_PASSWORD must both be set")
+	}
+	if (o.TLSCert == "") != (o.TLSKey == "") {
+		return nil, errors.New("bus: NATS_TLS_CERT and NATS_TLS_KEY must both be set")
+	}
+	var authMethods []string
+	var opts []nats.Option
+	if o.User != "" {
+		authMethods = append(authMethods, "user/password")
+		opts = append(opts, nats.UserInfo(o.User, o.Password))
+	}
+	if o.Token != "" {
+		authMethods = append(authMethods, "token")
+		opts = append(opts, nats.Token(o.Token))
+	}
+	if o.CredsFile != "" {
+		authMethods = append(authMethods, "creds file")
+		opts = append(opts, nats.UserCredentials(o.CredsFile))
+	}
+	if o.NKeyFile != "" {
+		authMethods = append(authMethods, "nkey file")
+		nkeyOpt, err := nats.NkeyOptionFromSeed(o.NKeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("bus: nkey file %s: %w", o.NKeyFile, err)
+		}
+		opts = append(opts, nkeyOpt)
+	}
+	if len(authMethods) > 1 {
+		return nil, fmt.Errorf("bus: multiple NATS auth methods configured (%s); set only one", strings.Join(authMethods, ", "))
+	}
+	if o.TLSCA != "" {
+		opts = append(opts, nats.RootCAs(o.TLSCA))
+	}
+	if o.TLSCert != "" {
+		opts = append(opts, nats.ClientCert(o.TLSCert, o.TLSKey))
+	}
+	return opts, nil
+}
+
+// RedactURL strips credentials (user:password or token) from a NATS URL or
+// comma-separated list of URLs so it is safe for logs and error messages.
+func RedactURL(raw string) string {
+	parts := strings.Split(raw, ",")
+	for i, part := range parts {
+		trimmed := strings.TrimSpace(part)
+		u, err := neturl.Parse(trimmed)
+		if err != nil {
+			if at := strings.LastIndex(trimmed, "@"); at >= 0 {
+				if scheme := strings.Index(trimmed, "://"); scheme >= 0 && scheme+3 <= at {
+					parts[i] = trimmed[:scheme+3] + "REDACTED" + trimmed[at:]
+				} else {
+					parts[i] = "REDACTED" + trimmed[at:]
+				}
+			} else {
+				parts[i] = trimmed
+			}
+			continue
+		}
+		if u.User != nil {
+			u.User = neturl.User("REDACTED")
+		}
+		parts[i] = u.String()
+	}
+	return strings.Join(parts, ",")
+}
+
 // Bus is one NATS connection.
 type Bus struct {
 	nc *nats.Conn
 }
 
-// Connect dials url and waits for the connection.
-func Connect(url, name string) (*Bus, error) {
-	nc, err := nats.Connect(url,
+// Connect dials url with opts and waits for the connection.
+func Connect(url, name string, opts Options) (*Bus, error) {
+	extra, err := opts.natsOptions()
+	if err != nil {
+		return nil, err
+	}
+	natsOpts := append([]nats.Option{
 		nats.Name(name),
 		nats.MaxReconnects(-1),
 		nats.ReconnectWait(time.Second),
-	)
+	}, extra...)
+	nc, err := nats.Connect(url, natsOpts...)
 	if err != nil {
-		return nil, fmt.Errorf("bus: connect %s: %w", url, err)
+		return nil, fmt.Errorf("bus: connect %s: %w", RedactURL(url), err)
 	}
 	return &Bus{nc: nc}, nil
 }
