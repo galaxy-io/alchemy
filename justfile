@@ -197,7 +197,7 @@ images arch=`go env GOARCH`: (binaries arch)
     build -f cmd/server/Dockerfile -t galaxy-io/alchemy/server:latest .
     build -f cmd/host/Dockerfile -t galaxy-io/alchemy/host:latest .
     # a -build tag is the build stage of its runtime's Dockerfile
-    for tag in python:3.13 node:24 static:13 go:1.27 go:1.27-build rust:1.99 rust:1.99-build; do
+    for tag in python:3.13 node:24 static:13 go:1.27 go:1.27-build rust:1.99 rust:1.99-build sandbox:24.04; do
       image="localhost:5001/galaxy-io/alchemy/runtime/$tag"
       case "$tag" in
         *-build) build --target build -t "$image" "runtimes/${tag%%:*}" ;;

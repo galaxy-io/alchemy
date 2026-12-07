@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// SupervisorServiceName is the fully-qualified name of the SupervisorService service.
 	SupervisorServiceName = "supervisor.v1.SupervisorService"
+	// SandboxServiceName is the fully-qualified name of the SandboxService service.
+	SandboxServiceName = "supervisor.v1.SandboxService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -38,6 +40,12 @@ const (
 	// SupervisorServiceInvokeProcedure is the fully-qualified name of the SupervisorService's Invoke
 	// RPC.
 	SupervisorServiceInvokeProcedure = "/supervisor.v1.SupervisorService/Invoke"
+	// SandboxServiceMountProcedure is the fully-qualified name of the SandboxService's Mount RPC.
+	SandboxServiceMountProcedure = "/supervisor.v1.SandboxService/Mount"
+	// SandboxServiceExecProcedure is the fully-qualified name of the SandboxService's Exec RPC.
+	SandboxServiceExecProcedure = "/supervisor.v1.SandboxService/Exec"
+	// SandboxServiceStopProcedure is the fully-qualified name of the SandboxService's Stop RPC.
+	SandboxServiceStopProcedure = "/supervisor.v1.SandboxService/Stop"
 )
 
 // SupervisorServiceClient is a client for the supervisor.v1.SupervisorService service.
@@ -148,4 +156,134 @@ func (UnimplementedSupervisorServiceHandler) Start(context.Context, *connect.Req
 
 func (UnimplementedSupervisorServiceHandler) Invoke(context.Context, *connect.Request[v1.InvokeRequest], *connect.ServerStream[v1.InvokeResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SupervisorService.Invoke is not implemented"))
+}
+
+// SandboxServiceClient is a client for the supervisor.v1.SandboxService service.
+type SandboxServiceClient interface {
+	// Mount is called once per boot, before any Exec.
+	Mount(context.Context, *connect.Request[v1.MountRequest]) (*connect.Response[v1.MountResponse], error)
+	// Exec runs one command. Commands run side by side, and what one leaves
+	// running outlives it.
+	Exec(context.Context, *connect.Request[v1.ExecRequest]) (*connect.ServerStreamForClient[v1.ExecResponse], error)
+	// Stop ends every process and flushes the disk, so the microVM can go.
+	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
+}
+
+// NewSandboxServiceClient constructs a client for the supervisor.v1.SandboxService service. By
+// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
+// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) SandboxServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	sandboxServiceMethods := v1.File_supervisor_v1_service_proto.Services().ByName("SandboxService").Methods()
+	return &sandboxServiceClient{
+		mount: connect.NewClient[v1.MountRequest, v1.MountResponse](
+			httpClient,
+			baseURL+SandboxServiceMountProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("Mount")),
+			connect.WithClientOptions(opts...),
+		),
+		exec: connect.NewClient[v1.ExecRequest, v1.ExecResponse](
+			httpClient,
+			baseURL+SandboxServiceExecProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("Exec")),
+			connect.WithClientOptions(opts...),
+		),
+		stop: connect.NewClient[v1.StopRequest, v1.StopResponse](
+			httpClient,
+			baseURL+SandboxServiceStopProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("Stop")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// sandboxServiceClient implements SandboxServiceClient.
+type sandboxServiceClient struct {
+	mount *connect.Client[v1.MountRequest, v1.MountResponse]
+	exec  *connect.Client[v1.ExecRequest, v1.ExecResponse]
+	stop  *connect.Client[v1.StopRequest, v1.StopResponse]
+}
+
+// Mount calls supervisor.v1.SandboxService.Mount.
+func (c *sandboxServiceClient) Mount(ctx context.Context, req *connect.Request[v1.MountRequest]) (*connect.Response[v1.MountResponse], error) {
+	return c.mount.CallUnary(ctx, req)
+}
+
+// Exec calls supervisor.v1.SandboxService.Exec.
+func (c *sandboxServiceClient) Exec(ctx context.Context, req *connect.Request[v1.ExecRequest]) (*connect.ServerStreamForClient[v1.ExecResponse], error) {
+	return c.exec.CallServerStream(ctx, req)
+}
+
+// Stop calls supervisor.v1.SandboxService.Stop.
+func (c *sandboxServiceClient) Stop(ctx context.Context, req *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {
+	return c.stop.CallUnary(ctx, req)
+}
+
+// SandboxServiceHandler is an implementation of the supervisor.v1.SandboxService service.
+type SandboxServiceHandler interface {
+	// Mount is called once per boot, before any Exec.
+	Mount(context.Context, *connect.Request[v1.MountRequest]) (*connect.Response[v1.MountResponse], error)
+	// Exec runs one command. Commands run side by side, and what one leaves
+	// running outlives it.
+	Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error
+	// Stop ends every process and flushes the disk, so the microVM can go.
+	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
+}
+
+// NewSandboxServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	sandboxServiceMethods := v1.File_supervisor_v1_service_proto.Services().ByName("SandboxService").Methods()
+	sandboxServiceMountHandler := connect.NewUnaryHandler(
+		SandboxServiceMountProcedure,
+		svc.Mount,
+		connect.WithSchema(sandboxServiceMethods.ByName("Mount")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sandboxServiceExecHandler := connect.NewServerStreamHandler(
+		SandboxServiceExecProcedure,
+		svc.Exec,
+		connect.WithSchema(sandboxServiceMethods.ByName("Exec")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sandboxServiceStopHandler := connect.NewUnaryHandler(
+		SandboxServiceStopProcedure,
+		svc.Stop,
+		connect.WithSchema(sandboxServiceMethods.ByName("Stop")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/supervisor.v1.SandboxService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case SandboxServiceMountProcedure:
+			sandboxServiceMountHandler.ServeHTTP(w, r)
+		case SandboxServiceExecProcedure:
+			sandboxServiceExecHandler.ServeHTTP(w, r)
+		case SandboxServiceStopProcedure:
+			sandboxServiceStopHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedSandboxServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedSandboxServiceHandler struct{}
+
+func (UnimplementedSandboxServiceHandler) Mount(context.Context, *connect.Request[v1.MountRequest]) (*connect.Response[v1.MountResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Mount is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) Exec(context.Context, *connect.Request[v1.ExecRequest], *connect.ServerStream[v1.ExecResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Exec is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Stop is not implemented"))
 }

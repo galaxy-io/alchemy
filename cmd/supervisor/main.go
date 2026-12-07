@@ -28,7 +28,10 @@ const vsockPort = 1024
 
 func main() {
 	listen := flag.String("listen", "", "address to serve on: unix:///path/to.sock or vsock://PORT (default when PID 1: vsock://1024)")
+	// The kernel hands init the arguments it does not know as environment.
+	mode := flag.String("mode", os.Getenv(supervisor.ModeArg), "what the guest is: empty for a function, or "+supervisor.ModeSandbox)
 	flag.Parse()
+	sandbox := *mode == supervisor.ModeSandbox
 
 	// The guest has no environment, so this is JSON at INFO on the serial
 	// console.
@@ -38,10 +41,14 @@ func main() {
 		os.Exit(2)
 	}
 
-	if os.Getpid() == 1 {
-		if err := initGuest(); err != nil {
-			log.Error("init guest", "err", err)
-			os.Exit(1)
+	guest := os.Getpid() == 1
+	if guest {
+		// A sandbox mounts its root when the host calls Mount.
+		if !sandbox {
+			if err := initGuest(); err != nil {
+				log.Error("init guest", "err", err)
+				os.Exit(1)
+			}
 		}
 		if *listen == "" {
 			*listen = "vsock://" + strconv.Itoa(vsockPort)
@@ -55,7 +62,14 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle(supervisorv1connect.NewSupervisorServiceHandler(&supervisor.Service{Logs: os.Stderr}))
+	switch {
+	case sandbox && guest:
+		mux.Handle(supervisorv1connect.NewSandboxServiceHandler(&supervisor.Sandbox{Root: mountRoot, Flush: freezeDisk}))
+	case sandbox:
+		mux.Handle(supervisorv1connect.NewSandboxServiceHandler(&supervisor.Sandbox{}))
+	default:
+		mux.Handle(supervisorv1connect.NewSupervisorServiceHandler(&supervisor.Service{Logs: os.Stderr}))
+	}
 
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	log.Info("supervisor listening", "addr", *listen)
