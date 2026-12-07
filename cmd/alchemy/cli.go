@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
+	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	cliauth "github.com/galaxy-io/alchemy/cmd/internal/cli/auth"
 	"github.com/galaxy-io/alchemy/cmd/internal/cli/contexts"
 	"github.com/galaxy-io/alchemy/cmd/internal/cli/interactive"
@@ -38,13 +39,14 @@ type cliApp struct {
 	target      contexts.NamedTarget
 	tokens      *cliauth.Source
 	functions   functionsv1connect.FunctionsServiceClient
+	sandboxes   sandboxesv1connect.SandboxesServiceClient
 }
 
 func (a *cliApp) run(ctx context.Context, args []string) error {
-	if err := a.printBanner(args); err != nil {
+	root := a.rootCommand()
+	if err := a.printBanner(root, args); err != nil {
 		return err
 	}
-	root := a.rootCommand()
 	root.SetArgs(args)
 	return a.describe(root.ExecuteContext(ctx))
 }

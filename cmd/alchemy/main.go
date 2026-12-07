@@ -31,6 +31,11 @@ func runMain() int {
 		stop()
 	}()
 	if err := cli.run(ctx, os.Args[1:]); err != nil {
+		// A command run in a sandbox ends the CLI with its own exit code.
+		var status exitStatus
+		if errors.As(err, &status) {
+			return int(status)
+		}
 		// An interrupt needs no explanation.
 		if !errors.Is(err, context.Canceled) {
 			printCLIError(err)
