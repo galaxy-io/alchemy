@@ -127,6 +127,9 @@ jobs:
           helm template alchemy charts/alchemy --set auth.enabled=true --set auth.type=proxy > /dev/null
           helm template alchemy charts/alchemy --set secrets.type=gcp-secret-manager --set secrets.gcp.projectId=p --set secrets.gcp.region=r > /dev/null
           helm template alchemy charts/alchemy --set postgresql.enabled=true --set postgresql.auth.password=p --set nats.enabled=true > /dev/null
+          helm template alchemy charts/alchemy --set eventBus.nats.auth.enabled=true --set eventBus.nats.auth.server.password=sp --set eventBus.nats.auth.host.password=hp > /dev/null
+          helm template alchemy charts/alchemy --set eventBus.nats.auth.enabled=true --set eventBus.nats.auth.type=token --set eventBus.nats.auth.token=t > /dev/null
+          helm template alchemy charts/alchemy --set existingSecret=my-secret --set eventBus.nats.auth.enabled=true > /dev/null
 
       - name: Package
         run: helm package charts/alchemy --destination /tmp

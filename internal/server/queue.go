@@ -150,11 +150,3 @@ func (s *Service) hostsByLoad() []string {
 	}
 	return out
 }
-
-// hostLive reports whether host name heartbeated within HostTTL.
-func (s *Service) hostLive(name string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	k, ok := s.hosts[name]
-	return ok && time.Since(k.seen) <= s.cfg.HostTTL
-}

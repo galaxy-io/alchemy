@@ -212,17 +212,18 @@ func (x *Artifact) GetNetwork() v1.Network {
 	return v1.Network(0)
 }
 
-// SecretsRequest asks a server for the values of a function's secrets, for
-// a host the function is placed on.
 // SecretsRequest asks for the values of secrets a version names in
 // spec.secrets. Names the version does not name are refused.
 type SecretsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Host          string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	FunctionId    string                 `protobuf:"bytes,3,opt,name=function_id,json=functionId,proto3" json:"function_id,omitempty"`
-	Version       int64                  `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
-	Names         []string               `protobuf:"bytes,5,rep,name=names,proto3" json:"names,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Host       string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	TenantId   string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	FunctionId string                 `protobuf:"bytes,3,opt,name=function_id,json=functionId,proto3" json:"function_id,omitempty"`
+	Version    int64                  `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	Names      []string               `protobuf:"bytes,5,rep,name=names,proto3" json:"names,omitempty"`
+	// nonce binds the sealed response to this request, so a captured reply
+	// cannot be replayed later.
+	Nonce         []byte `protobuf:"bytes,6,opt,name=nonce,proto3" json:"nonce,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,11 +293,18 @@ func (x *SecretsRequest) GetNames() []string {
 	return nil
 }
 
+func (x *SecretsRequest) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
 type SecretsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// values are by secret name.
-	Values        map[string]string `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	Error         *Error            `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	// sealed is a SecretValues by secret name, encrypted to the host's secrets_key.
+	Sealed        []byte `protobuf:"bytes,1,opt,name=sealed,proto3" json:"sealed,omitempty"`
+	Error         *Error `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -331,9 +339,9 @@ func (*SecretsResponse) Descriptor() ([]byte, []int) {
 	return file_host_v1_host_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *SecretsResponse) GetValues() map[string]string {
+func (x *SecretsResponse) GetSealed() []byte {
 	if x != nil {
-		return x.Values
+		return x.Sealed
 	}
 	return nil
 }
@@ -341,6 +349,51 @@ func (x *SecretsResponse) GetValues() map[string]string {
 func (x *SecretsResponse) GetError() *Error {
 	if x != nil {
 		return x.Error
+	}
+	return nil
+}
+
+// SecretValues is what a server seals to a host. It never crosses the bus in the clear.
+type SecretValues struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        map[string]string      `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SecretValues) Reset() {
+	*x = SecretValues{}
+	mi := &file_host_v1_host_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SecretValues) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SecretValues) ProtoMessage() {}
+
+func (x *SecretValues) ProtoReflect() protoreflect.Message {
+	mi := &file_host_v1_host_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SecretValues.ProtoReflect.Descriptor instead.
+func (*SecretValues) Descriptor() ([]byte, []int) {
+	return file_host_v1_host_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SecretValues) GetValues() map[string]string {
+	if x != nil {
+		return x.Values
 	}
 	return nil
 }
@@ -358,7 +411,7 @@ type SecretsInvalidate struct {
 
 func (x *SecretsInvalidate) Reset() {
 	*x = SecretsInvalidate{}
-	mi := &file_host_v1_host_proto_msgTypes[3]
+	mi := &file_host_v1_host_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -370,7 +423,7 @@ func (x *SecretsInvalidate) String() string {
 func (*SecretsInvalidate) ProtoMessage() {}
 
 func (x *SecretsInvalidate) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[3]
+	mi := &file_host_v1_host_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -383,7 +436,7 @@ func (x *SecretsInvalidate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretsInvalidate.ProtoReflect.Descriptor instead.
 func (*SecretsInvalidate) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{3}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SecretsInvalidate) GetTenantId() string {
@@ -416,7 +469,7 @@ type Layer struct {
 
 func (x *Layer) Reset() {
 	*x = Layer{}
-	mi := &file_host_v1_host_proto_msgTypes[4]
+	mi := &file_host_v1_host_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +481,7 @@ func (x *Layer) String() string {
 func (*Layer) ProtoMessage() {}
 
 func (x *Layer) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[4]
+	mi := &file_host_v1_host_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +494,7 @@ func (x *Layer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Layer.ProtoReflect.Descriptor instead.
 func (*Layer) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{4}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Layer) GetKey() string {
@@ -470,7 +523,7 @@ type Error struct {
 
 func (x *Error) Reset() {
 	*x = Error{}
-	mi := &file_host_v1_host_proto_msgTypes[5]
+	mi := &file_host_v1_host_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -482,7 +535,7 @@ func (x *Error) String() string {
 func (*Error) ProtoMessage() {}
 
 func (x *Error) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[5]
+	mi := &file_host_v1_host_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -495,7 +548,7 @@ func (x *Error) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Error.ProtoReflect.Descriptor instead.
 func (*Error) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{5}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Error) GetCode() string {
@@ -529,7 +582,7 @@ type BuildRequest struct {
 
 func (x *BuildRequest) Reset() {
 	*x = BuildRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[6]
+	mi := &file_host_v1_host_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -541,7 +594,7 @@ func (x *BuildRequest) String() string {
 func (*BuildRequest) ProtoMessage() {}
 
 func (x *BuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[6]
+	mi := &file_host_v1_host_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,7 +607,7 @@ func (x *BuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildRequest.ProtoReflect.Descriptor instead.
 func (*BuildRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{6}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *BuildRequest) GetTenantId() string {
@@ -621,7 +674,7 @@ type BuildResponse struct {
 
 func (x *BuildResponse) Reset() {
 	*x = BuildResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[7]
+	mi := &file_host_v1_host_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -633,7 +686,7 @@ func (x *BuildResponse) String() string {
 func (*BuildResponse) ProtoMessage() {}
 
 func (x *BuildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[7]
+	mi := &file_host_v1_host_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -646,7 +699,7 @@ func (x *BuildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildResponse.ProtoReflect.Descriptor instead.
 func (*BuildResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{7}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *BuildResponse) GetResult() isBuildResponse_Result {
@@ -716,7 +769,7 @@ type CompileRequest struct {
 
 func (x *CompileRequest) Reset() {
 	*x = CompileRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[8]
+	mi := &file_host_v1_host_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -728,7 +781,7 @@ func (x *CompileRequest) String() string {
 func (*CompileRequest) ProtoMessage() {}
 
 func (x *CompileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[8]
+	mi := &file_host_v1_host_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -741,7 +794,7 @@ func (x *CompileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileRequest.ProtoReflect.Descriptor instead.
 func (*CompileRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{8}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CompileRequest) GetTenantId() string {
@@ -801,7 +854,7 @@ type CompileResponse struct {
 
 func (x *CompileResponse) Reset() {
 	*x = CompileResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[9]
+	mi := &file_host_v1_host_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +866,7 @@ func (x *CompileResponse) String() string {
 func (*CompileResponse) ProtoMessage() {}
 
 func (x *CompileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[9]
+	mi := &file_host_v1_host_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +879,7 @@ func (x *CompileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileResponse.ProtoReflect.Descriptor instead.
 func (*CompileResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{9}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CompileResponse) GetResult() isCompileResponse_Result {
@@ -928,7 +981,7 @@ type InvokeRequest struct {
 
 func (x *InvokeRequest) Reset() {
 	*x = InvokeRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[10]
+	mi := &file_host_v1_host_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -940,7 +993,7 @@ func (x *InvokeRequest) String() string {
 func (*InvokeRequest) ProtoMessage() {}
 
 func (x *InvokeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[10]
+	mi := &file_host_v1_host_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -953,7 +1006,7 @@ func (x *InvokeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeRequest.ProtoReflect.Descriptor instead.
 func (*InvokeRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{10}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *InvokeRequest) GetInvocation() *v1.Invocation {
@@ -1086,7 +1139,7 @@ type InvokeResult struct {
 
 func (x *InvokeResult) Reset() {
 	*x = InvokeResult{}
-	mi := &file_host_v1_host_proto_msgTypes[11]
+	mi := &file_host_v1_host_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1098,7 +1151,7 @@ func (x *InvokeResult) String() string {
 func (*InvokeResult) ProtoMessage() {}
 
 func (x *InvokeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[11]
+	mi := &file_host_v1_host_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1111,7 +1164,7 @@ func (x *InvokeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeResult.ProtoReflect.Descriptor instead.
 func (*InvokeResult) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{11}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *InvokeResult) GetInvocationId() string {
@@ -1164,7 +1217,7 @@ type InvokeResponse struct {
 
 func (x *InvokeResponse) Reset() {
 	*x = InvokeResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[12]
+	mi := &file_host_v1_host_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1176,7 +1229,7 @@ func (x *InvokeResponse) String() string {
 func (*InvokeResponse) ProtoMessage() {}
 
 func (x *InvokeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[12]
+	mi := &file_host_v1_host_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1189,7 +1242,7 @@ func (x *InvokeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeResponse.ProtoReflect.Descriptor instead.
 func (*InvokeResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{12}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *InvokeResponse) GetResult() isInvokeResponse_Result {
@@ -1299,7 +1352,7 @@ type InvocationEvent struct {
 
 func (x *InvocationEvent) Reset() {
 	*x = InvocationEvent{}
-	mi := &file_host_v1_host_proto_msgTypes[13]
+	mi := &file_host_v1_host_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1364,7 @@ func (x *InvocationEvent) String() string {
 func (*InvocationEvent) ProtoMessage() {}
 
 func (x *InvocationEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[13]
+	mi := &file_host_v1_host_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1377,7 @@ func (x *InvocationEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvocationEvent.ProtoReflect.Descriptor instead.
 func (*InvocationEvent) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{13}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *InvocationEvent) GetInvocationId() string {
@@ -1398,7 +1451,7 @@ type DescribeRequest struct {
 
 func (x *DescribeRequest) Reset() {
 	*x = DescribeRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[14]
+	mi := &file_host_v1_host_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1410,7 +1463,7 @@ func (x *DescribeRequest) String() string {
 func (*DescribeRequest) ProtoMessage() {}
 
 func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[14]
+	mi := &file_host_v1_host_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1423,7 +1476,7 @@ func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeRequest.ProtoReflect.Descriptor instead.
 func (*DescribeRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{14}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{15}
 }
 
 type DescribeResponse struct {
@@ -1435,7 +1488,7 @@ type DescribeResponse struct {
 
 func (x *DescribeResponse) Reset() {
 	*x = DescribeResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[15]
+	mi := &file_host_v1_host_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1500,7 @@ func (x *DescribeResponse) String() string {
 func (*DescribeResponse) ProtoMessage() {}
 
 func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[15]
+	mi := &file_host_v1_host_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1513,7 @@ func (x *DescribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeResponse.ProtoReflect.Descriptor instead.
 func (*DescribeResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{15}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DescribeResponse) GetHost() *v1.Host {
@@ -1478,7 +1531,7 @@ type ListInstancesRequest struct {
 
 func (x *ListInstancesRequest) Reset() {
 	*x = ListInstancesRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[16]
+	mi := &file_host_v1_host_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1490,7 +1543,7 @@ func (x *ListInstancesRequest) String() string {
 func (*ListInstancesRequest) ProtoMessage() {}
 
 func (x *ListInstancesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[16]
+	mi := &file_host_v1_host_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1503,7 +1556,7 @@ func (x *ListInstancesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstancesRequest.ProtoReflect.Descriptor instead.
 func (*ListInstancesRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{16}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{17}
 }
 
 type ListInstancesResponse struct {
@@ -1515,7 +1568,7 @@ type ListInstancesResponse struct {
 
 func (x *ListInstancesResponse) Reset() {
 	*x = ListInstancesResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[17]
+	mi := &file_host_v1_host_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1527,7 +1580,7 @@ func (x *ListInstancesResponse) String() string {
 func (*ListInstancesResponse) ProtoMessage() {}
 
 func (x *ListInstancesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[17]
+	mi := &file_host_v1_host_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1540,7 +1593,7 @@ func (x *ListInstancesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstancesResponse.ProtoReflect.Descriptor instead.
 func (*ListInstancesResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{17}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListInstancesResponse) GetInstances() []*v1.Instance {
@@ -1558,14 +1611,16 @@ type Heartbeat struct {
 	// what it holds of each.
 	Artifacts []*ArtifactState `protobuf:"bytes,2,rep,name=artifacts,proto3" json:"artifacts,omitempty"`
 	// running is how many invocations of each function the host is running.
-	Running       []*FunctionRunning `protobuf:"bytes,3,rep,name=running,proto3" json:"running,omitempty"`
+	Running []*FunctionRunning `protobuf:"bytes,3,rep,name=running,proto3" json:"running,omitempty"`
+	// secrets_key is the public key servers seal this host's secret values to.
+	SecretsKey    []byte `protobuf:"bytes,4,opt,name=secrets_key,json=secretsKey,proto3" json:"secrets_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_host_v1_host_proto_msgTypes[18]
+	mi := &file_host_v1_host_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1632,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[18]
+	mi := &file_host_v1_host_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1645,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{18}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Heartbeat) GetHost() *v1.Host {
@@ -1614,6 +1669,13 @@ func (x *Heartbeat) GetRunning() []*FunctionRunning {
 	return nil
 }
 
+func (x *Heartbeat) GetSecretsKey() []byte {
+	if x != nil {
+		return x.SecretsKey
+	}
+	return nil
+}
+
 // FunctionRunning is how many invocations of one function a host runs.
 type FunctionRunning struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1626,7 +1688,7 @@ type FunctionRunning struct {
 
 func (x *FunctionRunning) Reset() {
 	*x = FunctionRunning{}
-	mi := &file_host_v1_host_proto_msgTypes[19]
+	mi := &file_host_v1_host_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1638,7 +1700,7 @@ func (x *FunctionRunning) String() string {
 func (*FunctionRunning) ProtoMessage() {}
 
 func (x *FunctionRunning) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[19]
+	mi := &file_host_v1_host_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1651,7 +1713,7 @@ func (x *FunctionRunning) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionRunning.ProtoReflect.Descriptor instead.
 func (*FunctionRunning) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{19}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *FunctionRunning) GetTenantId() string {
@@ -1689,7 +1751,7 @@ type ArtifactState struct {
 
 func (x *ArtifactState) Reset() {
 	*x = ArtifactState{}
-	mi := &file_host_v1_host_proto_msgTypes[20]
+	mi := &file_host_v1_host_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1701,7 +1763,7 @@ func (x *ArtifactState) String() string {
 func (*ArtifactState) ProtoMessage() {}
 
 func (x *ArtifactState) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[20]
+	mi := &file_host_v1_host_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1714,7 +1776,7 @@ func (x *ArtifactState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactState.ProtoReflect.Descriptor instead.
 func (*ArtifactState) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{20}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ArtifactState) GetId() string {
@@ -1749,7 +1811,7 @@ type ServerHeartbeat struct {
 
 func (x *ServerHeartbeat) Reset() {
 	*x = ServerHeartbeat{}
-	mi := &file_host_v1_host_proto_msgTypes[21]
+	mi := &file_host_v1_host_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1761,7 +1823,7 @@ func (x *ServerHeartbeat) String() string {
 func (*ServerHeartbeat) ProtoMessage() {}
 
 func (x *ServerHeartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[21]
+	mi := &file_host_v1_host_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1774,7 +1836,7 @@ func (x *ServerHeartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerHeartbeat.ProtoReflect.Descriptor instead.
 func (*ServerHeartbeat) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{21}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ServerHeartbeat) GetName() string {
@@ -1793,7 +1855,7 @@ type ActiveInvocationsRequest struct {
 
 func (x *ActiveInvocationsRequest) Reset() {
 	*x = ActiveInvocationsRequest{}
-	mi := &file_host_v1_host_proto_msgTypes[22]
+	mi := &file_host_v1_host_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1805,7 +1867,7 @@ func (x *ActiveInvocationsRequest) String() string {
 func (*ActiveInvocationsRequest) ProtoMessage() {}
 
 func (x *ActiveInvocationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[22]
+	mi := &file_host_v1_host_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1818,7 +1880,7 @@ func (x *ActiveInvocationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActiveInvocationsRequest.ProtoReflect.Descriptor instead.
 func (*ActiveInvocationsRequest) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{22}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{23}
 }
 
 type ActiveInvocationsResponse struct {
@@ -1832,7 +1894,7 @@ type ActiveInvocationsResponse struct {
 
 func (x *ActiveInvocationsResponse) Reset() {
 	*x = ActiveInvocationsResponse{}
-	mi := &file_host_v1_host_proto_msgTypes[23]
+	mi := &file_host_v1_host_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1844,7 +1906,7 @@ func (x *ActiveInvocationsResponse) String() string {
 func (*ActiveInvocationsResponse) ProtoMessage() {}
 
 func (x *ActiveInvocationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[23]
+	mi := &file_host_v1_host_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1857,7 +1919,7 @@ func (x *ActiveInvocationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActiveInvocationsResponse.ProtoReflect.Descriptor instead.
 func (*ActiveInvocationsResponse) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{23}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ActiveInvocationsResponse) GetInvocations() []*v1.Invocation {
@@ -1879,7 +1941,7 @@ type InvocationRecords struct {
 
 func (x *InvocationRecords) Reset() {
 	*x = InvocationRecords{}
-	mi := &file_host_v1_host_proto_msgTypes[24]
+	mi := &file_host_v1_host_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1891,7 +1953,7 @@ func (x *InvocationRecords) String() string {
 func (*InvocationRecords) ProtoMessage() {}
 
 func (x *InvocationRecords) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[24]
+	mi := &file_host_v1_host_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1904,7 +1966,7 @@ func (x *InvocationRecords) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvocationRecords.ProtoReflect.Descriptor instead.
 func (*InvocationRecords) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{24}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *InvocationRecords) GetInvocations() []*v1.Invocation {
@@ -1936,7 +1998,7 @@ type FunctionConfig struct {
 
 func (x *FunctionConfig) Reset() {
 	*x = FunctionConfig{}
-	mi := &file_host_v1_host_proto_msgTypes[25]
+	mi := &file_host_v1_host_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1948,7 +2010,7 @@ func (x *FunctionConfig) String() string {
 func (*FunctionConfig) ProtoMessage() {}
 
 func (x *FunctionConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_host_v1_host_proto_msgTypes[25]
+	mi := &file_host_v1_host_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1961,7 +2023,7 @@ func (x *FunctionConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionConfig.ProtoReflect.Descriptor instead.
 func (*FunctionConfig) Descriptor() ([]byte, []int) {
-	return file_host_v1_host_proto_rawDescGZIP(), []int{25}
+	return file_host_v1_host_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *FunctionConfig) GetMaxConcurrency() int32 {
@@ -2031,17 +2093,20 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
 	"\fSecretsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x92\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa8\x01\n" +
 	"\x0eSecretsRequest\x12\x12\n" +
 	"\x04host\x18\x01 \x01(\tR\x04host\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vfunction_id\x18\x03 \x01(\tR\n" +
 	"functionId\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\x03R\aversion\x12\x14\n" +
-	"\x05names\x18\x05 \x03(\tR\x05names\"\xb0\x01\n" +
-	"\x0fSecretsResponse\x12<\n" +
-	"\x06values\x18\x01 \x03(\v2$.host.v1.SecretsResponse.ValuesEntryR\x06values\x12$\n" +
-	"\x05error\x18\x02 \x01(\v2\x0e.host.v1.ErrorR\x05error\x1a9\n" +
+	"\x05names\x18\x05 \x03(\tR\x05names\x12\x14\n" +
+	"\x05nonce\x18\x06 \x01(\fR\x05nonce\"O\n" +
+	"\x0fSecretsResponse\x12\x16\n" +
+	"\x06sealed\x18\x01 \x01(\fR\x06sealed\x12$\n" +
+	"\x05error\x18\x02 \x01(\v2\x0e.host.v1.ErrorR\x05error\"\x84\x01\n" +
+	"\fSecretValues\x129\n" +
+	"\x06values\x18\x01 \x03(\v2!.host.v1.SecretValues.ValuesEntryR\x06values\x1a9\n" +
 	"\vValuesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"F\n" +
@@ -2142,11 +2207,13 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\"\x16\n" +
 	"\x14ListInstancesRequest\"M\n" +
 	"\x15ListInstancesResponse\x124\n" +
-	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\x9d\x01\n" +
+	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xbe\x01\n" +
 	"\tHeartbeat\x12&\n" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\x124\n" +
 	"\tartifacts\x18\x02 \x03(\v2\x16.host.v1.ArtifactStateR\tartifacts\x122\n" +
-	"\arunning\x18\x03 \x03(\v2\x18.host.v1.FunctionRunningR\arunning\"e\n" +
+	"\arunning\x18\x03 \x03(\v2\x18.host.v1.FunctionRunningR\arunning\x12\x1f\n" +
+	"\vsecrets_key\x18\x04 \x01(\fR\n" +
+	"secretsKey\"e\n" +
 	"\x0fFunctionRunning\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vfunction_id\x18\x02 \x01(\tR\n" +
@@ -2184,86 +2251,87 @@ func file_host_v1_host_proto_rawDescGZIP() []byte {
 	return file_host_v1_host_proto_rawDescData
 }
 
-var file_host_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_host_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_host_v1_host_proto_goTypes = []any{
 	(*Artifact)(nil),                  // 0: host.v1.Artifact
 	(*SecretsRequest)(nil),            // 1: host.v1.SecretsRequest
 	(*SecretsResponse)(nil),           // 2: host.v1.SecretsResponse
-	(*SecretsInvalidate)(nil),         // 3: host.v1.SecretsInvalidate
-	(*Layer)(nil),                     // 4: host.v1.Layer
-	(*Error)(nil),                     // 5: host.v1.Error
-	(*BuildRequest)(nil),              // 6: host.v1.BuildRequest
-	(*BuildResponse)(nil),             // 7: host.v1.BuildResponse
-	(*CompileRequest)(nil),            // 8: host.v1.CompileRequest
-	(*CompileResponse)(nil),           // 9: host.v1.CompileResponse
-	(*InvokeRequest)(nil),             // 10: host.v1.InvokeRequest
-	(*InvokeResult)(nil),              // 11: host.v1.InvokeResult
-	(*InvokeResponse)(nil),            // 12: host.v1.InvokeResponse
-	(*InvocationEvent)(nil),           // 13: host.v1.InvocationEvent
-	(*DescribeRequest)(nil),           // 14: host.v1.DescribeRequest
-	(*DescribeResponse)(nil),          // 15: host.v1.DescribeResponse
-	(*ListInstancesRequest)(nil),      // 16: host.v1.ListInstancesRequest
-	(*ListInstancesResponse)(nil),     // 17: host.v1.ListInstancesResponse
-	(*Heartbeat)(nil),                 // 18: host.v1.Heartbeat
-	(*FunctionRunning)(nil),           // 19: host.v1.FunctionRunning
-	(*ArtifactState)(nil),             // 20: host.v1.ArtifactState
-	(*ServerHeartbeat)(nil),           // 21: host.v1.ServerHeartbeat
-	(*ActiveInvocationsRequest)(nil),  // 22: host.v1.ActiveInvocationsRequest
-	(*ActiveInvocationsResponse)(nil), // 23: host.v1.ActiveInvocationsResponse
-	(*InvocationRecords)(nil),         // 24: host.v1.InvocationRecords
-	(*FunctionConfig)(nil),            // 25: host.v1.FunctionConfig
-	nil,                               // 26: host.v1.Artifact.EnvEntry
-	nil,                               // 27: host.v1.Artifact.SecretsEntry
-	nil,                               // 28: host.v1.SecretsResponse.ValuesEntry
-	(v1.InvocationProtocol)(0),        // 29: functions.v1.InvocationProtocol
-	(*v1.Contract)(nil),               // 30: functions.v1.Contract
-	(v1.Network)(0),                   // 31: functions.v1.Network
-	(*v1.FunctionSpec)(nil),           // 32: functions.v1.FunctionSpec
-	(*v1.Resources)(nil),              // 33: functions.v1.Resources
-	(*v1.Invocation)(nil),             // 34: functions.v1.Invocation
-	(*v1.FunctionError)(nil),          // 35: functions.v1.FunctionError
-	(v1.StartKind)(0),                 // 36: functions.v1.StartKind
-	(v1.InvocationStatus)(0),          // 37: functions.v1.InvocationStatus
-	(*v1.Host)(nil),                   // 38: functions.v1.Host
-	(*v1.Instance)(nil),               // 39: functions.v1.Instance
+	(*SecretValues)(nil),              // 3: host.v1.SecretValues
+	(*SecretsInvalidate)(nil),         // 4: host.v1.SecretsInvalidate
+	(*Layer)(nil),                     // 5: host.v1.Layer
+	(*Error)(nil),                     // 6: host.v1.Error
+	(*BuildRequest)(nil),              // 7: host.v1.BuildRequest
+	(*BuildResponse)(nil),             // 8: host.v1.BuildResponse
+	(*CompileRequest)(nil),            // 9: host.v1.CompileRequest
+	(*CompileResponse)(nil),           // 10: host.v1.CompileResponse
+	(*InvokeRequest)(nil),             // 11: host.v1.InvokeRequest
+	(*InvokeResult)(nil),              // 12: host.v1.InvokeResult
+	(*InvokeResponse)(nil),            // 13: host.v1.InvokeResponse
+	(*InvocationEvent)(nil),           // 14: host.v1.InvocationEvent
+	(*DescribeRequest)(nil),           // 15: host.v1.DescribeRequest
+	(*DescribeResponse)(nil),          // 16: host.v1.DescribeResponse
+	(*ListInstancesRequest)(nil),      // 17: host.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil),     // 18: host.v1.ListInstancesResponse
+	(*Heartbeat)(nil),                 // 19: host.v1.Heartbeat
+	(*FunctionRunning)(nil),           // 20: host.v1.FunctionRunning
+	(*ArtifactState)(nil),             // 21: host.v1.ArtifactState
+	(*ServerHeartbeat)(nil),           // 22: host.v1.ServerHeartbeat
+	(*ActiveInvocationsRequest)(nil),  // 23: host.v1.ActiveInvocationsRequest
+	(*ActiveInvocationsResponse)(nil), // 24: host.v1.ActiveInvocationsResponse
+	(*InvocationRecords)(nil),         // 25: host.v1.InvocationRecords
+	(*FunctionConfig)(nil),            // 26: host.v1.FunctionConfig
+	nil,                               // 27: host.v1.Artifact.EnvEntry
+	nil,                               // 28: host.v1.Artifact.SecretsEntry
+	nil,                               // 29: host.v1.SecretValues.ValuesEntry
+	(v1.InvocationProtocol)(0),        // 30: functions.v1.InvocationProtocol
+	(*v1.Contract)(nil),               // 31: functions.v1.Contract
+	(v1.Network)(0),                   // 32: functions.v1.Network
+	(*v1.FunctionSpec)(nil),           // 33: functions.v1.FunctionSpec
+	(*v1.Resources)(nil),              // 34: functions.v1.Resources
+	(*v1.Invocation)(nil),             // 35: functions.v1.Invocation
+	(*v1.FunctionError)(nil),          // 36: functions.v1.FunctionError
+	(v1.StartKind)(0),                 // 37: functions.v1.StartKind
+	(v1.InvocationStatus)(0),          // 38: functions.v1.InvocationStatus
+	(*v1.Host)(nil),                   // 39: functions.v1.Host
+	(*v1.Instance)(nil),               // 40: functions.v1.Instance
 }
 var file_host_v1_host_proto_depIdxs = []int32{
-	26, // 0: host.v1.Artifact.env:type_name -> host.v1.Artifact.EnvEntry
-	29, // 1: host.v1.Artifact.protocol:type_name -> functions.v1.InvocationProtocol
-	4,  // 2: host.v1.Artifact.layers:type_name -> host.v1.Layer
-	30, // 3: host.v1.Artifact.contract:type_name -> functions.v1.Contract
-	27, // 4: host.v1.Artifact.secrets:type_name -> host.v1.Artifact.SecretsEntry
-	31, // 5: host.v1.Artifact.network:type_name -> functions.v1.Network
-	28, // 6: host.v1.SecretsResponse.values:type_name -> host.v1.SecretsResponse.ValuesEntry
-	5,  // 7: host.v1.SecretsResponse.error:type_name -> host.v1.Error
-	32, // 8: host.v1.BuildRequest.spec:type_name -> functions.v1.FunctionSpec
-	4,  // 9: host.v1.BuildRequest.layers:type_name -> host.v1.Layer
-	33, // 10: host.v1.BuildRequest.resources:type_name -> functions.v1.Resources
-	31, // 11: host.v1.BuildRequest.network:type_name -> functions.v1.Network
+	27, // 0: host.v1.Artifact.env:type_name -> host.v1.Artifact.EnvEntry
+	30, // 1: host.v1.Artifact.protocol:type_name -> functions.v1.InvocationProtocol
+	5,  // 2: host.v1.Artifact.layers:type_name -> host.v1.Layer
+	31, // 3: host.v1.Artifact.contract:type_name -> functions.v1.Contract
+	28, // 4: host.v1.Artifact.secrets:type_name -> host.v1.Artifact.SecretsEntry
+	32, // 5: host.v1.Artifact.network:type_name -> functions.v1.Network
+	6,  // 6: host.v1.SecretsResponse.error:type_name -> host.v1.Error
+	29, // 7: host.v1.SecretValues.values:type_name -> host.v1.SecretValues.ValuesEntry
+	33, // 8: host.v1.BuildRequest.spec:type_name -> functions.v1.FunctionSpec
+	5,  // 9: host.v1.BuildRequest.layers:type_name -> host.v1.Layer
+	34, // 10: host.v1.BuildRequest.resources:type_name -> functions.v1.Resources
+	32, // 11: host.v1.BuildRequest.network:type_name -> functions.v1.Network
 	0,  // 12: host.v1.BuildResponse.artifact:type_name -> host.v1.Artifact
-	5,  // 13: host.v1.BuildResponse.error:type_name -> host.v1.Error
-	4,  // 14: host.v1.CompileRequest.source:type_name -> host.v1.Layer
-	4,  // 15: host.v1.CompileResponse.layer:type_name -> host.v1.Layer
-	5,  // 16: host.v1.CompileResponse.error:type_name -> host.v1.Error
-	34, // 17: host.v1.InvokeRequest.invocation:type_name -> functions.v1.Invocation
+	6,  // 13: host.v1.BuildResponse.error:type_name -> host.v1.Error
+	5,  // 14: host.v1.CompileRequest.source:type_name -> host.v1.Layer
+	5,  // 15: host.v1.CompileResponse.layer:type_name -> host.v1.Layer
+	6,  // 16: host.v1.CompileResponse.error:type_name -> host.v1.Error
+	35, // 17: host.v1.InvokeRequest.invocation:type_name -> functions.v1.Invocation
 	0,  // 18: host.v1.InvokeRequest.artifact:type_name -> host.v1.Artifact
-	6,  // 19: host.v1.InvokeRequest.build:type_name -> host.v1.BuildRequest
-	12, // 20: host.v1.InvokeResult.response:type_name -> host.v1.InvokeResponse
-	35, // 21: host.v1.InvokeResponse.function_error:type_name -> functions.v1.FunctionError
-	5,  // 22: host.v1.InvokeResponse.error:type_name -> host.v1.Error
-	36, // 23: host.v1.InvokeResponse.start_kind:type_name -> functions.v1.StartKind
-	37, // 24: host.v1.InvocationEvent.status:type_name -> functions.v1.InvocationStatus
-	36, // 25: host.v1.InvocationEvent.start_kind:type_name -> functions.v1.StartKind
-	35, // 26: host.v1.InvocationEvent.error:type_name -> functions.v1.FunctionError
-	38, // 27: host.v1.DescribeResponse.host:type_name -> functions.v1.Host
-	39, // 28: host.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
-	38, // 29: host.v1.Heartbeat.host:type_name -> functions.v1.Host
-	20, // 30: host.v1.Heartbeat.artifacts:type_name -> host.v1.ArtifactState
-	19, // 31: host.v1.Heartbeat.running:type_name -> host.v1.FunctionRunning
-	34, // 32: host.v1.ActiveInvocationsResponse.invocations:type_name -> functions.v1.Invocation
-	34, // 33: host.v1.InvocationRecords.invocations:type_name -> functions.v1.Invocation
-	33, // 34: host.v1.FunctionConfig.resources:type_name -> functions.v1.Resources
-	31, // 35: host.v1.FunctionConfig.network:type_name -> functions.v1.Network
+	7,  // 19: host.v1.InvokeRequest.build:type_name -> host.v1.BuildRequest
+	13, // 20: host.v1.InvokeResult.response:type_name -> host.v1.InvokeResponse
+	36, // 21: host.v1.InvokeResponse.function_error:type_name -> functions.v1.FunctionError
+	6,  // 22: host.v1.InvokeResponse.error:type_name -> host.v1.Error
+	37, // 23: host.v1.InvokeResponse.start_kind:type_name -> functions.v1.StartKind
+	38, // 24: host.v1.InvocationEvent.status:type_name -> functions.v1.InvocationStatus
+	37, // 25: host.v1.InvocationEvent.start_kind:type_name -> functions.v1.StartKind
+	36, // 26: host.v1.InvocationEvent.error:type_name -> functions.v1.FunctionError
+	39, // 27: host.v1.DescribeResponse.host:type_name -> functions.v1.Host
+	40, // 28: host.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
+	39, // 29: host.v1.Heartbeat.host:type_name -> functions.v1.Host
+	21, // 30: host.v1.Heartbeat.artifacts:type_name -> host.v1.ArtifactState
+	20, // 31: host.v1.Heartbeat.running:type_name -> host.v1.FunctionRunning
+	35, // 32: host.v1.ActiveInvocationsResponse.invocations:type_name -> functions.v1.Invocation
+	35, // 33: host.v1.InvocationRecords.invocations:type_name -> functions.v1.Invocation
+	34, // 34: host.v1.FunctionConfig.resources:type_name -> functions.v1.Resources
+	32, // 35: host.v1.FunctionConfig.network:type_name -> functions.v1.Network
 	36, // [36:36] is the sub-list for method output_type
 	36, // [36:36] is the sub-list for method input_type
 	36, // [36:36] is the sub-list for extension type_name
@@ -2276,16 +2344,16 @@ func file_host_v1_host_proto_init() {
 	if File_host_v1_host_proto != nil {
 		return
 	}
-	file_host_v1_host_proto_msgTypes[7].OneofWrappers = []any{
+	file_host_v1_host_proto_msgTypes[8].OneofWrappers = []any{
 		(*BuildResponse_Artifact)(nil),
 		(*BuildResponse_Error)(nil),
 	}
-	file_host_v1_host_proto_msgTypes[9].OneofWrappers = []any{
+	file_host_v1_host_proto_msgTypes[10].OneofWrappers = []any{
 		(*CompileResponse_Layer)(nil),
 		(*CompileResponse_Error)(nil),
 	}
-	file_host_v1_host_proto_msgTypes[10].OneofWrappers = []any{}
-	file_host_v1_host_proto_msgTypes[12].OneofWrappers = []any{
+	file_host_v1_host_proto_msgTypes[11].OneofWrappers = []any{}
+	file_host_v1_host_proto_msgTypes[13].OneofWrappers = []any{
 		(*InvokeResponse_Output)(nil),
 		(*InvokeResponse_FunctionError)(nil),
 		(*InvokeResponse_Error)(nil),
@@ -2296,7 +2364,7 @@ func file_host_v1_host_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_v1_host_proto_rawDesc), len(file_host_v1_host_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

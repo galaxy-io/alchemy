@@ -18,9 +18,9 @@ import (
 
 	"gocloud.dev/blob"
 
+	"github.com/galaxy-io/alchemy/cmd/internal/bus"
 	"github.com/galaxy-io/alchemy/cmd/internal/logger"
 	"github.com/galaxy-io/alchemy/cmd/internal/otel"
-	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/driver/firecracker"
 	"github.com/galaxy-io/alchemy/internal/host"
 	"github.com/galaxy-io/alchemy/internal/logs"
@@ -41,7 +41,6 @@ func main() {
 
 func run(log *slog.Logger) error {
 	hostname, _ := os.Hostname()
-	natsURL := envOr("NATS_URL", "nats://localhost:4223")
 	// Empty keeps function logs on NATS only.
 	logsBucket := os.Getenv("LOGS_BUCKET")
 	// Empty means builds with layers fail.
@@ -94,7 +93,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("firecracker driver: %w", err)
 	}
-	b, err := bus.Connect(natsURL, "host/"+cfg.Name)
+	b, _, err := bus.FromEnv("host/" + cfg.Name)
 	if err != nil {
 		return err
 	}
@@ -123,7 +122,11 @@ func run(log *slog.Logger) error {
 	}
 	defer flushMetrics()
 
-	return host.New(cfg, drv, b, bucket, artifacts, metrics, log).Run(ctx)
+	h, err := host.New(cfg, drv, b, bucket, artifacts, metrics, log)
+	if err != nil {
+		return err
+	}
+	return h.Run(ctx)
 }
 
 // envList splits a comma-separated variable, dropping empty entries.

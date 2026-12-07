@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
@@ -18,6 +19,7 @@ import (
 	"github.com/galaxy-io/modules/secret"
 
 	"github.com/galaxy-io/alchemy/internal/bus"
+	"github.com/galaxy-io/alchemy/internal/sealed"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
@@ -135,7 +137,8 @@ func (s *Service) invalidateSecrets(tenant string, names []string) {
 }
 
 // handleSecrets answers a live host's request for a function's secret
-// values. Any host may run any function, so any live host may ask.
+// values, sealed to that host's key. Any host may run any function, so any
+// live host may ask.
 func (s *Service) handleSecrets(ctx context.Context, data []byte) proto.Message {
 	req := &hostv1.SecretsRequest{}
 	if err := proto.Unmarshal(data, req); err != nil {
@@ -144,8 +147,15 @@ func (s *Service) handleSecrets(ctx context.Context, data []byte) proto.Message 
 	if s.secrets == nil {
 		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "failed_precondition", Message: "the server has no secret provider"}}
 	}
-	if !s.hostLive(req.GetHost()) {
+	if len(req.GetNonce()) != sealed.NonceSize {
+		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "invalid_argument", Message: sealed.ErrBadNonce.Error()}}
+	}
+	key, live := s.hostSecretsKey(req.GetHost())
+	if !live {
 		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "permission_denied", Message: fmt.Sprintf("host %q is not live", req.GetHost())}}
+	}
+	if key == nil {
+		return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "failed_precondition", Message: fmt.Sprintf("host %q: %v", req.GetHost(), sealed.ErrNoKey)}}
 	}
 	// A host asks on its function's tenant's behalf: the version lookup
 	// below finds the function only in that tenant, and a host gets only the
@@ -161,14 +171,41 @@ func (s *Service) handleSecrets(ctx context.Context, data []byte) proto.Message 
 		}
 	}
 	values := make(map[string]string, len(req.GetNames()))
+	var failed *hostv1.Error
 	for _, name := range req.GetNames() {
 		sec, err := s.secrets.Read(ctx, SecretScope.Ref(req.GetTenantId(), name))
 		if err != nil {
-			return &hostv1.SecretsResponse{Values: values, Error: &hostv1.Error{Code: "not_found", Message: fmt.Sprintf("secret %q: %v", name, err)}}
+			failed = &hostv1.Error{Code: "not_found", Message: fmt.Sprintf("secret %q: %v", name, err)}
+			break
 		}
 		values[name] = string(sec.Value)
 	}
-	return &hostv1.SecretsResponse{Values: values}
+	var sealedValues []byte
+	if len(values) > 0 {
+		bind := sealed.Binding{
+			Host:       req.GetHost(),
+			TenantID:   req.GetTenantId(),
+			FunctionID: req.GetFunctionId(),
+			Version:    req.GetVersion(),
+			Nonce:      req.GetNonce(),
+		}
+		if sealedValues, err = key.Seal(bind, values); err != nil {
+			return &hostv1.SecretsResponse{Error: &hostv1.Error{Code: "internal", Message: err.Error()}}
+		}
+	}
+	return &hostv1.SecretsResponse{Sealed: sealedValues, Error: failed}
+}
+
+// hostSecretsKey returns the sealing key live host name last sent, and
+// whether the host has heartbeated within HostTTL.
+func (s *Service) hostSecretsKey(name string) (key *sealed.PublicKey, live bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.hosts[name]
+	if !ok || time.Since(k.seen) > s.cfg.HostTTL {
+		return nil, false
+	}
+	return k.secretsKey, true
 }
 
 // versionSecrets is the set of secret names a version of one of this

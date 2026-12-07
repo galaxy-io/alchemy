@@ -53,6 +53,106 @@ Size JetStream file storage for the queue at its deepest, plus a day of invocati
 The function logs stream is in memory on purpose. The bucket is the lasting copy, so a NATS restart loses only what a live view would show.
 </Note>
 
+### Authentication and TLS
+
+In production, enable TLS and client authentication on NATS so unrelated pods in the cluster cannot join the bus, and give servers and hosts separate NATS identities with least-privilege subject permissions.
+
+Both binaries accept credentials through environment variables (choose at most one auth method):
+
+| Method | Environment variables | Helm (`eventBus.nats.auth`) |
+|---|---|---|
+| User/password | `NATS_USER`, `NATS_PASSWORD` | `enabled: true`, `type: userpass` (separate `server` and `host` users) |
+| Token | `NATS_TOKEN` | `enabled: true`, `type: token` |
+| NATS `.creds` (JWT + NKey) | `NATS_CREDS_FILE` | — |
+| NKey seed | `NATS_NKEY_FILE` | — |
+
+Credentials embedded in `NATS_URL` also work when no auth variable is set, and are redacted from logs and error messages.
+
+For private CAs or mTLS, set `NATS_TLS_CA` and optionally `NATS_TLS_CERT` with `NATS_TLS_KEY`, and use a `tls://` NATS URL.
+
+When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build/compile/describe requests:
+
+```text
+authorization {
+  users = [
+    {
+      user: "alchemy-server"
+      password: "<server-password>"
+      permissions: {
+        publish: {
+          allow: [
+            "invoke.>",
+            "host.*.build", "host.*.compile",
+            "host.describe", "host.instances", "host.secrets.invalidate",
+            "server.invocations", "server.*.heartbeat",
+            "invocation.*", "invocations.server",
+            "$JS.API.>", "$JS.ACK.INVOCATIONS.recorder.>", "$JS.ACK.LOGS.>",
+            "$JS.ACK.*.*.INVOCATIONS.recorder.>", "$JS.ACK.*.*.LOGS.>",
+            "$KV.INVOKE_LEASES.>", "$O.INVOKE_PAYLOADS.>"
+          ]
+        }
+        subscribe: {
+          allow: [
+            "host.*.heartbeat", "server.*.heartbeat",
+            "server.*.state", "server.*.result",
+            "server.invocations", "server.secrets",
+            "invocation.*", "_INBOX.>"
+          ]
+        }
+        allow_responses: true
+      }
+    }
+    {
+      user: "alchemy-host"
+      password: "<host-password>"
+      permissions: {
+        publish: {
+          allow: [
+            "host.*.heartbeat",
+            "server.*.state", "server.*.result", "server.secrets",
+            "invocation.*", "invocations.host", "logs.>",
+            "$JS.API.STREAM.INFO.INVOKE",
+            "$JS.API.STREAM.INFO.KV_INVOKE_LEASES",
+            "$JS.API.STREAM.INFO.KV_INVOKE_ATTEMPTS",
+            "$JS.API.STREAM.INFO.OBJ_INVOKE_PAYLOADS",
+            "$JS.API.STREAM.MSG.GET.KV_INVOKE_LEASES",
+            "$JS.API.STREAM.MSG.GET.KV_INVOKE_ATTEMPTS",
+            "$JS.API.STREAM.MSG.GET.OBJ_INVOKE_PAYLOADS",
+            "$JS.API.STREAM.PURGE.OBJ_INVOKE_PAYLOADS",
+            "$JS.API.DIRECT.GET.KV_INVOKE_LEASES.>",
+            "$JS.API.DIRECT.GET.KV_INVOKE_ATTEMPTS.>",
+            "$JS.API.DIRECT.GET.OBJ_INVOKE_PAYLOADS.>",
+            "$JS.API.CONSUMER.INFO.INVOKE.hosts",
+            "$JS.API.CONSUMER.MSG.NEXT.INVOKE.hosts",
+            "$JS.API.CONSUMER.CREATE.OBJ_INVOKE_PAYLOADS",
+            "$JS.API.CONSUMER.CREATE.OBJ_INVOKE_PAYLOADS.>",
+            "$JS.API.CONSUMER.INFO.OBJ_INVOKE_PAYLOADS.*",
+            "$JS.API.CONSUMER.DELETE.OBJ_INVOKE_PAYLOADS.*",
+            "$JS.API.CONSUMER.MSG.NEXT.OBJ_INVOKE_PAYLOADS.*",
+            "$JS.ACK.INVOKE.hosts.>", "$JS.ACK.OBJ_INVOKE_PAYLOADS.>",
+            "$JS.ACK.*.*.INVOKE.hosts.>", "$JS.ACK.*.*.OBJ_INVOKE_PAYLOADS.>",
+            "$KV.INVOKE_LEASES.lease.>", "$KV.INVOKE_ATTEMPTS.>",
+            "$O.INVOKE_PAYLOADS.>"
+          ]
+        }
+        subscribe: {
+          allow: [
+            "host.*.build", "host.*.compile",
+            "host.describe", "host.instances", "host.secrets.invalidate",
+            "_INBOX.>"
+          ]
+        }
+        allow_responses: { max: 1, expires: "10m" }
+      }
+    }
+  ]
+}
+```
+
+Each `$JS.ACK` entry appears twice. The form with `*.*` matches the acknowledgement subject NATS uses by default from 2.16, which adds a domain and an account hash. The host's reply window is ten minutes because a host answers a build or compile once, when it ends, and the two-minute default would drop the reply to a longer one.
+
+With these permissions, a host cannot subscribe to `server.secrets` to impersonate a server, cannot inject jobs on `invoke.>`, and cannot send build or compile commands to peer hosts.
+
 ## Buckets
 
 Both buckets take a URL. Use an S3 or GCS bucket:
