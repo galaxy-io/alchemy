@@ -398,6 +398,12 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 	defer cancel()
 	err = connect.NewError(connect.CodeUnavailable, errNoHosts)
 	for _, name := range hosts {
+		// Recorded first, so a start this server does not finish is found on its host.
+		if row.Host == "" {
+			if herr := s.store.SetSandboxHost(ctx, sqlcgen.SetSandboxHostParams{ID: row.ID, Host: name}); herr != nil {
+				return "", "", connect.NewError(connect.CodeInternal, fmt.Errorf("record the sandbox's host: %w", herr))
+			}
+		}
 		resp := &hostv1.StartSandboxResponse{}
 		rerr := s.bus.Request(startCtx, bus.HostSandboxStartSubject(name), req, resp)
 		switch {
@@ -415,6 +421,12 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 			continue
 		}
 		return name, "", hostError(resp.GetError())
+	}
+	if row.Host == "" {
+		// No host took it, so none holds a copy.
+		if herr := s.store.SetSandboxHost(ctx, sqlcgen.SetSandboxHostParams{ID: row.ID}); herr != nil {
+			s.log.Warn("clear the host of a sandbox no host took", "sandbox_id", row.ID, "err", herr)
+		}
 	}
 	return "", "", err
 }

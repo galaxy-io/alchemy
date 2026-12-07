@@ -23,6 +23,12 @@ SET status = 'starting', status_message = '', updated_at = now()
 WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted AND status IN ('stopped', 'failed')
 RETURNING *;
 
+-- name: SetSandboxHost :exec
+-- Records the host a start is about to ask, so a later start finds its copy.
+UPDATE sandboxes
+SET host = $2, updated_at = now()
+WHERE id = $1 AND status = 'starting';
+
 -- name: SetSandboxRunning :one
 -- Skips a sandbox deleted while it started, so its start can undo itself.
 UPDATE sandboxes

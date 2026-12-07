@@ -4,7 +4,9 @@ import (
 	"context"
 	"time"
 
+	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
+	"github.com/galaxy-io/alchemy/internal/bus"
 )
 
 const (
@@ -57,9 +59,12 @@ func (s *Service) reconcileSandboxes() {
 func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, now time.Time, gone map[string]time.Time, missing map[string]bool) {
 	if row.Status == sqlcgen.SandboxStatusStarting {
 		if limit := s.cfg.BuildTimeout + 4*sandboxStartMargin; now.Sub(row.UpdatedAt.Time) > limit {
-			if _, err := s.store.SetSandboxFailed(ctx, sqlcgen.SetSandboxFailedParams{ID: row.ID, StatusMessage: "the server starting the sandbox went away"}); err != nil {
+			failed, err := s.store.SetSandboxFailed(ctx, sqlcgen.SetSandboxFailedParams{ID: row.ID, StatusMessage: "the server starting the sandbox went away"})
+			if err != nil {
 				s.log.Warn("fail abandoned sandbox start", "sandbox_id", row.ID, "err", err)
+				return
 			}
+			s.stopAbandoned(ctx, failed)
 		}
 		return
 	}
@@ -85,6 +90,24 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 		if _, err := s.store.SetSandboxStopped(ctx, row.ID); err != nil {
 			s.log.Warn("mark sandbox stopped", "sandbox_id", row.ID, "err", err)
 		}
+	}
+}
+
+// stopAbandoned stops what the host may have booted for a start no server
+// finished. The disk stays for the next start.
+func (s *Service) stopAbandoned(ctx context.Context, row *sqlcgen.Sandbox) {
+	if row.Host == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, sandboxStopTimeout)
+	defer cancel()
+	resp := &hostv1.StopSandboxResponse{}
+	err := s.hostRequest(ctx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp)
+	if err == nil {
+		err = hostError(resp.GetError())
+	}
+	if err != nil {
+		s.log.Warn("stop abandoned sandbox", "sandbox_id", row.ID, "host", row.Host, "err", err)
 	}
 }
 
