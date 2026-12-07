@@ -1,0 +1,123 @@
+package server
+
+import (
+	"context"
+	"time"
+
+	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
+	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
+	"github.com/galaxy-io/alchemy/internal/bus"
+)
+
+const (
+	// sandboxReconcileInterval is how often stored sandboxes are checked
+	// against what hosts say.
+	sandboxReconcileInterval = 10 * time.Second
+	// sandboxHostGrace is how long a host may be gone, such as through a
+	// restart, before its sandboxes are lost.
+	sandboxHostGrace = 2 * time.Minute
+	// sandboxUnlistedGrace is how long a running sandbox may be missing
+	// from its host's heartbeat, which trails a start.
+	sandboxUnlistedGrace = 30 * time.Second
+)
+
+// reconcileSandboxes keeps stored sandboxes true to their hosts until the
+// service stops: a sandbox whose host stays gone is lost, one a restarted
+// host no longer runs is stopped, and a start no server finished has
+// failed. Every server runs it, and each change applies once.
+func (s *Service) reconcileSandboxes() {
+	ticker := time.NewTicker(sandboxReconcileInterval)
+	defer ticker.Stop()
+	// gone is when each host was first seen missing.
+	gone := make(map[string]time.Time)
+	for {
+		select {
+		case <-s.background.Done():
+			return
+		case <-ticker.C:
+		}
+		rows, err := s.store.ListPlacedSandboxes(s.background)
+		if err != nil {
+			s.log.Warn("list sandboxes to reconcile", "err", err)
+			continue
+		}
+		now := time.Now()
+		missing := make(map[string]bool)
+		for _, row := range rows {
+			s.reconcileSandbox(s.background, row, now, gone, missing)
+		}
+		for host := range gone {
+			if !missing[host] {
+				delete(gone, host)
+			}
+		}
+	}
+}
+
+// reconcileSandbox applies what row's host says to row. It notes a host
+// that is not up in missing, and in gone when it is new there.
+func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, now time.Time, gone map[string]time.Time, missing map[string]bool) {
+	if row.Status == sqlcgen.SandboxStatusStarting {
+		if limit := s.cfg.BuildTimeout + 4*sandboxStartMargin; now.Sub(row.UpdatedAt.Time) > limit {
+			failed, err := s.store.SetSandboxFailed(ctx, sqlcgen.SetSandboxFailedParams{ID: row.ID, StatusMessage: "the server starting the sandbox went away"})
+			if err != nil {
+				s.log.Warn("fail abandoned sandbox start", "sandbox_id", row.ID, "err", err)
+				return
+			}
+			s.stopAbandoned(ctx, failed)
+		}
+		return
+	}
+	if row.Host == "" {
+		return
+	}
+	up, runs := s.hostRuns(row.Host, row.ID)
+	if !up {
+		missing[row.Host] = true
+		since, ok := gone[row.Host]
+		if !ok {
+			gone[row.Host] = now
+			return
+		}
+		if now.Sub(since) > sandboxHostGrace {
+			if err := s.store.SetSandboxLost(ctx, sqlcgen.SetSandboxLostParams{ID: row.ID, StatusMessage: "host " + row.Host + " is gone, and the disk with it", Was: row.Status, Host: row.Host}); err != nil {
+				s.log.Warn("mark sandbox lost", "sandbox_id", row.ID, "err", err)
+			}
+		}
+		return
+	}
+	if row.Status == sqlcgen.SandboxStatusRunning && !runs && now.Sub(row.UpdatedAt.Time) > sandboxUnlistedGrace {
+		if _, err := s.store.SetSandboxStopped(ctx, row.ID); err != nil {
+			s.log.Warn("mark sandbox stopped", "sandbox_id", row.ID, "err", err)
+		}
+	}
+}
+
+// stopAbandoned stops what the host may have booted for a start no server
+// finished. The disk stays for the next start.
+func (s *Service) stopAbandoned(ctx context.Context, row *sqlcgen.Sandbox) {
+	if row.Host == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, sandboxStopTimeout)
+	defer cancel()
+	resp := &hostv1.StopSandboxResponse{}
+	err := s.hostRequest(ctx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp)
+	if err == nil {
+		err = hostError(resp.GetError())
+	}
+	if err != nil {
+		s.log.Warn("stop abandoned sandbox", "sandbox_id", row.ID, "host", row.Host, "err", err)
+	}
+}
+
+// hostRuns reports whether host is up and whether it runs sandbox id.
+func (s *Service) hostRuns(host, id string) (up, runs bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := s.hosts[host]
+	if k == nil || time.Since(k.seen) > s.cfg.HostTTL {
+		return false, false
+	}
+	return true, k.sandboxes[id]
+}

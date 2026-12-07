@@ -19,7 +19,10 @@ type knownHost struct {
 	host      *functionsv1.Host
 	artifacts map[string]*hostv1.ArtifactState // what it holds, by artifact id
 	running   []*hostv1.FunctionRunning        // what it runs, by function
-	seen      time.Time
+	sandboxes map[string]bool                  // the sandboxes it runs, by id
+	// streamAddr is where it serves streams; empty when it serves none.
+	streamAddr string
+	seen       time.Time
 	// secretsKey is the public key its secret values are sealed to.
 	secretsKey *sealed.PublicKey
 }
@@ -136,8 +139,20 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 			s.log.Warn("invalid host secrets key", "host", msg.GetHost().GetHostname(), "err", err)
 		}
 	}
+	sandboxes := make(map[string]bool, len(msg.GetSandboxes()))
+	for _, id := range msg.GetSandboxes() {
+		sandboxes[id] = true
+	}
 	s.mu.Lock()
-	s.hosts[msg.GetHost().GetHostname()] = &knownHost{host: msg.GetHost(), artifacts: artifacts, running: msg.GetRunning(), seen: time.Now(), secretsKey: secretsKey}
+	s.hosts[msg.GetHost().GetHostname()] = &knownHost{
+		host:       msg.GetHost(),
+		artifacts:  artifacts,
+		running:    msg.GetRunning(),
+		sandboxes:  sandboxes,
+		streamAddr: msg.GetStreamAddr(),
+		seen:       time.Now(),
+		secretsKey: secretsKey,
+	}
 	s.mu.Unlock()
 	return nil
 }

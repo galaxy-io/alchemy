@@ -17,18 +17,26 @@ type Scaling struct {
 	SlotsInUse int `json:"slotsInUse"`
 	// Waiting is invocations queued that no host has taken.
 	Waiting int `json:"waiting"`
-	// Demand is the invocations queued and the ones hosts hold: the slots
-	// wanted right now.
+	// Sandboxes is the sandboxes starting and running.
+	Sandboxes int `json:"sandboxes"`
+	// Demand is the invocations queued and the ones hosts hold, and one for
+	// each sandbox, so hosts stay up while sandboxes run: the slots wanted
+	// right now.
 	Demand int `json:"demand"`
 }
 
-// Scaling reads the queue's depth and sums live hosts' last heartbeats.
+// Scaling reads the queue's depth, counts the sandboxes and sums live
+// hosts' last heartbeats.
 func (s *Service) Scaling(ctx context.Context) (Scaling, error) {
 	waiting, running, err := s.queue.Depth(ctx)
 	if err != nil {
 		return Scaling{}, err
 	}
-	out := Scaling{Waiting: waiting, Demand: waiting + running}
+	sandboxes, err := s.store.CountRunningSandboxes(ctx)
+	if err != nil {
+		return Scaling{}, err
+	}
+	out := Scaling{Waiting: waiting, Sandboxes: int(sandboxes), Demand: waiting + running + int(sandboxes)}
 	s.mu.Lock()
 	for _, k := range s.hosts {
 		if time.Since(k.seen) > s.cfg.HostTTL {

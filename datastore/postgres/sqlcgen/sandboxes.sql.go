@@ -332,6 +332,23 @@ func (q *Queries) SetSandboxFailed(ctx context.Context, arg SetSandboxFailedPara
 	return &i, err
 }
 
+const setSandboxHost = `-- name: SetSandboxHost :exec
+UPDATE sandboxes
+SET host = $2, updated_at = now()
+WHERE id = $1 AND status = 'starting'
+`
+
+type SetSandboxHostParams struct {
+	ID   string
+	Host string
+}
+
+// Records the host a start is about to ask, so a later start finds its copy.
+func (q *Queries) SetSandboxHost(ctx context.Context, arg SetSandboxHostParams) error {
+	_, err := q.db.Exec(ctx, setSandboxHost, arg.ID, arg.Host)
+	return err
+}
+
 const setSandboxLost = `-- name: SetSandboxLost :exec
 UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()

@@ -27,6 +27,7 @@ import (
 
 	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
 	"github.com/galaxy-io/alchemy/api/metrics/v1/metricsv1connect"
+	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	"github.com/galaxy-io/alchemy/cmd/internal/bus"
 	"github.com/galaxy-io/alchemy/cmd/internal/identity"
 	"github.com/galaxy-io/alchemy/cmd/internal/logger"
@@ -185,6 +186,7 @@ func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, intercep
 	mux := http.NewServeMux()
 	mux.Handle(functionsv1connect.NewFunctionsServiceHandler(svc, opts))
 	mux.Handle(metricsv1connect.NewMetricsServiceHandler(svc.NewMetricsService(), opts))
+	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(svc.NewSandboxesService(), opts))
 	mux.Handle(authv1connect.NewAuthServiceHandler(auth, opts))
 	mux.Handle("POST /functions/{function}/invoke", interceptor.Handler(functionsv1connect.FunctionsServiceInvokeProcedure, http.HandlerFunc(svc.InvokeHTTP)))
 	mux.Handle("GET /invocations/{id}", interceptor.Handler(functionsv1connect.FunctionsServiceGetInvocationProcedure, http.HandlerFunc(svc.GetInvocationHTTP)))

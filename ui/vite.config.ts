@@ -12,6 +12,7 @@ const API_PROXY_TARGET = process.env.API_PROXY_TARGET ?? "http://localhost:8780"
 const API_SERVICE_PATHS = [
   "/functions.v1.FunctionsService",
   "/metrics.v1.MetricsService",
+  "/sandboxes.v1.SandboxesService",
   "/auth.v1.AuthService",
 ];
 
