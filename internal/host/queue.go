@@ -24,6 +24,8 @@ const (
 	pullWait = 5 * time.Second
 	// pullBackoff is how long a puller waits after the queue failed it.
 	pullBackoff = time.Second
+	// parkPoll is how often a puller checks whether a sandbox holds its slot.
+	parkPoll = time.Second
 	// keepAlive is how often a host tells the queue it still holds an
 	// invocation and renews its lease, well within the queue's ack wait.
 	keepAlive = 10 * time.Second
@@ -58,11 +60,19 @@ func (h *Host) openQueue(ctx context.Context) (*bus.InvokeQueue, error) {
 }
 
 // pull takes invocations from the queue until ctx ends, which is when the
-// host starts shutting down. Each of the host's slots runs one puller, so
-// the host never holds more invocations than it can run. What a puller
-// took runs on the host's background context, so shutdown lets it finish.
-func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue) {
+// host starts shutting down. Each of the host's slots runs one puller,
+// parked while a sandbox holds the slot, so the host never holds more
+// invocations than it can run. What a puller took runs on the host's
+// background context, so shutdown lets it finish.
+func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue, seat int) {
 	for ctx.Err() == nil {
+		if h.parked(seat) {
+			select {
+			case <-ctx.Done():
+			case <-time.After(parkPoll):
+			}
+			continue
+		}
 		p, err := q.Next(ctx, pullWait)
 		switch {
 		case ctx.Err() != nil:
@@ -84,8 +94,32 @@ func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue) {
 			_ = p.Retry(0)
 			return
 		}
-		h.take(h.background, q, p)
+		h.take(h.background, q, p, seat)
 		h.handlers.Done()
+	}
+}
+
+// parked reports whether a sandbox holds the slot puller seat would fill.
+func (h *Host) parked(seat int) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return seat < len(h.sandboxes)
+}
+
+// takeSlot takes a slot for the invocation puller seat holds. It reports
+// false once ctx ends or a sandbox has taken that puller's slot.
+func (h *Host) takeSlot(ctx context.Context, seat int) bool {
+	for {
+		select {
+		case h.slots <- struct{}{}:
+			return true
+		case <-ctx.Done():
+			return false
+		case <-time.After(parkPoll):
+			if h.parked(seat) {
+				return false
+			}
+		}
 	}
 }
 
@@ -93,7 +127,7 @@ func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue) {
 // deadline, and otherwise takes a slot, has its artifact built when this
 // host lacks it, waits in the queue again while its function is at
 // max_concurrency, and runs. Each attempt ends in settle.
-func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
+func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat int) {
 	req := p.Request
 	inv := req.GetInvocation()
 	log := h.log.With("invocation_id", inv.GetId(), "artifact_id", req.GetArtifact().GetId())
@@ -133,13 +167,11 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 	stop := h.keepAlive(ctx, p, &lease, log)
 	defer stop()
 
-	select {
-	case h.slots <- struct{}{}:
-		defer func() { <-h.slots }()
-	case <-ctx.Done():
+	if !h.takeSlot(ctx, seat) {
 		_ = p.Retry(0)
 		return
 	}
+	defer func() { <-h.slots }()
 
 	var resp *hostv1.InvokeResponse
 	var rec *functionsv1.Invocation

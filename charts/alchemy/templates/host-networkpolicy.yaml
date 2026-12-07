@@ -1,0 +1,24 @@
+{{- if .Values.host.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "alchemy.host.fullname" . }}
+  namespace: {{ include "alchemy.namespace" . }}
+  labels:
+    {{- include "alchemy.host.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "alchemy.host.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  # The stream port runs commands in sandboxes, so only servers reach it.
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "alchemy.server.selectorLabels" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: {{ int .Values.host.streamPort }}
+{{- end }}

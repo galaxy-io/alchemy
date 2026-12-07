@@ -391,7 +391,17 @@ host:
   # -- Affinity for hosts, merged with the built-in anti-affinity that keeps one host per node.
   affinity: {}
 
+  # -- Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial
+  # each host's pod address on it.
+  streamPort: 8790
+  networkPolicy:
+    # -- Allow traffic into host pods only from server pods, on the stream
+    # port. The port takes no credentials, so turn this off only where
+    # something else limits who reaches it. Needs a network plugin that
+    # enforces NetworkPolicy.
+    enabled: true
   # -- Instances a host runs at once, busy and warm together (`MAX_INSTANCES`).
+  # A sandbox holds one while it is up.
   maxInstances: 8
   # -- Guest memory in MiB the host may commit across its instances
   # (`MEMORY_BUDGET_MIB`). 0 means no limit. Guest memory is charged to the

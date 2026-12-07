@@ -73,10 +73,16 @@ func (d *Driver) ensureDisk(ctx context.Context, id string, mib uint32) error {
 	return os.Rename(tmp, out)
 }
 
-// RemoveDisk deletes id's disk. A running microVM keeps its link to it.
+// RemoveDisk deletes id's disk, unless a microVM holds it.
 func (d *Driver) RemoveDisk(id string) error {
 	if !diskID.MatchString(id) {
 		return fmt.Errorf("sandbox id %q cannot name a disk", id)
+	}
+	// Held across the removal, so no start claims the disk halfway.
+	d.sandboxesMu.Lock()
+	defer d.sandboxesMu.Unlock()
+	if d.sandboxes[id] {
+		return fmt.Errorf("sandbox %q is running", id)
 	}
 	if err := os.Remove(d.diskPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
