@@ -20,7 +20,7 @@ import (
 // again after each failed attempt up to the call's or the function's
 // retries, and records every attempt. Its output is dropped.
 func (s *Service) InvokeAsync(ctx context.Context, req *connect.Request[functionsv1.InvokeAsyncRequest]) (*connect.Response[functionsv1.InvokeAsyncResponse], error) {
-	cv, err := s.resolve(ctx, req.Msg.GetFunctionId(), req.Msg.GetVersion())
+	cv, err := s.resolve(ctx, req.Msg.GetFunctionId(), req.Msg.Version)
 	if err != nil {
 		return nil, err
 	}

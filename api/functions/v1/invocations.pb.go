@@ -366,15 +366,15 @@ func (x *InvocationStats) GetTotalUs() int64 {
 	return 0
 }
 
-// Invoke runs a function synchronously. version 0 runs the function's
-// current_version; any other value pins that version. input is opaque to the
+// Invoke runs a function synchronously. Without version it runs the
+// function's current_version; with one it pins that version. input is opaque to the
 // platform: the version's contract says what it must be (a JSON value for a
 // JSON Schema contract, an Arrow IPC stream for an Arrow contract) and
 // checks it before anything runs.
 type InvokeRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	FunctionId string                 `protobuf:"bytes,1,opt,name=function_id,json=functionId,proto3" json:"function_id,omitempty"`
-	Version    int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Version    *int64                 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	Input      []byte                 `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
 	// idempotency_key makes the call safe to retry. Within the server's
 	// idempotency window, every call to the same function with the same key
@@ -429,8 +429,8 @@ func (x *InvokeRequest) GetFunctionId() string {
 }
 
 func (x *InvokeRequest) GetVersion() int64 {
-	if x != nil {
-		return x.Version
+	if x != nil && x.Version != nil {
+		return *x.Version
 	}
 	return 0
 }
@@ -591,7 +591,7 @@ func (*InvokeResponse_Error) isInvokeResponse_Result() {}
 type InvokeAsyncRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	FunctionId     string                 `protobuf:"bytes,1,opt,name=function_id,json=functionId,proto3" json:"function_id,omitempty"`
-	Version        int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Version        *int64                 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	Input          []byte                 `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
 	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	Retries        *int32                 `protobuf:"varint,5,opt,name=retries,proto3,oneof" json:"retries,omitempty"`
@@ -637,8 +637,8 @@ func (x *InvokeAsyncRequest) GetFunctionId() string {
 }
 
 func (x *InvokeAsyncRequest) GetVersion() int64 {
-	if x != nil {
-		return x.Version
+	if x != nil && x.Version != nil {
+		return *x.Version
 	}
 	return 0
 }
@@ -1409,14 +1409,16 @@ const file_functions_v1_invocations_proto_rawDesc = "" +
 	"\n" +
 	"acquire_us\x18\x02 \x01(\x03R\tacquireUs\x12\x15\n" +
 	"\x06run_us\x18\x03 \x01(\x03R\x05runUs\x12\x19\n" +
-	"\btotal_us\x18\x04 \x01(\x03R\atotalUs\"\xb4\x01\n" +
+	"\btotal_us\x18\x04 \x01(\x03R\atotalUs\"\xc5\x01\n" +
 	"\rInvokeRequest\x12\x1f\n" +
 	"\vfunction_id\x18\x01 \x01(\tR\n" +
-	"functionId\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x14\n" +
+	"functionId\x12\x1d\n" +
+	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01\x12\x14\n" +
 	"\x05input\x18\x03 \x01(\fR\x05input\x12'\n" +
 	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
-	"\aretries\x18\x05 \x01(\x05H\x00R\aretries\x88\x01\x01B\n" +
+	"\aretries\x18\x05 \x01(\x05H\x01R\aretries\x88\x01\x01B\n" +
+	"\n" +
+	"\b_versionB\n" +
 	"\n" +
 	"\b_retries\"\x95\x02\n" +
 	"\x0eInvokeResponse\x12#\n" +
@@ -1427,14 +1429,16 @@ const file_functions_v1_invocations_proto_rawDesc = "" +
 	"\x05stats\x18\x05 \x01(\v2\x1d.functions.v1.InvocationStatsR\x05stats\x12\x1a\n" +
 	"\breplayed\x18\x06 \x01(\bR\breplayed\x12\x1a\n" +
 	"\battempts\x18\a \x01(\x05R\battemptsB\b\n" +
-	"\x06result\"\xb9\x01\n" +
+	"\x06result\"\xca\x01\n" +
 	"\x12InvokeAsyncRequest\x12\x1f\n" +
 	"\vfunction_id\x18\x01 \x01(\tR\n" +
-	"functionId\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x14\n" +
+	"functionId\x12\x1d\n" +
+	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01\x12\x14\n" +
 	"\x05input\x18\x03 \x01(\fR\x05input\x12'\n" +
 	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
-	"\aretries\x18\x05 \x01(\x05H\x00R\aretries\x88\x01\x01B\n" +
+	"\aretries\x18\x05 \x01(\x05H\x01R\aretries\x88\x01\x01B\n" +
+	"\n" +
+	"\b_versionB\n" +
 	"\n" +
 	"\b_retries\"V\n" +
 	"\x13InvokeAsyncResponse\x12#\n" +

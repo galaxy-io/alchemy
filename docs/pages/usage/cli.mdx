@@ -78,7 +78,7 @@ cat input.json | alchemy invoke <function-id> | jq .
 |---|---|
 | `-d`, `--data` | The input as a string |
 | `-f`, `--file` | The input from a file, or `-` for stdin |
-| `--version` | Pins a version. Absent runs the current version |
+| `--version` | Pins a version. Absent or `latest` runs the current version |
 | `--async` | Queues the call and prints its invocation |
 | `--arrow` | Sends the input as an Arrow IPC stream, for an Arrow contract |
 

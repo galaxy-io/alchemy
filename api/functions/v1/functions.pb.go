@@ -1666,10 +1666,12 @@ func (x *CreateFunctionVersionResponse) GetVersion() *FunctionVersion {
 	return nil
 }
 
+// GetFunctionVersion reads one version. Without version it reads the
+// function's current_version, as Invoke runs it.
 type GetFunctionVersionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FunctionId    string                 `protobuf:"bytes,1,opt,name=function_id,json=functionId,proto3" json:"function_id,omitempty"`
-	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Version       *int64                 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1712,8 +1714,8 @@ func (x *GetFunctionVersionRequest) GetFunctionId() string {
 }
 
 func (x *GetFunctionVersionRequest) GetVersion() int64 {
-	if x != nil {
-		return x.Version
+	if x != nil && x.Version != nil {
+		return *x.Version
 	}
 	return 0
 }
@@ -2015,11 +2017,13 @@ const file_functions_v1_functions_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"X\n" +
 	"\x1dCreateFunctionVersionResponse\x127\n" +
-	"\aversion\x18\x01 \x01(\v2\x1d.functions.v1.FunctionVersionR\aversion\"V\n" +
+	"\aversion\x18\x01 \x01(\v2\x1d.functions.v1.FunctionVersionR\aversion\"g\n" +
 	"\x19GetFunctionVersionRequest\x12\x1f\n" +
 	"\vfunction_id\x18\x01 \x01(\tR\n" +
-	"functionId\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x03R\aversion\"U\n" +
+	"functionId\x12\x1d\n" +
+	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
+	"\n" +
+	"\b_version\"U\n" +
 	"\x1aGetFunctionVersionResponse\x127\n" +
 	"\aversion\x18\x01 \x01(\v2\x1d.functions.v1.FunctionVersionR\aversion\"\x7f\n" +
 	"\x1bListFunctionVersionsRequest\x12\x1f\n" +
@@ -2147,6 +2151,7 @@ func file_functions_v1_functions_proto_init() {
 	file_functions_v1_pagination_proto_init()
 	file_functions_v1_functions_proto_msgTypes[11].OneofWrappers = []any{}
 	file_functions_v1_functions_proto_msgTypes[13].OneofWrappers = []any{}
+	file_functions_v1_functions_proto_msgTypes[23].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
