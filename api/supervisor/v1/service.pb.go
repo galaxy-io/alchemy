@@ -27,14 +27,15 @@ const file_supervisor_v1_service_proto_rawDesc = "" +
 	"\x1bsupervisor/v1/service.proto\x12\rsupervisor.v1\x1a\x1bsupervisor/v1/sandbox.proto\x1a\x1esupervisor/v1/supervisor.proto2\xa0\x01\n" +
 	"\x11SupervisorService\x12B\n" +
 	"\x05Start\x12\x1b.supervisor.v1.StartRequest\x1a\x1c.supervisor.v1.StartResponse\x12G\n" +
-	"\x06Invoke\x12\x1c.supervisor.v1.InvokeRequest\x1a\x1d.supervisor.v1.InvokeResponse0\x012\xd3\x03\n" +
+	"\x06Invoke\x12\x1c.supervisor.v1.InvokeRequest\x1a\x1d.supervisor.v1.InvokeResponse0\x012\x97\x04\n" +
 	"\x0eSandboxService\x12B\n" +
 	"\x05Mount\x12\x1b.supervisor.v1.MountRequest\x1a\x1c.supervisor.v1.MountResponse\x12A\n" +
 	"\x04Exec\x12\x1a.supervisor.v1.ExecRequest\x1a\x1b.supervisor.v1.ExecResponse0\x01\x12P\n" +
 	"\tOpenShell\x12\x1f.supervisor.v1.OpenShellRequest\x1a .supervisor.v1.OpenShellResponse0\x01\x12Q\n" +
 	"\n" +
 	"WriteShell\x12 .supervisor.v1.WriteShellRequest\x1a!.supervisor.v1.WriteShellResponse\x12T\n" +
-	"\vResizeShell\x12!.supervisor.v1.ResizeShellRequest\x1a\".supervisor.v1.ResizeShellResponse\x12?\n" +
+	"\vResizeShell\x12!.supervisor.v1.ResizeShellRequest\x1a\".supervisor.v1.ResizeShellResponse\x12B\n" +
+	"\x05Stats\x12\x1b.supervisor.v1.StatsRequest\x1a\x1c.supervisor.v1.StatsResponse\x12?\n" +
 	"\x04Stop\x12\x1a.supervisor.v1.StopRequest\x1a\x1b.supervisor.v1.StopResponseB\xb3\x01\n" +
 	"\x11com.supervisor.v1B\fServiceProtoP\x01Z;github.com/galaxy-io/alchemy/api/supervisor/v1;supervisorv1\xa2\x02\x03SXX\xaa\x02\rSupervisor.V1\xca\x02\rSupervisor\\V1\xe2\x02\x19Supervisor\\V1\\GPBMetadata\xea\x02\x0eSupervisor::V1b\x06proto3"
 
@@ -46,15 +47,17 @@ var file_supervisor_v1_service_proto_goTypes = []any{
 	(*OpenShellRequest)(nil),    // 4: supervisor.v1.OpenShellRequest
 	(*WriteShellRequest)(nil),   // 5: supervisor.v1.WriteShellRequest
 	(*ResizeShellRequest)(nil),  // 6: supervisor.v1.ResizeShellRequest
-	(*StopRequest)(nil),         // 7: supervisor.v1.StopRequest
-	(*StartResponse)(nil),       // 8: supervisor.v1.StartResponse
-	(*InvokeResponse)(nil),      // 9: supervisor.v1.InvokeResponse
-	(*MountResponse)(nil),       // 10: supervisor.v1.MountResponse
-	(*ExecResponse)(nil),        // 11: supervisor.v1.ExecResponse
-	(*OpenShellResponse)(nil),   // 12: supervisor.v1.OpenShellResponse
-	(*WriteShellResponse)(nil),  // 13: supervisor.v1.WriteShellResponse
-	(*ResizeShellResponse)(nil), // 14: supervisor.v1.ResizeShellResponse
-	(*StopResponse)(nil),        // 15: supervisor.v1.StopResponse
+	(*StatsRequest)(nil),        // 7: supervisor.v1.StatsRequest
+	(*StopRequest)(nil),         // 8: supervisor.v1.StopRequest
+	(*StartResponse)(nil),       // 9: supervisor.v1.StartResponse
+	(*InvokeResponse)(nil),      // 10: supervisor.v1.InvokeResponse
+	(*MountResponse)(nil),       // 11: supervisor.v1.MountResponse
+	(*ExecResponse)(nil),        // 12: supervisor.v1.ExecResponse
+	(*OpenShellResponse)(nil),   // 13: supervisor.v1.OpenShellResponse
+	(*WriteShellResponse)(nil),  // 14: supervisor.v1.WriteShellResponse
+	(*ResizeShellResponse)(nil), // 15: supervisor.v1.ResizeShellResponse
+	(*StatsResponse)(nil),       // 16: supervisor.v1.StatsResponse
+	(*StopResponse)(nil),        // 17: supervisor.v1.StopResponse
 }
 var file_supervisor_v1_service_proto_depIdxs = []int32{
 	0,  // 0: supervisor.v1.SupervisorService.Start:input_type -> supervisor.v1.StartRequest
@@ -64,17 +67,19 @@ var file_supervisor_v1_service_proto_depIdxs = []int32{
 	4,  // 4: supervisor.v1.SandboxService.OpenShell:input_type -> supervisor.v1.OpenShellRequest
 	5,  // 5: supervisor.v1.SandboxService.WriteShell:input_type -> supervisor.v1.WriteShellRequest
 	6,  // 6: supervisor.v1.SandboxService.ResizeShell:input_type -> supervisor.v1.ResizeShellRequest
-	7,  // 7: supervisor.v1.SandboxService.Stop:input_type -> supervisor.v1.StopRequest
-	8,  // 8: supervisor.v1.SupervisorService.Start:output_type -> supervisor.v1.StartResponse
-	9,  // 9: supervisor.v1.SupervisorService.Invoke:output_type -> supervisor.v1.InvokeResponse
-	10, // 10: supervisor.v1.SandboxService.Mount:output_type -> supervisor.v1.MountResponse
-	11, // 11: supervisor.v1.SandboxService.Exec:output_type -> supervisor.v1.ExecResponse
-	12, // 12: supervisor.v1.SandboxService.OpenShell:output_type -> supervisor.v1.OpenShellResponse
-	13, // 13: supervisor.v1.SandboxService.WriteShell:output_type -> supervisor.v1.WriteShellResponse
-	14, // 14: supervisor.v1.SandboxService.ResizeShell:output_type -> supervisor.v1.ResizeShellResponse
-	15, // 15: supervisor.v1.SandboxService.Stop:output_type -> supervisor.v1.StopResponse
-	8,  // [8:16] is the sub-list for method output_type
-	0,  // [0:8] is the sub-list for method input_type
+	7,  // 7: supervisor.v1.SandboxService.Stats:input_type -> supervisor.v1.StatsRequest
+	8,  // 8: supervisor.v1.SandboxService.Stop:input_type -> supervisor.v1.StopRequest
+	9,  // 9: supervisor.v1.SupervisorService.Start:output_type -> supervisor.v1.StartResponse
+	10, // 10: supervisor.v1.SupervisorService.Invoke:output_type -> supervisor.v1.InvokeResponse
+	11, // 11: supervisor.v1.SandboxService.Mount:output_type -> supervisor.v1.MountResponse
+	12, // 12: supervisor.v1.SandboxService.Exec:output_type -> supervisor.v1.ExecResponse
+	13, // 13: supervisor.v1.SandboxService.OpenShell:output_type -> supervisor.v1.OpenShellResponse
+	14, // 14: supervisor.v1.SandboxService.WriteShell:output_type -> supervisor.v1.WriteShellResponse
+	15, // 15: supervisor.v1.SandboxService.ResizeShell:output_type -> supervisor.v1.ResizeShellResponse
+	16, // 16: supervisor.v1.SandboxService.Stats:output_type -> supervisor.v1.StatsResponse
+	17, // 17: supervisor.v1.SandboxService.Stop:output_type -> supervisor.v1.StopResponse
+	9,  // [9:18] is the sub-list for method output_type
+	0,  // [0:9] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

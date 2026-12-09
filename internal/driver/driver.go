@@ -123,6 +123,8 @@ type SandboxInstance interface {
 	WriteShell(ctx context.Context, req *supervisorv1.WriteShellRequest) error
 	// ResizeShell changes an open terminal session's window size.
 	ResizeShell(ctx context.Context, req *supervisorv1.ResizeShellRequest) error
+	// Stats reads what the guest uses right now.
+	Stats(ctx context.Context) (*supervisorv1.StatsResponse, error)
 	// Exited is closed once the instance is gone, stopped or not.
 	Exited() <-chan struct{}
 	// Stop ends the guest's processes, flushes the disk and destroys the

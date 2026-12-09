@@ -850,6 +850,121 @@ func (*ResizeShellResponse) Descriptor() ([]byte, []int) {
 	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{13}
 }
 
+type StatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatsRequest) Reset() {
+	*x = StatsRequest{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsRequest) ProtoMessage() {}
+
+func (x *StatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsRequest.ProtoReflect.Descriptor instead.
+func (*StatsRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{14}
+}
+
+// StatsResponse is what the guest uses right now.
+type StatsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// cpu_usage is the share of every CPU that was busy since the call before, from 0 to 1.
+	CpuUsage         float64 `protobuf:"fixed64,1,opt,name=cpu_usage,json=cpuUsage,proto3" json:"cpu_usage,omitempty"`
+	MemoryUsedBytes  uint64  `protobuf:"varint,2,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3" json:"memory_used_bytes,omitempty"`
+	MemoryTotalBytes uint64  `protobuf:"varint,3,opt,name=memory_total_bytes,json=memoryTotalBytes,proto3" json:"memory_total_bytes,omitempty"`
+	// disk is the root filesystem.
+	DiskUsedBytes  uint64 `protobuf:"varint,4,opt,name=disk_used_bytes,json=diskUsedBytes,proto3" json:"disk_used_bytes,omitempty"`
+	DiskTotalBytes uint64 `protobuf:"varint,5,opt,name=disk_total_bytes,json=diskTotalBytes,proto3" json:"disk_total_bytes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *StatsResponse) Reset() {
+	*x = StatsResponse{}
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsResponse) ProtoMessage() {}
+
+func (x *StatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_sandbox_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsResponse.ProtoReflect.Descriptor instead.
+func (*StatsResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *StatsResponse) GetCpuUsage() float64 {
+	if x != nil {
+		return x.CpuUsage
+	}
+	return 0
+}
+
+func (x *StatsResponse) GetMemoryUsedBytes() uint64 {
+	if x != nil {
+		return x.MemoryUsedBytes
+	}
+	return 0
+}
+
+func (x *StatsResponse) GetMemoryTotalBytes() uint64 {
+	if x != nil {
+		return x.MemoryTotalBytes
+	}
+	return 0
+}
+
+func (x *StatsResponse) GetDiskUsedBytes() uint64 {
+	if x != nil {
+		return x.DiskUsedBytes
+	}
+	return 0
+}
+
+func (x *StatsResponse) GetDiskTotalBytes() uint64 {
+	if x != nil {
+		return x.DiskTotalBytes
+	}
+	return 0
+}
+
 var File_supervisor_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_sandbox_proto_rawDesc = "" +
@@ -917,7 +1032,14 @@ const file_supervisor_v1_sandbox_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x12\n" +
 	"\x04rows\x18\x02 \x01(\rR\x04rows\x12\x12\n" +
 	"\x04cols\x18\x03 \x01(\rR\x04cols\"\x15\n" +
-	"\x13ResizeShellResponseB\xb3\x01\n" +
+	"\x13ResizeShellResponse\"\x0e\n" +
+	"\fStatsRequest\"\xd8\x01\n" +
+	"\rStatsResponse\x12\x1b\n" +
+	"\tcpu_usage\x18\x01 \x01(\x01R\bcpuUsage\x12*\n" +
+	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytes\x12,\n" +
+	"\x12memory_total_bytes\x18\x03 \x01(\x04R\x10memoryTotalBytes\x12&\n" +
+	"\x0fdisk_used_bytes\x18\x04 \x01(\x04R\rdiskUsedBytes\x12(\n" +
+	"\x10disk_total_bytes\x18\x05 \x01(\x04R\x0ediskTotalBytesB\xb3\x01\n" +
 	"\x11com.supervisor.v1B\fSandboxProtoP\x01Z;github.com/galaxy-io/alchemy/api/supervisor/v1;supervisorv1\xa2\x02\x03SXX\xaa\x02\rSupervisor.V1\xca\x02\rSupervisor\\V1\xe2\x02\x19Supervisor\\V1\\GPBMetadata\xea\x02\x0eSupervisor::V1b\x06proto3"
 
 var (
@@ -932,7 +1054,7 @@ func file_supervisor_v1_sandbox_proto_rawDescGZIP() []byte {
 	return file_supervisor_v1_sandbox_proto_rawDescData
 }
 
-var file_supervisor_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_supervisor_v1_sandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_supervisor_v1_sandbox_proto_goTypes = []any{
 	(*MountRequest)(nil),        // 0: supervisor.v1.MountRequest
 	(*MountResponse)(nil),       // 1: supervisor.v1.MountResponse
@@ -948,15 +1070,17 @@ var file_supervisor_v1_sandbox_proto_goTypes = []any{
 	(*WriteShellResponse)(nil),  // 11: supervisor.v1.WriteShellResponse
 	(*ResizeShellRequest)(nil),  // 12: supervisor.v1.ResizeShellRequest
 	(*ResizeShellResponse)(nil), // 13: supervisor.v1.ResizeShellResponse
-	nil,                         // 14: supervisor.v1.MountRequest.EnvEntry
-	nil,                         // 15: supervisor.v1.ExecRequest.EnvEntry
-	nil,                         // 16: supervisor.v1.OpenShellRequest.EnvEntry
+	(*StatsRequest)(nil),        // 14: supervisor.v1.StatsRequest
+	(*StatsResponse)(nil),       // 15: supervisor.v1.StatsResponse
+	nil,                         // 16: supervisor.v1.MountRequest.EnvEntry
+	nil,                         // 17: supervisor.v1.ExecRequest.EnvEntry
+	nil,                         // 18: supervisor.v1.OpenShellRequest.EnvEntry
 }
 var file_supervisor_v1_sandbox_proto_depIdxs = []int32{
-	14, // 0: supervisor.v1.MountRequest.env:type_name -> supervisor.v1.MountRequest.EnvEntry
-	15, // 1: supervisor.v1.ExecRequest.env:type_name -> supervisor.v1.ExecRequest.EnvEntry
+	16, // 0: supervisor.v1.MountRequest.env:type_name -> supervisor.v1.MountRequest.EnvEntry
+	17, // 1: supervisor.v1.ExecRequest.env:type_name -> supervisor.v1.ExecRequest.EnvEntry
 	3,  // 2: supervisor.v1.ExecResponse.result:type_name -> supervisor.v1.ExecResult
-	16, // 3: supervisor.v1.OpenShellRequest.env:type_name -> supervisor.v1.OpenShellRequest.EnvEntry
+	18, // 3: supervisor.v1.OpenShellRequest.env:type_name -> supervisor.v1.OpenShellRequest.EnvEntry
 	8,  // 4: supervisor.v1.OpenShellResponse.started:type_name -> supervisor.v1.ShellStarted
 	3,  // 5: supervisor.v1.OpenShellResponse.result:type_name -> supervisor.v1.ExecResult
 	6,  // [6:6] is the sub-list for method output_type
@@ -987,7 +1111,7 @@ func file_supervisor_v1_sandbox_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_supervisor_v1_sandbox_proto_rawDesc), len(file_supervisor_v1_sandbox_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

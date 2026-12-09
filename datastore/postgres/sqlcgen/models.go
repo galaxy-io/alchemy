@@ -287,6 +287,17 @@ type Sandbox struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type SandboxMetric struct {
+	SandboxID        string
+	TenantID         string
+	SampledAt        pgtype.Timestamptz
+	CpuUsage         float64
+	MemoryUsedBytes  int64
+	MemoryTotalBytes int64
+	DiskUsedBytes    int64
+	DiskTotalBytes   int64
+}
+
 type Secret struct {
 	ID         string
 	TenantID   string

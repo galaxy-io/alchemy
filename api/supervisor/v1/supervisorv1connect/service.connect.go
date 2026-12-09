@@ -53,6 +53,8 @@ const (
 	// SandboxServiceResizeShellProcedure is the fully-qualified name of the SandboxService's
 	// ResizeShell RPC.
 	SandboxServiceResizeShellProcedure = "/supervisor.v1.SandboxService/ResizeShell"
+	// SandboxServiceStatsProcedure is the fully-qualified name of the SandboxService's Stats RPC.
+	SandboxServiceStatsProcedure = "/supervisor.v1.SandboxService/Stats"
 	// SandboxServiceStopProcedure is the fully-qualified name of the SandboxService's Stop RPC.
 	SandboxServiceStopProcedure = "/supervisor.v1.SandboxService/Stop"
 )
@@ -181,6 +183,8 @@ type SandboxServiceClient interface {
 	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
 	// ResizeShell changes an open session's window size.
 	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
+	// Stats reads what the guest uses right now.
+	Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error)
 	// Stop ends every process and flushes the disk, so the microVM can go.
 	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
 }
@@ -226,6 +230,12 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sandboxServiceMethods.ByName("ResizeShell")),
 			connect.WithClientOptions(opts...),
 		),
+		stats: connect.NewClient[v1.StatsRequest, v1.StatsResponse](
+			httpClient,
+			baseURL+SandboxServiceStatsProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("Stats")),
+			connect.WithClientOptions(opts...),
+		),
 		stop: connect.NewClient[v1.StopRequest, v1.StopResponse](
 			httpClient,
 			baseURL+SandboxServiceStopProcedure,
@@ -242,6 +252,7 @@ type sandboxServiceClient struct {
 	openShell   *connect.Client[v1.OpenShellRequest, v1.OpenShellResponse]
 	writeShell  *connect.Client[v1.WriteShellRequest, v1.WriteShellResponse]
 	resizeShell *connect.Client[v1.ResizeShellRequest, v1.ResizeShellResponse]
+	stats       *connect.Client[v1.StatsRequest, v1.StatsResponse]
 	stop        *connect.Client[v1.StopRequest, v1.StopResponse]
 }
 
@@ -270,6 +281,11 @@ func (c *sandboxServiceClient) ResizeShell(ctx context.Context, req *connect.Req
 	return c.resizeShell.CallUnary(ctx, req)
 }
 
+// Stats calls supervisor.v1.SandboxService.Stats.
+func (c *sandboxServiceClient) Stats(ctx context.Context, req *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error) {
+	return c.stats.CallUnary(ctx, req)
+}
+
 // Stop calls supervisor.v1.SandboxService.Stop.
 func (c *sandboxServiceClient) Stop(ctx context.Context, req *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {
 	return c.stop.CallUnary(ctx, req)
@@ -289,6 +305,8 @@ type SandboxServiceHandler interface {
 	WriteShell(context.Context, *connect.Request[v1.WriteShellRequest]) (*connect.Response[v1.WriteShellResponse], error)
 	// ResizeShell changes an open session's window size.
 	ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error)
+	// Stats reads what the guest uses right now.
+	Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error)
 	// Stop ends every process and flushes the disk, so the microVM can go.
 	Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error)
 }
@@ -330,6 +348,12 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sandboxServiceMethods.ByName("ResizeShell")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sandboxServiceStatsHandler := connect.NewUnaryHandler(
+		SandboxServiceStatsProcedure,
+		svc.Stats,
+		connect.WithSchema(sandboxServiceMethods.ByName("Stats")),
+		connect.WithHandlerOptions(opts...),
+	)
 	sandboxServiceStopHandler := connect.NewUnaryHandler(
 		SandboxServiceStopProcedure,
 		svc.Stop,
@@ -348,6 +372,8 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 			sandboxServiceWriteShellHandler.ServeHTTP(w, r)
 		case SandboxServiceResizeShellProcedure:
 			sandboxServiceResizeShellHandler.ServeHTTP(w, r)
+		case SandboxServiceStatsProcedure:
+			sandboxServiceStatsHandler.ServeHTTP(w, r)
 		case SandboxServiceStopProcedure:
 			sandboxServiceStopHandler.ServeHTTP(w, r)
 		default:
@@ -377,6 +403,10 @@ func (UnimplementedSandboxServiceHandler) WriteShell(context.Context, *connect.R
 
 func (UnimplementedSandboxServiceHandler) ResizeShell(context.Context, *connect.Request[v1.ResizeShellRequest]) (*connect.Response[v1.ResizeShellResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.ResizeShell is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Stats is not implemented"))
 }
 
 func (UnimplementedSandboxServiceHandler) Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {

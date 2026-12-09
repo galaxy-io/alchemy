@@ -411,3 +411,16 @@ func (w eventWriter) Write(p []byte) (int, error) {
 	}
 	return len(p), nil
 }
+
+// Stats reads what a sandbox uses right now.
+func (s streams) Stats(ctx context.Context, req *connect.Request[hostv1.StatsRequest]) (*connect.Response[hostv1.StatsResponse], error) {
+	in, err := s.host.sandboxInstance(req.Msg.GetSandboxId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	stats, err := in.Stats(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&hostv1.StatsResponse{Stats: stats}), nil
+}

@@ -73,13 +73,18 @@ type SandboxesService struct {
 func (s *Service) NewSandboxesService() *SandboxesService {
 	// Hosts serve unencrypted HTTP/2, which carries many commands on one
 	// connection.
-	protocols := new(http.Protocols)
-	protocols.SetUnencryptedHTTP2(true)
 	return &SandboxesService{
 		svc:     s,
-		streams: &http.Client{Transport: &http.Transport{Protocols: protocols}},
+		streams: hostStreams(),
 		routes:  make(map[shellRouteKey]shellRoute),
 	}
+}
+
+// hostStreams is a client of hosts' own ports.
+func hostStreams() *http.Client {
+	protocols := new(http.Protocols)
+	protocols.SetUnencryptedHTTP2(true)
+	return &http.Client{Transport: &http.Transport{Protocols: protocols}}
 }
 
 // CreateSandbox makes a sandbox and starts it on the least loaded host with
