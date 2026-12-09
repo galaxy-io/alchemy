@@ -3,10 +3,12 @@ import type { FC } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import FunctionNotFoundPage from "@/pages/functions/FunctionNotFoundPage";
+import SandboxNotFoundPage from "@/pages/sandboxes/SandboxNotFoundPage";
 
 import AlchemyErrorComponent from "@/module/AlchemyErrorComponent";
 import AlchemyFunctionErrorComponent from "@/module/AlchemyFunctionErrorComponent";
 import AlchemyPendingComponent from "@/module/AlchemyPendingComponent";
+import AlchemySandboxErrorComponent from "@/module/AlchemySandboxErrorComponent";
 import {
   alchemyLayoutSearchSchema,
   functionSearchSchema,
@@ -15,6 +17,7 @@ import {
   invocationsSearchSchema,
   observabilitySearchSchema,
   sandboxesSearchSchema,
+  sandboxSearchSchema,
 } from "@/module/schemas";
 
 interface AlchemyRouteComponents {
@@ -69,6 +72,12 @@ export const functionSettingsRouteOptions = createAlchemyRouteOptions({});
 
 export const sandboxesRouteOptions = createAlchemyRouteOptions({
   validateSearch: sandboxesSearchSchema,
+});
+
+export const sandboxRouteOptions = createAlchemyRouteOptions({
+  validateSearch: sandboxSearchSchema,
+  errorComponent: AlchemySandboxErrorComponent,
+  notFoundComponent: SandboxNotFoundPage,
 });
 
 export const hostsRouteOptions = createAlchemyRouteOptions({});
