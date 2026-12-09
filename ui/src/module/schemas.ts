@@ -87,6 +87,7 @@ export const sandboxParamsSchema = z.object({ id: z.string() });
 
 export const sandboxSearchSchema = z.object({
   tab: z.enum(SandboxPageTab).optional().catch(undefined),
+  timeframe: z.enum(InvocationsTimeframe).optional().catch(undefined),
 });
 
 export type SandboxSearch = z.infer<typeof sandboxSearchSchema>;
