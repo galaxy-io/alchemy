@@ -2493,13 +2493,17 @@
             "title": "function_id"
           },
           "version": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "title": "version",
             "format": "int64"
           }
         },
         "title": "GetFunctionVersionRequest",
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "GetFunctionVersion reads one version. Without version it reads the\n function's current_version, as Invoke runs it."
       },
       "functions.v1.GetFunctionVersionResponse": {
         "type": "object",
@@ -2933,7 +2937,10 @@
             "title": "function_id"
           },
           "version": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "title": "version",
             "format": "int64"
           },
@@ -2984,7 +2991,10 @@
             "title": "function_id"
           },
           "version": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "title": "version",
             "format": "int64"
           },
@@ -3010,7 +3020,7 @@
         },
         "title": "InvokeRequest",
         "additionalProperties": false,
-        "description": "Invoke runs a function synchronously. version 0 runs the function's\n current_version; any other value pins that version. input is opaque to the\n platform: the version's contract says what it must be (a JSON value for a\n JSON Schema contract, an Arrow IPC stream for an Arrow contract) and\n checks it before anything runs."
+        "description": "Invoke runs a function synchronously. Without version it runs the\n function's current_version; with one it pins that version. input is opaque to the\n platform: the version's contract says what it must be (a JSON value for a\n JSON Schema contract, an Arrow IPC stream for an Arrow contract) and\n checks it before anything runs."
       },
       "functions.v1.InvokeResponse": {
         "type": "object",
@@ -3944,9 +3954,14 @@
           "METRIC_INVOCATION_RUN_DURATION",
           "METRIC_INVOCATION_TOTAL_DURATION",
           "METRIC_INVOCATION_INPUT_BYTES",
-          "METRIC_INVOCATION_OUTPUT_BYTES"
+          "METRIC_INVOCATION_OUTPUT_BYTES",
+          "METRIC_SANDBOX_CPU_USAGE",
+          "METRIC_SANDBOX_MEMORY_USED_BYTES",
+          "METRIC_SANDBOX_MEMORY_TOTAL_BYTES",
+          "METRIC_SANDBOX_DISK_USED_BYTES",
+          "METRIC_SANDBOX_DISK_TOTAL_BYTES"
         ],
-        "description": "Metric is an aggregatable measure over invocations. COUNT and the byte\n metrics are sums. The duration metrics are means in milliseconds over\n invocations that recorded the phase (a zero column means the phase never\n happened, e.g. acquire on an errored call, and is excluded)."
+        "description": "Metric is an aggregatable measure over invocations or over sandbox\n samples. A query holds metrics of one kind. COUNT and the byte\n metrics are sums. The duration metrics are means in milliseconds over\n invocations that recorded the phase (a zero column means the phase never\n happened, e.g. acquire on an errored call, and is excluded)."
       },
       "metrics.v1.MetricDimension": {
         "type": "string",
@@ -3956,7 +3971,8 @@
           "METRIC_DIMENSION_TENANT_ID",
           "METRIC_DIMENSION_FUNCTION_ID",
           "METRIC_DIMENSION_STATUS",
-          "METRIC_DIMENSION_START_KIND"
+          "METRIC_DIMENSION_START_KIND",
+          "METRIC_DIMENSION_SANDBOX_ID"
         ],
         "description": "MetricDimension names an invocations column usable for grouping and\n filtering. STATUS and START_KIND values are the lowercase wire tokens\n (\"succeeded\", \"cold_boot\"); the id dimensions are UUIDs."
       },
@@ -4831,7 +4847,7 @@
     },
     {
       "name": "metrics.v1.MetricsService",
-      "description": "MetricsService is a generic, read-only aggregation surface over\n invocations: two query primitives (bucketed timeseries, windowed aggregate)\n parameterized by metric and dimension enums. New metrics and dimensions\n are enum additions; the RPC surface never changes."
+      "description": "MetricsService is a generic, read-only aggregation surface over\n invocations and sandbox samples: two query primitives (bucketed timeseries, windowed aggregate)\n parameterized by metric and dimension enums. New metrics and dimensions\n are enum additions; the RPC surface never changes."
     },
     {
       "name": "sandboxes.v1.SandboxesService",
