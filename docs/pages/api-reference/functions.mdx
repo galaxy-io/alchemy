@@ -147,9 +147,12 @@ function is `not_found`.
 
 ## GetFunctionVersion
 
-Takes `function_id` and `version`, the version number. For a function built
-from source, each file's `content` is read back from the artifacts bucket.
-A missing function or version is `not_found`.
+Takes `function_id` and an optional `version`, the version number. Without
+`version` it reads the function's `current_version`, the one `Invoke` runs,
+and is `failed_precondition` when no version is ready. A `version` below 1 is
+`invalid_argument`. For a function built from source, each file's `content`
+is read back from the artifacts bucket. A missing function or version is
+`not_found`.
 
 | `FunctionVersion` field | Meaning |
 |---|---|

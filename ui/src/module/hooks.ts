@@ -37,6 +37,8 @@ import {
   listSearchParamsSchema,
   observabilitySearchSchema,
   sandboxesSearchSchema,
+  sandboxParamsSchema,
+  sandboxSearchSchema,
 } from "@/module/schemas";
 import type { Flow } from "@/module/types";
 
@@ -200,3 +202,13 @@ export const useFunctionWorkbenchSearch = () =>
 
 export const useFunctionParams = () =>
   useParams({ strict: false, select: (params) => functionParamsSchema.parse(params) });
+
+export const useSandboxParams = () =>
+  useParams({ strict: false, select: (params) => sandboxParamsSchema.parse(params) });
+
+export const useSandboxSearch = () =>
+  useSearch({
+    strict: false,
+    structuralSharing: true,
+    select: (search) => sandboxSearchSchema.parse(search),
+  });

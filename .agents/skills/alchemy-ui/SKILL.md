@@ -40,7 +40,8 @@ The design reference is the `feat/examples` proof of concept: same screens, same
 | `./functions/$id/invocations` | `FunctionInvocationsPage` | The function's invocations, filtered by status and timeframe |
 | `./functions/$id/settings` | `FunctionSettingsPage` | General, Runtime (spec as JSON), Danger zone |
 | `./invocations` | `InvocationsPage` | Every invocation, filtered by status and timeframe |
-| `./sandboxes` | `SandboxesPage` | A flush, searchable table of sandboxes (status, name or the start of the id, image, vCPU, memory, disk, host, age) whose row menu starts a stopped or failed one, stops a running one, and deletes behind a typed confirm. New sandbox (`Flow.CREATE_SANDBOX`) is a medium `Modal`: name, image (empty takes the server's default), vCPUs, memory, disk and outbound access. The nav item and empty state use `TerminalWindowIcon` |
+| `./sandboxes` | `SandboxesPage` | A flush, searchable table of sandboxes (status, name or the start of the id, image, vCPU, memory, disk, host, age) whose rows open the sandbox and whose row menu starts a stopped or failed one, stops a running one, and deletes behind a typed confirm. New sandbox (`Flow.CREATE_SANDBOX`) is a medium `Modal`: name, image (empty takes the server's default), vCPUs, memory, disk and outbound access. The nav item and empty state use `TerminalWindowIcon` |
+| `./sandboxes/$id` | `SandboxPage` | Heading with a back button, the name or the start of the id, and the status beacon. Actions, all `SMALL`: an icon-only Delete behind the typed confirm, then Stop on a running one or Start on a stopped or failed one. A failed or lost sandbox shows its status message in the banner. The body is `ResizablePanels`: a Details panel with `?tab=` tabs (Overview, Metrics): Overview is flat labelled sections under dividers (Details as a `DescriptionList` with a copyable id and one-line values, Resources as chips, Lifecycle, and Environment when it has rows), Metrics is a timeframe toggle (`timeframe`) over CPU, Memory and Disk line charts from `QueryTimeseries` filtered by `SANDBOX_ID`, then the terminal panel: a DLS `Terminal` on a shell session (`useSandboxShell`: `OpenShell` at the terminal's first size, `WriteShell` one call at a time, `ResizeShell` on resize) while the sandbox is running, a banner with Reconnect when the session ends or drops, and an empty state when it is not running |
 | `./hosts` | `HostsPage` | A horizontally scrolling strip of fixed-width host cards: a slot map (busy slots open their invocation), then under a divider one four-column stat grid with no divider inside it: capacity (instances, memory, cached images, rootfs cache), then runtime (uptime, Firecracker, kernel). Below a hairline, an "Instances" header and a flush instances table (status, function, version, start, vCPU, memory, age) whose rows are not clickable, that fills the rest of the page |
 | layout param `invocationId` | `InvocationDrawer` | Under a header divider, `InvocationLogsSplit`: `InvocationOutcome` (the outcome header, then on a failure the reason in mono (`platform_error` or the function error's message) with one line per contract violation, path then message, then the phase bar) and facts scroll on top, the logs are a resizable bottom strip whose height persists, with no copy button |
 
@@ -62,7 +63,7 @@ The create wizard (`flow=CREATE_FUNCTION`, `components/create/`) is a fullscreen
 | Shell and paths | `AlchemyLayout`, `AlchemyPath`, `createAlchemyHref` |
 | URL hooks | `useAlchemyNavigate`, `useAlchemySearchUpdate`, `useAlchemyFlowOpen`, `useAlchemyMatchRoute`, `useAlchemyBase`, plus one typed search hook per page |
 | Route options | `alchemyLayoutRouteOptions`, `alchemyNotFoundRouteOptions`, one `*RouteOptions` per page (`functionRouteOptions`, `hostsRouteOptions`, ...) with `staticData: { alchemy: true }` |
-| Error and pending | `AlchemyErrorComponent`, `AlchemyPendingComponent`, `AlchemyFunctionErrorComponent` |
+| Error and pending | `AlchemyErrorComponent`, `AlchemyPendingComponent`, `AlchemyFunctionErrorComponent`, `AlchemySandboxErrorComponent` |
 | Command palette | `useAlchemyCommandItems({ base, transport })` |
 
 ## Conventions
@@ -97,7 +98,7 @@ src
 ├── host/        main · App · router · routes/ · api/ (transport, queryClient) · layouts/app/ (command palette)
 ├── module/      AlchemyLayout · paths · routes · schemas · hooks · commands · nav · types · constants · error/pending components
 ├── layouts/main MainLayout (DLS AppFrame) · MainLayoutSidebar
-├── pages/       observability/ · functions/ (components/{card,header,contract,create}, overview/, workbench/, contract/, versions/, settings/) · invocations/ (components/drawer) · sandboxes/ (components/{table,create}) · hosts/
+├── pages/       observability/ · functions/ (components/{card,header,contract,create}, overview/, workbench/, contract/, versions/, settings/) · invocations/ (components/drawer) · sandboxes/ (components/{table,create,header,details,terminal}, hooks/) · hosts/
 ├── components/  RouterLink · ListSearch · KeyValueList(Row) · RelativeTime · Stat · functions/FunctionName · invocations/ (status, start kind, phase bar, outcome, logs, empty state, filters, timeframe, table/ with `InvocationsTableVariant`, hooks/ useInvocationsFilters · useInvocationMetrics · useInvocationsTimeframeSince)
 ├── api/         utils · queries/{functions,function_versions,invocations,sandboxes,hosts,instances,metrics,constants}
 ├── hooks/       useConfirm · useOverlaySession
@@ -122,7 +123,7 @@ rg -n 'from: "/_app|to: "/' --glob '!host/**' --glob '!gen/**' .
 rg -n '"\./(functions|invocations|hosts|observability|sandboxes)' --glob '!module/paths.ts' --glob '!host/**' --glob '!gen/**' .
 for f in functions invocations hosts observability sandboxes; do rg -n --pcre2 "from \"@/pages/(?!$f/)" "pages/$f"; done
 rg -n 'from "@/pages/' api components layouts hooks utils
-rg -n 'from "@/pages/[^"]*Page"' module/routes.tsx | rg -v 'FunctionNotFoundPage'
+rg -n 'from "@/pages/[^"]*Page"' module/routes.tsx | rg -v 'FunctionNotFoundPage|SandboxNotFoundPage'
 rg -n 'use(Layout)?Effect\(' -g '*.tsx' --glob '!gen/**' .
 rg -n '^\s+[a-z-]+: [^$]*\b[0-9]+px' -g '*.tsx' --glob '!gen/**' .
 rg -n '·' --glob '!gen/**' .

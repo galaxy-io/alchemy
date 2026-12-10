@@ -3,7 +3,7 @@ syntax = "proto3";
 package metrics.v1;
 
 // MetricsService is a generic, read-only aggregation surface over
-// invocations: two query primitives (bucketed timeseries, windowed aggregate)
+// invocations and sandbox samples: two query primitives (bucketed timeseries, windowed aggregate)
 // parameterized by metric and dimension enums. New metrics and dimensions
 // are enum additions; the RPC surface never changes.
 service MetricsService {
@@ -14,7 +14,8 @@ service MetricsService {
   rpc GetQueue(GetQueueRequest) returns (GetQueueResponse);
 }
 
-// Metric is an aggregatable measure over invocations. COUNT and the byte
+// Metric is an aggregatable measure over invocations or over sandbox
+// samples. A query holds metrics of one kind. COUNT and the byte
 // metrics are sums. The duration metrics are means in milliseconds over
 // invocations that recorded the phase (a zero column means the phase never
 // happened, e.g. acquire on an errored call, and is excluded).
@@ -26,6 +27,12 @@ enum Metric {
   METRIC_INVOCATION_TOTAL_DURATION = 4;
   METRIC_INVOCATION_INPUT_BYTES = 5;
   METRIC_INVOCATION_OUTPUT_BYTES = 6;
+  // The sandbox metrics are means over the samples taken while a sandbox ran.
+  METRIC_SANDBOX_CPU_USAGE = 7; // share of every vCPU, 0 to 1
+  METRIC_SANDBOX_MEMORY_USED_BYTES = 8;
+  METRIC_SANDBOX_MEMORY_TOTAL_BYTES = 9;
+  METRIC_SANDBOX_DISK_USED_BYTES = 10;
+  METRIC_SANDBOX_DISK_TOTAL_BYTES = 11;
 }
 
 // MetricDimension names an invocations column usable for grouping and
@@ -37,6 +44,7 @@ enum MetricDimension {
   METRIC_DIMENSION_FUNCTION_ID = 2;
   METRIC_DIMENSION_STATUS = 3;
   METRIC_DIMENSION_START_KIND = 4;
+  METRIC_DIMENSION_SANDBOX_ID = 5; // sandbox metrics only
 }
 
 // MetricGranularity is the bucket width for timeseries queries.

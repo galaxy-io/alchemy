@@ -21,7 +21,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Metric is an aggregatable measure over invocations. COUNT and the byte
+// Metric is an aggregatable measure over invocations or over sandbox
+// samples. A query holds metrics of one kind. COUNT and the byte
 // metrics are sums. The duration metrics are means in milliseconds over
 // invocations that recorded the phase (a zero column means the phase never
 // happened, e.g. acquire on an errored call, and is excluded).
@@ -35,18 +36,29 @@ const (
 	Metric_METRIC_INVOCATION_TOTAL_DURATION   Metric = 4
 	Metric_METRIC_INVOCATION_INPUT_BYTES      Metric = 5
 	Metric_METRIC_INVOCATION_OUTPUT_BYTES     Metric = 6
+	// The sandbox metrics are means over the samples taken while a sandbox ran.
+	Metric_METRIC_SANDBOX_CPU_USAGE          Metric = 7 // share of every vCPU, 0 to 1
+	Metric_METRIC_SANDBOX_MEMORY_USED_BYTES  Metric = 8
+	Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES Metric = 9
+	Metric_METRIC_SANDBOX_DISK_USED_BYTES    Metric = 10
+	Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES   Metric = 11
 )
 
 // Enum value maps for Metric.
 var (
 	Metric_name = map[int32]string{
-		0: "METRIC_UNSPECIFIED",
-		1: "METRIC_INVOCATION_COUNT",
-		2: "METRIC_INVOCATION_ACQUIRE_DURATION",
-		3: "METRIC_INVOCATION_RUN_DURATION",
-		4: "METRIC_INVOCATION_TOTAL_DURATION",
-		5: "METRIC_INVOCATION_INPUT_BYTES",
-		6: "METRIC_INVOCATION_OUTPUT_BYTES",
+		0:  "METRIC_UNSPECIFIED",
+		1:  "METRIC_INVOCATION_COUNT",
+		2:  "METRIC_INVOCATION_ACQUIRE_DURATION",
+		3:  "METRIC_INVOCATION_RUN_DURATION",
+		4:  "METRIC_INVOCATION_TOTAL_DURATION",
+		5:  "METRIC_INVOCATION_INPUT_BYTES",
+		6:  "METRIC_INVOCATION_OUTPUT_BYTES",
+		7:  "METRIC_SANDBOX_CPU_USAGE",
+		8:  "METRIC_SANDBOX_MEMORY_USED_BYTES",
+		9:  "METRIC_SANDBOX_MEMORY_TOTAL_BYTES",
+		10: "METRIC_SANDBOX_DISK_USED_BYTES",
+		11: "METRIC_SANDBOX_DISK_TOTAL_BYTES",
 	}
 	Metric_value = map[string]int32{
 		"METRIC_UNSPECIFIED":                 0,
@@ -56,6 +68,11 @@ var (
 		"METRIC_INVOCATION_TOTAL_DURATION":   4,
 		"METRIC_INVOCATION_INPUT_BYTES":      5,
 		"METRIC_INVOCATION_OUTPUT_BYTES":     6,
+		"METRIC_SANDBOX_CPU_USAGE":           7,
+		"METRIC_SANDBOX_MEMORY_USED_BYTES":   8,
+		"METRIC_SANDBOX_MEMORY_TOTAL_BYTES":  9,
+		"METRIC_SANDBOX_DISK_USED_BYTES":     10,
+		"METRIC_SANDBOX_DISK_TOTAL_BYTES":    11,
 	}
 )
 
@@ -97,6 +114,7 @@ const (
 	MetricDimension_METRIC_DIMENSION_FUNCTION_ID MetricDimension = 2
 	MetricDimension_METRIC_DIMENSION_STATUS      MetricDimension = 3
 	MetricDimension_METRIC_DIMENSION_START_KIND  MetricDimension = 4
+	MetricDimension_METRIC_DIMENSION_SANDBOX_ID  MetricDimension = 5 // sandbox metrics only
 )
 
 // Enum value maps for MetricDimension.
@@ -107,6 +125,7 @@ var (
 		2: "METRIC_DIMENSION_FUNCTION_ID",
 		3: "METRIC_DIMENSION_STATUS",
 		4: "METRIC_DIMENSION_START_KIND",
+		5: "METRIC_DIMENSION_SANDBOX_ID",
 	}
 	MetricDimension_value = map[string]int32{
 		"METRIC_DIMENSION_UNSPECIFIED": 0,
@@ -114,6 +133,7 @@ var (
 		"METRIC_DIMENSION_FUNCTION_ID": 2,
 		"METRIC_DIMENSION_STATUS":      3,
 		"METRIC_DIMENSION_START_KIND":  4,
+		"METRIC_DIMENSION_SANDBOX_ID":  5,
 	}
 )
 
@@ -814,7 +834,7 @@ const file_metrics_v1_metrics_proto_rawDesc = "" +
 	"\ffunction_ids\x18\x01 \x03(\tR\vfunctionIds\"D\n" +
 	"\x10GetQueueResponse\x12\x16\n" +
 	"\x06queued\x18\x01 \x01(\x03R\x06queued\x12\x18\n" +
-	"\arunning\x18\x02 \x01(\x03R\arunning*\xf6\x01\n" +
+	"\arunning\x18\x02 \x01(\x03R\arunning*\xaa\x03\n" +
 	"\x06Metric\x12\x16\n" +
 	"\x12METRIC_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17METRIC_INVOCATION_COUNT\x10\x01\x12&\n" +
@@ -822,13 +842,20 @@ const file_metrics_v1_metrics_proto_rawDesc = "" +
 	"\x1eMETRIC_INVOCATION_RUN_DURATION\x10\x03\x12$\n" +
 	" METRIC_INVOCATION_TOTAL_DURATION\x10\x04\x12!\n" +
 	"\x1dMETRIC_INVOCATION_INPUT_BYTES\x10\x05\x12\"\n" +
-	"\x1eMETRIC_INVOCATION_OUTPUT_BYTES\x10\x06*\xb3\x01\n" +
+	"\x1eMETRIC_INVOCATION_OUTPUT_BYTES\x10\x06\x12\x1c\n" +
+	"\x18METRIC_SANDBOX_CPU_USAGE\x10\a\x12$\n" +
+	" METRIC_SANDBOX_MEMORY_USED_BYTES\x10\b\x12%\n" +
+	"!METRIC_SANDBOX_MEMORY_TOTAL_BYTES\x10\t\x12\"\n" +
+	"\x1eMETRIC_SANDBOX_DISK_USED_BYTES\x10\n" +
+	"\x12#\n" +
+	"\x1fMETRIC_SANDBOX_DISK_TOTAL_BYTES\x10\v*\xd4\x01\n" +
 	"\x0fMetricDimension\x12 \n" +
 	"\x1cMETRIC_DIMENSION_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aMETRIC_DIMENSION_TENANT_ID\x10\x01\x12 \n" +
 	"\x1cMETRIC_DIMENSION_FUNCTION_ID\x10\x02\x12\x1b\n" +
 	"\x17METRIC_DIMENSION_STATUS\x10\x03\x12\x1f\n" +
-	"\x1bMETRIC_DIMENSION_START_KIND\x10\x04*\x8f\x01\n" +
+	"\x1bMETRIC_DIMENSION_START_KIND\x10\x04\x12\x1f\n" +
+	"\x1bMETRIC_DIMENSION_SANDBOX_ID\x10\x05*\x8f\x01\n" +
 	"\x11MetricGranularity\x12\"\n" +
 	"\x1eMETRIC_GRANULARITY_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19METRIC_GRANULARITY_MINUTE\x10\x01\x12\x1b\n" +

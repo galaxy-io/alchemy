@@ -38,7 +38,7 @@ var errNoHosts = errors.New("no host is available")
 // ends, and this server publishes one only when no host took it.
 func (s *Service) Invoke(ctx context.Context, req *connect.Request[functionsv1.InvokeRequest]) (*connect.Response[functionsv1.InvokeResponse], error) {
 	start := time.Now()
-	cv, err := s.resolve(ctx, req.Msg.GetFunctionId(), req.Msg.GetVersion())
+	cv, err := s.resolve(ctx, req.Msg.GetFunctionId(), req.Msg.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +195,7 @@ func hostCode(code string) connect.Code {
 // resolve finds the version an invocation should run: the pinned one, or the
 // function's current version when n is zero, with its compiled contract and
 // artifact.
-func (s *Service) resolve(ctx context.Context, functionID string, n int64) (*compiledVersion, error) {
+func (s *Service) resolve(ctx context.Context, functionID string, version *int64) (*compiledVersion, error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -204,21 +204,13 @@ func (s *Service) resolve(ctx context.Context, functionID string, n int64) (*com
 	if err != nil {
 		return nil, notFound(err, "function %q not found", functionID)
 	}
-	var row *sqlcgen.FunctionVersion
-	if n == 0 {
-		row, err = s.store.GetCurrentFunctionVersion(ctx, functionID)
-		if err != nil {
-			return nil, failedPrecondition(err, "function %q has no ready version", functionID)
-		}
-	} else {
-		row, err = s.store.GetFunctionVersion(ctx, sqlcgen.GetFunctionVersionParams{FunctionID: functionID, Version: n})
-		if err != nil {
-			return nil, notFound(err, "function %q has no version %d", functionID, n)
-		}
-		if row.Status != sqlcgen.FunctionVersionStatusReady {
-			return nil, connect.NewError(connect.CodeFailedPrecondition,
-				fmt.Errorf("version %d of function %q is not ready", n, functionID))
-		}
+	row, err := s.versionRow(ctx, functionID, version)
+	if err != nil {
+		return nil, err
+	}
+	if row.Status != sqlcgen.FunctionVersionStatusReady {
+		return nil, connect.NewError(connect.CodeFailedPrecondition,
+			fmt.Errorf("version %d of function %q is not ready", row.Version, functionID))
 	}
 	cached, err := s.compiled(row)
 	if err != nil {
@@ -443,6 +435,9 @@ const (
 	arrowContentType = "application/vnd.apache.arrow.stream"
 )
 
+// latestVersion is the ?version= word for the current version.
+const latestVersion = "latest"
+
 // InvokeHTTP serves POST /functions/{function}/invoke: Invoke over plain
 // HTTP, where the body is the input and the response body the output, in
 // the contract's encoding, with no envelope. ?version= pins a version and
@@ -456,14 +451,14 @@ const (
 func (s *Service) InvokeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	ctx := r.Context()
-	var version int64
-	if v := r.URL.Query().Get("version"); v != "" {
+	var version *int64
+	if v := r.URL.Query().Get("version"); v != "" && v != latestVersion {
 		n, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || n < 1 {
-			writeError(w, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("version %q is not a version number", v)))
+			writeError(w, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("version %q is not a version number or %q", v, latestVersion)))
 			return
 		}
-		version = n
+		version = &n
 	}
 	cv, err := s.resolve(ctx, r.PathValue("function"), version)
 	if err != nil {

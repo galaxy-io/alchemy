@@ -250,7 +250,7 @@ func (s *Service) CreateFunctionVersion(ctx context.Context, req *connect.Reques
 // GetFunctionVersion returns one version, including its build status and,
 // for a function built from source, the content of its files.
 func (s *Service) GetFunctionVersion(ctx context.Context, req *connect.Request[functionsv1.GetFunctionVersionRequest]) (*connect.Response[functionsv1.GetFunctionVersionResponse], error) {
-	v, err := s.version(ctx, req.Msg.GetFunctionId(), req.Msg.GetVersion())
+	v, err := s.version(ctx, req.Msg.GetFunctionId(), req.Msg.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -289,8 +289,8 @@ func (s *Service) ListFunctionVersions(ctx context.Context, req *connect.Request
 	return connect.NewResponse(resp), nil
 }
 
-// version loads one version of a tenant's function.
-func (s *Service) version(ctx context.Context, functionID string, n int64) (*sqlcgen.FunctionVersion, error) {
+// version loads one version of a tenant's function, the current one when unset.
+func (s *Service) version(ctx context.Context, functionID string, version *int64) (*sqlcgen.FunctionVersion, error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -298,9 +298,24 @@ func (s *Service) version(ctx context.Context, functionID string, n int64) (*sql
 	if _, err := s.store.GetFunction(ctx, sqlcgen.GetFunctionParams{TenantID: tenant, ID: functionID}); err != nil {
 		return nil, notFound(err, "function %q not found", functionID)
 	}
-	v, err := s.store.GetFunctionVersion(ctx, sqlcgen.GetFunctionVersionParams{FunctionID: functionID, Version: n})
+	return s.versionRow(ctx, functionID, version)
+}
+
+// versionRow reads a version without the tenant check.
+func (s *Service) versionRow(ctx context.Context, functionID string, version *int64) (*sqlcgen.FunctionVersion, error) {
+	if version == nil {
+		v, err := s.store.GetCurrentFunctionVersion(ctx, functionID)
+		if err != nil {
+			return nil, failedPrecondition(err, "function %q has no ready version", functionID)
+		}
+		return v, nil
+	}
+	if *version < 1 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("version %d is not a version number", *version))
+	}
+	v, err := s.store.GetFunctionVersion(ctx, sqlcgen.GetFunctionVersionParams{FunctionID: functionID, Version: *version})
 	if err != nil {
-		return nil, notFound(err, "function %q has no version %d", functionID, n)
+		return nil, notFound(err, "function %q has no version %d", functionID, *version)
 	}
 	return v, nil
 }

@@ -242,9 +242,11 @@ message CreateFunctionVersionResponse {
   FunctionVersion version = 1;
 }
 
+// GetFunctionVersion reads one version. Without version it reads the
+// function's current_version, as Invoke runs it.
 message GetFunctionVersionRequest {
   string function_id = 1;
-  int64 version = 2;
+  optional int64 version = 2;
 }
 
 message GetFunctionVersionResponse {

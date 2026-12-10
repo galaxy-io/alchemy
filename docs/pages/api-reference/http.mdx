@@ -36,7 +36,7 @@ curl -X POST localhost:8780/functions/<function-id>/invoke \
 | Parameter | Behavior |
 |---|---|
 | `{function}` | The function id |
-| `version` | Optional. A version number of 1 or more pins that version. Absent runs the function's `current_version`. Anything else is 400 |
+| `version` | Optional. A version number of 1 or more pins that version. Absent or `latest` runs the function's `current_version`. Anything else is 400 |
 
 ### Request headers
 

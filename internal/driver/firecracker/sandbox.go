@@ -225,6 +225,14 @@ func (s *sandbox) ResizeShell(ctx context.Context, req *supervisorv1.ResizeShell
 	return err
 }
 
+func (s *sandbox) Stats(ctx context.Context) (*supervisorv1.StatsResponse, error) {
+	resp, err := s.client.Stats(ctx, connect.NewRequest(&supervisorv1.StatsRequest{}))
+	if err != nil {
+		return nil, err
+	}
+	return resp.Msg, nil
+}
+
 // Stop has the guest end its processes and flush the disk, then kills the
 // microVM either way.
 func (s *sandbox) Stop(ctx context.Context) error {

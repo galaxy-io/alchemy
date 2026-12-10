@@ -27,7 +27,7 @@ over plain HTTP.
 | Field | Type | Behavior |
 |---|---|---|
 | `function_id` | `string` | The function to run |
-| `version` | `int64` | 0 runs the function's `current_version`. Any other value pins that version |
+| `version` | `optional int64` | Unset runs the function's `current_version`. A version number of 1 or more pins that version |
 | `input` | `bytes` | A JSON value for a JSON Schema contract, an Arrow IPC stream for an Arrow contract. At most 64 MiB |
 | `idempotency_key` | `string` | Makes the call safe to retry. At most 255 bytes |
 | `retries` | `optional int32` | This call's retries, 0 to 10, instead of the function's |
@@ -91,7 +91,7 @@ the call is `failed_precondition`.
 |---|---|
 | `not_found` | Unknown function, or a pinned version that does not exist |
 | `failed_precondition` | No ready version, a pinned version that is not `READY`, or a key with no logs bucket |
-| `invalid_argument` | Input over 64 MiB, a key over 255 bytes, `retries` outside 0 to 10, or an input that violates the contract, with one `ContractViolation` detail each |
+| `invalid_argument` | A `version` below 1, input over 64 MiB, a key over 255 bytes, `retries` outside 0 to 10, or an input that violates the contract, with one `ContractViolation` detail each |
 | `aborted` | The key is held by a call whose outcome is unknown, or whose output was not kept |
 | `deadline_exceeded` | No result before the deadline |
 | `canceled` | The caller went away |

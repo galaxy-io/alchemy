@@ -68,3 +68,15 @@ WHERE NOT is_deleted AND status IN ('starting', 'running', 'stopped', 'failed');
 
 -- name: CountRunningSandboxes :one
 SELECT count(*) FROM sandboxes WHERE NOT is_deleted AND status IN ('starting', 'running');
+
+-- name: InsertSandboxMetrics :exec
+-- One sample per sandbox and moment, whichever server took it.
+INSERT INTO sandbox_metrics (
+  sandbox_id, tenant_id, sampled_at, cpu_usage,
+  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (sandbox_id, sampled_at) DO NOTHING;
+
+-- name: DeleteSandboxMetricsBefore :exec
+DELETE FROM sandbox_metrics WHERE sampled_at < $1;

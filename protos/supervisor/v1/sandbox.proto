@@ -88,3 +88,16 @@ message ResizeShellRequest {
 }
 
 message ResizeShellResponse {}
+
+message StatsRequest {}
+
+// StatsResponse is what the guest uses right now.
+message StatsResponse {
+  // cpu_usage is the share of every CPU that was busy since the call before, from 0 to 1.
+  double cpu_usage = 1;
+  uint64 memory_used_bytes = 2;
+  uint64 memory_total_bytes = 3;
+  // disk is the root filesystem.
+  uint64 disk_used_bytes = 4;
+  uint64 disk_total_bytes = 5;
+}

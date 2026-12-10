@@ -211,7 +211,7 @@ func (s *Service) hostSecretsKey(name string) (key *sealed.PublicKey, live bool)
 // versionSecrets is the set of secret names a version of one of this
 // tenant's functions names in spec.secrets.
 func (s *Service) versionSecrets(ctx context.Context, functionID string, version int64) (map[string]bool, error) {
-	row, err := s.version(ctx, functionID, version)
+	row, err := s.version(ctx, functionID, &version)
 	if err != nil {
 		return nil, err
 	}
