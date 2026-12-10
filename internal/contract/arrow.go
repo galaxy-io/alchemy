@@ -56,52 +56,46 @@ func parseSchema(raw []byte) (*arrow.Schema, error) {
 }
 
 func (c *arrowContract) EncodeInput(in []byte) (*Input, []*functionsv1.ContractViolation, error) {
-	rows, violations := readBatch(in, c.input, "input")
-	if violations != nil {
+	if violations := readStream(in, c.input, "input", true); violations != nil {
 		return nil, violations, nil
 	}
-	return &Input{Wire: in, Rows: rows}, nil, nil
+	return &Input{Wire: in}, nil, nil
 }
 
-func (c *arrowContract) DecodeOutput(in *Input, out []byte) ([]byte, []*functionsv1.ContractViolation, error) {
-	rows, violations := readBatch(out, c.output, "output")
-	if violations != nil {
+func (c *arrowContract) DecodeOutput(_ *Input, out []byte) ([]byte, []*functionsv1.ContractViolation, error) {
+	if violations := readStream(out, c.output, "output", false); violations != nil {
 		return nil, violations, nil
-	}
-	if rows != in.Rows {
-		return nil, []*functionsv1.ContractViolation{
-			violation("", "rows", "output has %d rows; the input had %d and the output must be row-aligned", rows, in.Rows),
-		}, nil
 	}
 	return out, nil, nil
 }
 
-// readBatch checks that raw is an IPC stream holding exactly one record batch
-// whose schema matches want, and returns the batch's row count.
-func readBatch(raw []byte, want *arrow.Schema, side string) (int64, []*functionsv1.ContractViolation) {
+// readStream checks that raw is an IPC stream of record batches whose schema
+// matches want. It must hold at least one batch, and exactly one when single
+// is set.
+func readStream(raw []byte, want *arrow.Schema, side string, single bool) []*functionsv1.ContractViolation {
 	r, err := newReader(raw)
 	if err != nil {
-		return 0, []*functionsv1.ContractViolation{violation("", "", "%s is not an Arrow IPC stream: %v", side, err)}
+		return []*functionsv1.ContractViolation{violation("", "", "%s is not an Arrow IPC stream: %v", side, err)}
 	}
 	defer r.Release()
 	if violations := matchSchema(r.Schema(), want); violations != nil {
-		return 0, violations
+		return violations
 	}
 
-	if !r.Next() {
-		if err := r.Err(); err != nil && !errors.Is(err, io.EOF) {
-			return 0, []*functionsv1.ContractViolation{violation("", "", "%s: %v", side, err)}
+	batches := 0
+	for r.Next() {
+		batches++
+		if single && batches > 1 {
+			return []*functionsv1.ContractViolation{violation("", "", "%s stream holds more than one record batch", side)}
 		}
-		return 0, []*functionsv1.ContractViolation{violation("", "", "%s stream holds no record batch", side)}
-	}
-	rows := r.RecordBatch().NumRows()
-	if r.Next() {
-		return 0, []*functionsv1.ContractViolation{violation("", "", "%s stream holds more than one record batch", side)}
 	}
 	if err := r.Err(); err != nil && !errors.Is(err, io.EOF) {
-		return 0, []*functionsv1.ContractViolation{violation("", "", "%s: %v", side, err)}
+		return []*functionsv1.ContractViolation{violation("", "", "%s: %v", side, err)}
 	}
-	return rows, nil
+	if batches == 0 {
+		return []*functionsv1.ContractViolation{violation("", "", "%s stream holds no record batch", side)}
+	}
+	return nil
 }
 
 // matchSchema compares got against want field by field: names and types

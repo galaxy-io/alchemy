@@ -17,7 +17,7 @@ size costs.
 | A command | The image's `Entrypoint` plus `Cmd`, or `spec.command` when set. With neither, the build fails with `image has no Entrypoint or Cmd and spec.command is empty` |
 | Linux on the hosts' architecture | A multi-arch image resolves to `linux` and the host's CPU architecture. A single-arch image must match it |
 | Input on stdin | One JSON value, or one Arrow IPC stream with one record batch, as the contract says |
-| Output on stdout | The same encoding. Anything else written to stdout breaks the contract |
+| Output on stdout | The same encoding. An Arrow output may hold more than one record batch. Anything else written to stdout breaks the contract |
 | Exit 0 on success | A non-zero exit is a crash, reported with the exit status and the last 4 KiB of stderr |
 | Logs on stderr | Streamed to the invocation's log |
 

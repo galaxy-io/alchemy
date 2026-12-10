@@ -48,7 +48,7 @@ the exit status and the last 4 KiB of stderr as the error message. An
 uncaught exception exits non-zero, so it is reported the same way.
 
 A JSON Schema contract passes one JSON value each way. An Arrow contract
-passes one Arrow IPC stream with exactly one record batch each way. See
+passes one Arrow IPC stream each way. See
 [Contracts](/pages/concepts/contracts).
 
 Write diagnostics with `console.error`. `console.log` writes to stdout, which
@@ -72,8 +72,8 @@ before the process exits.
 
 ## Write an Arrow handler
 
-An Arrow function receives a batch of rows and returns a batch with the same
-number of rows in the same order. The runtime's Arrow starter:
+An Arrow function receives one batch of rows and returns one or more batches
+with any number of rows. The runtime's Arrow starter:
 
 ```ts handler.ts
 import { readFileSync, writeSync } from "node:fs";

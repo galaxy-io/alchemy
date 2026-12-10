@@ -44,8 +44,8 @@ For each invocation the supervisor starts `/app/handler` as a new process,
 writes the input to stdin and closes it, takes stdout as the output and
 streams stderr to the invocation's log. A non-zero exit is a crash, reported
 with the exit status and the last 4 KiB of stderr. A JSON Schema contract
-passes one JSON value each way, an Arrow contract one IPC stream with exactly
-one record batch. See [Contracts](/pages/concepts/contracts).
+passes one JSON value each way, an Arrow contract one IPC stream each way. See
+[Contracts](/pages/concepts/contracts).
 
 ## Write a handler
 
@@ -85,8 +85,7 @@ func fail(err error) {
 ```
 
 For an Arrow contract, read with `ipc.NewReader(os.Stdin)`, take one record
-batch, and write one batch with the same number of rows through
-`ipc.NewWriter(os.Stdout, ...)`. This handler reads `id` and `text` columns
+batch, and write the result through `ipc.NewWriter(os.Stdout, ...)`. This handler reads `id` and `text` columns
 and returns the cleaned text, its token count and a 64-dimension embedding
 per row. It uses the same Arrow version as the runtime, so it compiles as a
 source unchanged:
