@@ -12,5 +12,5 @@ export interface FunctionsV1GetFunctionVersionRequest {
     /** Define the timeout, in ms */
     "Connect-Timeout-Ms"?: Alchemy.ConnectTimeoutHeader;
     functionId?: string;
-    version?: string;
+    version?: string | null;
 }

@@ -14,6 +14,8 @@ export * from "./metrics/client/requests/index.js";
 export * as metrics from "./metrics/index.js";
 export * from "./runtime/client/requests/index.js";
 export * as runtime from "./runtime/index.js";
+export * from "./sandboxesV1Sandboxesservice/client/requests/index.js";
+export * as sandboxesV1Sandboxesservice from "./sandboxesV1Sandboxesservice/index.js";
 export * from "./serviceAccount/client/requests/index.js";
 export * as serviceAccount from "./serviceAccount/index.js";
 export * from "./template/client/requests/index.js";

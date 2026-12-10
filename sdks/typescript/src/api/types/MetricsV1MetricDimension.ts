@@ -11,5 +11,6 @@ export const MetricsV1MetricDimension = {
     MetricDimensionFunctionId: "METRIC_DIMENSION_FUNCTION_ID",
     MetricDimensionStatus: "METRIC_DIMENSION_STATUS",
     MetricDimensionStartKind: "METRIC_DIMENSION_START_KIND",
+    MetricDimensionSandboxId: "METRIC_DIMENSION_SANDBOX_ID",
 } as const;
 export type MetricsV1MetricDimension = (typeof MetricsV1MetricDimension)[keyof typeof MetricsV1MetricDimension];

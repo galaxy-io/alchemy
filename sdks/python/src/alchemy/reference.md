@@ -1837,6 +1837,724 @@ tz_offset_minutes shifts bucket boundaries east of UTC so DAY buckets
 </dl>
 </details>
 
+## sandboxes.v1.SandboxesService
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">createsandbox</a>(...) -> SandboxesV1CreateSandboxResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+CreateSandbox returns once the sandbox runs. A first start on a host
+ pulls the image, so it can take a while.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.createsandbox(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**image:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**resources:** `typing.Optional[FunctionsV1Resources]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**disk_mib:** `typing.Optional[int]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**network:** `typing.Optional[FunctionsV1Network]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**env:** `typing.Optional[typing.Dict[str, str]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">deletesandbox</a>(...) -> SandboxesV1DeleteSandboxResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+DeleteSandbox stops the sandbox and deletes its disk.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.deletesandbox(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">getsandbox</a>(...) -> SandboxesV1GetSandboxResponse</code></summary>
+<dl>
+<dd>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.getsandbox(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">listsandboxes</a>(...) -> SandboxesV1ListSandboxesResponse</code></summary>
+<dl>
+<dd>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.listsandboxes(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**pagination:** `typing.Optional[FunctionsV1PaginationRequest]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">resizeshell</a>(...) -> SandboxesV1ResizeShellResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+ResizeShell changes an open session's window size.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.resizeshell(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sandbox_id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**session_id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rows:** `typing.Optional[int]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cols:** `typing.Optional[int]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">startsandbox</a>(...) -> SandboxesV1StartSandboxResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+StartSandbox boots a stopped or failed sandbox on its disk.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.startsandbox(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">stopsandbox</a>(...) -> SandboxesV1StopSandboxResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+StopSandbox ends every process in the sandbox and keeps its disk.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.stopsandbox(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.sandboxes_v1sandboxesservice.<a href="src/alchemy/sandboxes_v1sandboxesservice/client.py">writeshell</a>(...) -> SandboxesV1WriteShellResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+WriteShell types into an open session.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.sandboxes_v1sandboxesservice.writeshell(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sandbox_id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**session_id:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**data:** `typing.Optional[str]` — data is what was typed, as a terminal would send it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Auth
 <details><summary><code>client.auth.<a href="src/alchemy/auth/client.py">accept_invite</a>(...) -> AuthV1AcceptInviteResponse</code></summary>
 <dl>

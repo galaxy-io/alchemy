@@ -25,6 +25,10 @@ if typing.TYPE_CHECKING:
     from .member.client import AsyncMemberClient, MemberClient
     from .metrics.client import AsyncMetricsClient, MetricsClient
     from .runtime.client import AsyncRuntimeClient, RuntimeClient
+    from .sandboxes_v1sandboxesservice.client import (
+        AsyncSandboxesV1SandboxesserviceClient,
+        SandboxesV1SandboxesserviceClient,
+    )
     from .service_account.client import AsyncServiceAccountClient, ServiceAccountClient
     from .template.client import AsyncTemplateClient, TemplateClient
 # this is used as the default value for optional parameters
@@ -219,6 +223,7 @@ class Alchemy:
         self._runtime: typing.Optional[RuntimeClient] = None
         self._template: typing.Optional[TemplateClient] = None
         self._metrics: typing.Optional[MetricsClient] = None
+        self._sandboxes_v1sandboxesservice: typing.Optional[SandboxesV1SandboxesserviceClient] = None
         self._auth: typing.Optional[AuthClient] = None
         self._service_account: typing.Optional[ServiceAccountClient] = None
         self._member: typing.Optional[MemberClient] = None
@@ -332,6 +337,14 @@ class Alchemy:
 
             self._metrics = MetricsClient(client_wrapper=self._client_wrapper)
         return self._metrics
+
+    @property
+    def sandboxes_v1sandboxesservice(self):
+        if self._sandboxes_v1sandboxesservice is None:
+            from .sandboxes_v1sandboxesservice.client import SandboxesV1SandboxesserviceClient  # noqa: E402
+
+            self._sandboxes_v1sandboxesservice = SandboxesV1SandboxesserviceClient(client_wrapper=self._client_wrapper)
+        return self._sandboxes_v1sandboxesservice
 
     @property
     def auth(self):
@@ -561,6 +574,7 @@ class AsyncAlchemy:
         self._runtime: typing.Optional[AsyncRuntimeClient] = None
         self._template: typing.Optional[AsyncTemplateClient] = None
         self._metrics: typing.Optional[AsyncMetricsClient] = None
+        self._sandboxes_v1sandboxesservice: typing.Optional[AsyncSandboxesV1SandboxesserviceClient] = None
         self._auth: typing.Optional[AsyncAuthClient] = None
         self._service_account: typing.Optional[AsyncServiceAccountClient] = None
         self._member: typing.Optional[AsyncMemberClient] = None
@@ -682,6 +696,16 @@ class AsyncAlchemy:
 
             self._metrics = AsyncMetricsClient(client_wrapper=self._client_wrapper)
         return self._metrics
+
+    @property
+    def sandboxes_v1sandboxesservice(self):
+        if self._sandboxes_v1sandboxesservice is None:
+            from .sandboxes_v1sandboxesservice.client import AsyncSandboxesV1SandboxesserviceClient  # noqa: E402
+
+            self._sandboxes_v1sandboxesservice = AsyncSandboxesV1SandboxesserviceClient(
+                client_wrapper=self._client_wrapper
+            )
+        return self._sandboxes_v1sandboxesservice
 
     @property
     def auth(self):
