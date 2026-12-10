@@ -23,11 +23,12 @@ const (
 	jsonContentType  = "application/json"
 	arrowContentType = "application/vnd.apache.arrow.stream"
 	stdinPath        = "-"
+	latestVersion    = "latest"
 )
 
 type invokeFlags struct {
 	data, file   string
-	version      int64
+	version      string
 	async, arrow bool
 }
 
@@ -51,7 +52,7 @@ func (a *cliApp) invokeCommand() *cobra.Command {
 	}
 	cmd.Flags().StringVarP(&flags.data, "data", "d", "", "Send `DATA` as the input")
 	cmd.Flags().StringVarP(&flags.file, "file", "f", "", "Read the input from `PATH`, or - for stdin")
-	cmd.Flags().Int64Var(&flags.version, "version", 0, "Run version `N` instead of the current one")
+	cmd.Flags().StringVar(&flags.version, "version", latestVersion, "Run version `N`, or latest for the current one")
 	cmd.Flags().BoolVar(&flags.async, "async", false, "Queue the call and print its invocation")
 	cmd.Flags().BoolVar(&flags.arrow, "arrow", false, "Send the input as an Arrow IPC stream")
 	return cmd
@@ -59,8 +60,10 @@ func (a *cliApp) invokeCommand() *cobra.Command {
 
 // invoke calls the plain HTTP route, so the output reaches stdout as is.
 func (a *cliApp) invoke(ctx context.Context, function string, flags invokeFlags) error {
-	if flags.version < 0 {
-		return errors.New("--version must be a positive integer")
+	if flags.version != latestVersion {
+		if n, err := strconv.ParseInt(flags.version, 10, 64); err != nil || n < 1 {
+			return fmt.Errorf("--version must be a positive integer or %s", latestVersion)
+		}
 	}
 	input, err := a.input(ctx, flags.data, flags.file)
 	if err != nil {
@@ -101,8 +104,8 @@ func (a *cliApp) invoke(ctx context.Context, function string, flags invokeFlags)
 func (a *cliApp) postInvoke(ctx context.Context, function string, flags invokeFlags, input []byte) (*http.Response, error) {
 	endpoint := a.target.Target.Endpoint
 	target := endpoint + "/functions/" + url.PathEscape(function) + "/invoke"
-	if flags.version > 0 {
-		target += "?version=" + strconv.FormatInt(flags.version, 10)
+	if flags.version != latestVersion {
+		target += "?version=" + url.QueryEscape(flags.version)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(input)) //nolint:gosec // the user names the server
 	if err != nil {

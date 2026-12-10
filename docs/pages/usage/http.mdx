@@ -52,7 +52,7 @@ When every host is busy, the call waits in the queue. A call over plain HTTP wai
 
 ## Pin a version
 
-Without a version, a call runs the function's current version. Add `?version=` to run a specific one:
+Without a version, or with `?version=latest`, a call runs the function's current version. Add `?version=` with a number to run a specific one:
 
 ```sh
 curl 'https://alchemy.example.com/functions/<function-id>/invoke?version=3' \

@@ -56,14 +56,14 @@ message InvocationStats {
   int64 total_us = 4;
 }
 
-// Invoke runs a function synchronously. version 0 runs the function's
-// current_version; any other value pins that version. input is opaque to the
+// Invoke runs a function synchronously. Without version it runs the
+// function's current_version; with one it pins that version. input is opaque to the
 // platform: the version's contract says what it must be (a JSON value for a
 // JSON Schema contract, an Arrow IPC stream for an Arrow contract) and
 // checks it before anything runs.
 message InvokeRequest {
   string function_id = 1;
-  int64 version = 2;
+  optional int64 version = 2;
   bytes input = 3;
   // idempotency_key makes the call safe to retry. Within the server's
   // idempotency window, every call to the same function with the same key
@@ -102,7 +102,7 @@ message InvokeResponse {
 // queued instead of queueing another.
 message InvokeAsyncRequest {
   string function_id = 1;
-  int64 version = 2;
+  optional int64 version = 2;
   bytes input = 3;
   string idempotency_key = 4;
   optional int32 retries = 5;
