@@ -9,6 +9,7 @@ import { InvocationClient } from "./api/resources/invocation/client/Client.js";
 import { MemberClient } from "./api/resources/member/client/Client.js";
 import { MetricsClient } from "./api/resources/metrics/client/Client.js";
 import { RuntimeClient } from "./api/resources/runtime/client/Client.js";
+import { SandboxesV1SandboxesserviceClient } from "./api/resources/sandboxesV1Sandboxesservice/client/Client.js";
 import { ServiceAccountClient } from "./api/resources/serviceAccount/client/Client.js";
 import { TemplateClient } from "./api/resources/template/client/Client.js";
 import type { BaseClientOptions, BaseRequestOptions } from "./BaseClient.js";
@@ -35,6 +36,7 @@ export class AlchemyClient {
     protected _runtime: RuntimeClient | undefined;
     protected _template: TemplateClient | undefined;
     protected _metrics: MetricsClient | undefined;
+    protected _sandboxesV1Sandboxesservice: SandboxesV1SandboxesserviceClient | undefined;
     protected _auth: AuthClient | undefined;
     protected _serviceAccount: ServiceAccountClient | undefined;
     protected _member: MemberClient | undefined;
@@ -69,6 +71,10 @@ export class AlchemyClient {
 
     public get metrics(): MetricsClient {
         return (this._metrics ??= new MetricsClient(this._options));
+    }
+
+    public get sandboxesV1Sandboxesservice(): SandboxesV1SandboxesserviceClient {
+        return (this._sandboxesV1Sandboxesservice ??= new SandboxesV1SandboxesserviceClient(this._options));
     }
 
     public get auth(): AuthClient {

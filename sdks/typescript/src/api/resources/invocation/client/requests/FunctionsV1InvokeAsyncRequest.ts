@@ -12,7 +12,7 @@ export interface FunctionsV1InvokeAsyncRequest {
     /** Define the timeout, in ms */
     "Connect-Timeout-Ms"?: Alchemy.ConnectTimeoutHeader;
     functionId?: string;
-    version?: string;
+    version?: string | null;
     input?: string;
     idempotencyKey?: string;
     retries?: number | null;

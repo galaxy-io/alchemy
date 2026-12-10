@@ -9,6 +9,7 @@ MetricsV1MetricDimension = typing.Union[
         "METRIC_DIMENSION_FUNCTION_ID",
         "METRIC_DIMENSION_STATUS",
         "METRIC_DIMENSION_START_KIND",
+        "METRIC_DIMENSION_SANDBOX_ID",
     ],
     typing.Any,
 ]

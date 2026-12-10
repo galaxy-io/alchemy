@@ -12,7 +12,7 @@ export interface FunctionsV1InvokeRequest {
     /** Define the timeout, in ms */
     "Connect-Timeout-Ms"?: Alchemy.ConnectTimeoutHeader;
     functionId?: string;
-    version?: string;
+    version?: string | null;
     input?: string;
     /**
      * idempotency_key makes the call safe to retry. Within the server's

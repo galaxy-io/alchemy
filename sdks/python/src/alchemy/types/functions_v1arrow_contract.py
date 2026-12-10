@@ -11,11 +11,11 @@ from ..core.serialization import FieldMetadata
 class FunctionsV1ArrowContract(UniversalBaseModel):
     """
     ArrowContract types the boundary with Arrow schemas, for functions that
-     operate on a batch of rows at a time. Input and output are one record
-     batch each, as an Arrow IPC stream, on both the API and the function
-     process's stdin/stdout. The output is row-aligned with the input: the same number
-     of rows in the same order, so per-row bookkeeping the caller holds (such as
-     an operation vector) applies to the output unchanged.
+     operate on a batch of rows at a time. Input and output are an Arrow IPC
+     stream each, on both the API and the function process's stdin/stdout. The
+     input holds exactly one record batch. The output holds one or more, with
+     any number of rows: a caller that needs the output row-aligned with the
+     input checks that itself.
 
      Schemas are matched on field names, types and nullability; field metadata
      is ignored. A field the contract marks nullable accepts a non-nullable
