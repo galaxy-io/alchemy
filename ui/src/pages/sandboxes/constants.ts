@@ -63,18 +63,13 @@ export const SANDBOX_NETWORKS = [Network.NONE, Network.EGRESS];
 
 export const SANDBOX_PAGE_TABS_INSET = 16;
 
-export const SANDBOX_PAGE_TABS = [
-  SandboxPageTab.OVERVIEW,
-  SandboxPageTab.METRICS,
-  SandboxPageTab.COST,
-  SandboxPageTab.MOUNTS,
-] as const;
-
-export const SANDBOX_PAGE_DISABLED_TABS: readonly SandboxPageTab[] = [SandboxPageTab.MOUNTS];
+export const SANDBOX_PAGE_TABS = [SandboxPageTab.OVERVIEW, SandboxPageTab.METRICS] as const;
 
 export const SANDBOX_PAGE_TAB_TO_LABEL_MAP: Record<SandboxPageTab, string> = {
   [SandboxPageTab.OVERVIEW]: "Overview",
   [SandboxPageTab.METRICS]: "Metrics",
-  [SandboxPageTab.COST]: "Cost",
-  [SandboxPageTab.MOUNTS]: "Mounts",
 };
+
+export const SANDBOX_METRICS_CHART_HEIGHT = 120;
+
+export const SANDBOX_METRICS_SERIES_KEY = "value";

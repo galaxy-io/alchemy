@@ -1,17 +1,15 @@
 import type { FC } from "react";
 
-import { ChartLineIcon, CurrencyDollarIcon } from "@phosphor-icons/react";
 import { match } from "ts-pattern";
 
-import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import Tabs, { type TabItem } from "@galaxy-io/dls/navigation/Tabs";
 
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import SandboxPageOverview from "@/pages/sandboxes/components/details/SandboxPageOverview";
+import SandboxPageMetrics from "@/pages/sandboxes/components/metrics/SandboxPageMetrics";
 import {
-  SANDBOX_PAGE_DISABLED_TABS,
   SANDBOX_PAGE_TAB_TO_LABEL_MAP,
   SANDBOX_PAGE_TABS,
   SANDBOX_PAGE_TABS_INSET,
@@ -24,7 +22,6 @@ import type { SandboxSearch } from "@/module/schemas";
 const SANDBOX_PAGE_TAB_ITEMS: TabItem<SandboxPageTab>[] = SANDBOX_PAGE_TABS.map((tab) => ({
   id: tab,
   label: SANDBOX_PAGE_TAB_TO_LABEL_MAP[tab],
-  isDisabled: SANDBOX_PAGE_DISABLED_TABS.includes(tab),
 }));
 
 interface SandboxPageDetailsProps {
@@ -32,11 +29,7 @@ interface SandboxPageDetailsProps {
 }
 
 const SandboxPageDetails: FC<SandboxPageDetailsProps> = ({ sandbox }) => {
-  const search = useSandboxSearch();
-  const tab =
-    search.tab && !SANDBOX_PAGE_DISABLED_TABS.includes(search.tab)
-      ? search.tab
-      : SandboxPageTab.OVERVIEW;
+  const { tab = SandboxPageTab.OVERVIEW } = useSandboxSearch();
   const updateSearch = useAlchemySearchUpdate<SandboxSearch>();
 
   const handleTabChange = (next: SandboxPageTab) => {
@@ -57,15 +50,8 @@ const SandboxPageDetails: FC<SandboxPageDetailsProps> = ({ sandbox }) => {
       />
       <Flex direction={FlexDirection.COLUMN} grow={1} basis={0} minHeight={0}>
         {match(tab)
-          .with(SandboxPageTab.OVERVIEW, SandboxPageTab.MOUNTS, () => (
-            <SandboxPageOverview sandbox={sandbox} />
-          ))
-          .with(SandboxPageTab.METRICS, () => (
-            <EmptyLayout icon={ChartLineIcon} header="No metrics yet" />
-          ))
-          .with(SandboxPageTab.COST, () => (
-            <EmptyLayout icon={CurrencyDollarIcon} header="No cost data yet" />
-          ))
+          .with(SandboxPageTab.OVERVIEW, () => <SandboxPageOverview sandbox={sandbox} />)
+          .with(SandboxPageTab.METRICS, () => <SandboxPageMetrics sandbox={sandbox} />)
           .exhaustive()}
       </Flex>
     </Flex>

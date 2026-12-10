@@ -16,13 +16,16 @@ import {
   Metric,
   MetricDimension,
   MetricFilterSchema,
+  type MetricGranularity,
   MetricsService,
   type QueryAggregateRequest,
   QueryAggregateRequestSchema,
   type QueryAggregateResponse,
   type QueryTimeseriesRequest,
+  QueryTimeseriesRequestSchema,
   type QueryTimeseriesResponse,
 } from "@/gen/metrics/v1/metrics_pb";
+import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import {
   ACTIVE_INVOCATIONS_REFETCH_INTERVAL,
@@ -123,6 +126,31 @@ export const createInvocationMetricsInputs = ({
     }),
   };
 };
+
+export const createSandboxMetricsInput = ({
+  sandboxId,
+  sinceMs,
+  granularity,
+}: {
+  sandboxId: Sandbox["id"];
+  sinceMs: bigint;
+  granularity: MetricGranularity;
+}) =>
+  create(QueryTimeseriesRequestSchema, {
+    metrics: [
+      Metric.SANDBOX_CPU_USAGE,
+      Metric.SANDBOX_MEMORY_USED_BYTES,
+      Metric.SANDBOX_MEMORY_TOTAL_BYTES,
+      Metric.SANDBOX_DISK_USED_BYTES,
+      Metric.SANDBOX_DISK_TOTAL_BYTES,
+    ],
+    filters: [
+      create(MetricFilterSchema, { dimension: MetricDimension.SANDBOX_ID, values: [sandboxId] }),
+    ],
+    sinceMs,
+    granularity,
+    tzOffsetMinutes: -new Date().getTimezoneOffset(),
+  });
 
 export const useRefreshObservabilityQueries = () => {
   const queryClient = useQueryClient();

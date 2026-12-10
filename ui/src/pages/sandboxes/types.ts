@@ -14,6 +14,4 @@ export type SandboxShellState =
 export enum SandboxPageTab {
   OVERVIEW = "OVERVIEW",
   METRICS = "METRICS",
-  COST = "COST",
-  MOUNTS = "MOUNTS",
 }
