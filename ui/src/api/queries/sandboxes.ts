@@ -1,14 +1,23 @@
-import type { Transport } from "@connectrpc/connect";
+import { useMemo } from "react";
+
+import { create } from "@bufbuild/protobuf";
+import { createClient, type Transport } from "@connectrpc/connect";
 import {
   createConnectQueryKey,
   type UseMutationOptions,
   useMutation,
   useSuspenseInfiniteQuery,
+  useSuspenseQuery,
   useTransport,
 } from "@connectrpc/connect-query";
 import { useQueryClient } from "@tanstack/react-query";
 
-import type { ListSandboxesRequest } from "@/gen/sandboxes/v1/sandboxes_pb";
+import {
+  type GetSandboxRequest,
+  GetSandboxRequestSchema,
+  type ListSandboxesRequest,
+  type Sandbox,
+} from "@/gen/sandboxes/v1/sandboxes_pb";
 import { SandboxesService } from "@/gen/sandboxes/v1/service_pb";
 
 import type { ListSearchParams } from "@/module/schemas";
@@ -51,13 +60,34 @@ export const useSuspenseListSandboxesInfiniteQuery = ({
   );
 };
 
-const useListSandboxesInvalidate = () => {
+export const createGetSandboxInput = (id: Sandbox["id"]) => create(GetSandboxRequestSchema, { id });
+
+export const createGetSandboxQueryKey = (input?: GetSandboxRequest, transport?: Transport) => {
+  return createConnectQueryKey({
+    schema: SandboxesService.method.getSandbox,
+    input,
+    transport,
+    cardinality: "finite",
+  });
+};
+
+export const useSuspenseGetSandboxQuery = ({ input }: { input: GetSandboxRequest }) => {
+  return useSuspenseQuery(SandboxesService.method.getSandbox, input, {
+    refetchInterval: SANDBOXES_REFETCH_INTERVAL,
+  });
+};
+
+const useSandboxesInvalidate = () => {
   const queryClient = useQueryClient();
   const transport = useTransport();
-  return () =>
+  return () => {
     void queryClient.invalidateQueries({
       queryKey: createListSandboxesQueryKey(undefined, transport),
     });
+    void queryClient.invalidateQueries({
+      queryKey: createGetSandboxQueryKey(undefined, transport),
+    });
+  };
 };
 
 export const useCreateSandboxMutation = (
@@ -66,7 +96,7 @@ export const useCreateSandboxMutation = (
     typeof SandboxesService.method.createSandbox.output
   > = {},
 ) => {
-  const invalidate = useListSandboxesInvalidate();
+  const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.createSandbox, {
     ...options,
     onSettled: (...args) => {
@@ -82,7 +112,7 @@ export const useStartSandboxMutation = (
     typeof SandboxesService.method.startSandbox.output
   > = {},
 ) => {
-  const invalidate = useListSandboxesInvalidate();
+  const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.startSandbox, {
     ...options,
     onSettled: (...args) => {
@@ -98,7 +128,7 @@ export const useStopSandboxMutation = (
     typeof SandboxesService.method.stopSandbox.output
   > = {},
 ) => {
-  const invalidate = useListSandboxesInvalidate();
+  const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.stopSandbox, {
     ...options,
     onSettled: (...args) => {
@@ -114,7 +144,7 @@ export const useDeleteSandboxMutation = (
     typeof SandboxesService.method.deleteSandbox.output
   > = {},
 ) => {
-  const invalidate = useListSandboxesInvalidate();
+  const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.deleteSandbox, {
     ...options,
     onSettled: (...args) => {
@@ -122,4 +152,9 @@ export const useDeleteSandboxMutation = (
       return options.onSettled?.(...args);
     },
   });
+};
+
+export const useSandboxesClient = () => {
+  const transport = useTransport();
+  return useMemo(() => createClient(SandboxesService, transport), [transport]);
 };
