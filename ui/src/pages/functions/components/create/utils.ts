@@ -255,7 +255,7 @@ export const createInitialCreateFunctionModalState = ({
     getFunctionRuntime(runtimes, spec?.image) ??
     runtimes.find(({ id }) => id === seed.runtime) ??
     runtimes[0];
-  const contractKind = contract?.case ?? seededContract?.contractKind ?? "jsonSchema";
+  const contractKind = contract?.case ?? seededContract?.contractKind ?? "arrow";
   const starterFiles = runtime ? createFunctionSourceStarter(runtime, contractKind) : [];
   const sourceFiles = spec?.source ? decodeFunctionSourceFiles(spec.source.files) : starterFiles;
   const state: CreateFunctionModalState = {

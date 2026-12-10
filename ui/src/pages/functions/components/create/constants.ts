@@ -155,7 +155,7 @@ export const CREATE_FUNCTION_MODAL_CONTRACT_SIDE_TO_LABEL_MAP: Record<
 
 export const CREATE_FUNCTION_MODAL_CONTRACT_SIDES = Object.values(FunctionContractSide);
 
-export const CREATE_FUNCTION_MODAL_CONTRACT_KINDS: FunctionContractKind[] = ["jsonSchema", "arrow"];
+export const CREATE_FUNCTION_MODAL_CONTRACT_KINDS: FunctionContractKind[] = ["arrow", "jsonSchema"];
 
 export const CREATE_FUNCTION_MODAL_IMAGE_PATTERN =
   /^[a-z0-9.\-_/]+(:[\w.-]+)?(@sha256:[a-f0-9]{64})?$/;
@@ -222,7 +222,7 @@ export const CREATE_FUNCTION_MODAL_DEFAULT_STATE: CreateFunctionModalState = {
   sourceFiles: [],
   sourceFile: "",
   isSourceTouched: false,
-  sourceContractKind: "jsonSchema",
+  sourceContractKind: "arrow",
   beforeTemplate: undefined,
   templateEnvKeys: [],
   functionNetwork: undefined,
@@ -231,7 +231,7 @@ export const CREATE_FUNCTION_MODAL_DEFAULT_STATE: CreateFunctionModalState = {
   stored: [],
   secrets: [],
   secretNames: {},
-  contractKind: "jsonSchema",
+  contractKind: "arrow",
   contractCaller: undefined,
   schemaTexts: {
     [FunctionContractSide.INPUT]: formatJson(CREATE_FUNCTION_MODAL_DEFAULT_SCHEMA),
