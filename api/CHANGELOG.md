@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/galaxy-io/alchemy/compare/api/v0.9.0...api/v0.10.0) (2026-12-10)
+
+
+### Features
+
+* **api:** make version optional to run the latest ([#137](https://github.com/galaxy-io/alchemy/issues/137)) ([5df7359](https://github.com/galaxy-io/alchemy/commit/5df7359c529553c4df3950ce1d669b3201d80d52))
+* **contract:** let an Arrow function return any number of rows ([#142](https://github.com/galaxy-io/alchemy/issues/142)) ([dfc6115](https://github.com/galaxy-io/alchemy/commit/dfc61150d18d17808d6e00e54aeb26c3e84e602b))
+* **sandbox:** record cpu, memory and disk usage as metrics ([#139](https://github.com/galaxy-io/alchemy/issues/139)) ([c1fcb0b](https://github.com/galaxy-io/alchemy/commit/c1fcb0bd29fa3a190f29240707859cb6ae817754))
+
 ## [0.9.0](https://github.com/galaxy-io/alchemy/compare/api/v0.8.0...api/v0.9.0) (2026-12-07)
 
 
