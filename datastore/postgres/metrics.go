@@ -11,9 +11,55 @@ import (
 	metricsv1 "github.com/galaxy-io/alchemy/api/metrics/v1"
 )
 
-// Metrics queries aggregate invocations by metric and dimension. The SQL is
-// assembled from vetted fragments only; every user value is a bound
-// parameter.
+// Metrics queries aggregate invocations or sandbox samples by metric and
+// dimension. The SQL is assembled from vetted fragments only; every user
+// value is a bound parameter.
+
+// metricSource is the table a kind of metric is aggregated from.
+type metricSource struct {
+	table string
+	// timeColumn places a row in the window and in a bucket.
+	timeColumn string
+	// columns are what the aggregates read.
+	columns    string
+	dimensions map[metricsv1.MetricDimension]string
+}
+
+var invocationSource = &metricSource{
+	table:      "invocations",
+	timeColumn: "created_at",
+	columns:    "acquire_us, run_us, total_us, input_bytes, output_bytes",
+	dimensions: map[metricsv1.MetricDimension]string{
+		metricsv1.MetricDimension_METRIC_DIMENSION_TENANT_ID:   "tenant_id",
+		metricsv1.MetricDimension_METRIC_DIMENSION_FUNCTION_ID: "function_id",
+		metricsv1.MetricDimension_METRIC_DIMENSION_STATUS:      "status",
+		metricsv1.MetricDimension_METRIC_DIMENSION_START_KIND:  "start_kind",
+	},
+}
+
+var sandboxSource = &metricSource{
+	table:      "sandbox_metrics",
+	timeColumn: "sampled_at",
+	columns:    "cpu_usage, memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes",
+	dimensions: map[metricsv1.MetricDimension]string{
+		metricsv1.MetricDimension_METRIC_DIMENSION_TENANT_ID:  "tenant_id",
+		metricsv1.MetricDimension_METRIC_DIMENSION_SANDBOX_ID: "sandbox_id",
+	},
+}
+
+var metricSources = map[metricsv1.Metric]*metricSource{
+	metricsv1.Metric_METRIC_INVOCATION_COUNT:            invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_ACQUIRE_DURATION: invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_RUN_DURATION:     invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:   invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:      invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:     invocationSource,
+	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:           sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:   sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:  sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:     sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:    sandboxSource,
+}
 
 // metricExprs maps each metric onto its aggregate. Durations average the
 // phases that happened: nullif routes zero (phase never ran) through avg()'s
@@ -25,13 +71,11 @@ var metricExprs = map[metricsv1.Metric]string{
 	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:   "avg(nullif(total_us, 0)) / 1000",
 	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:      "sum(input_bytes)",
 	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:     "sum(output_bytes)",
-}
-
-var dimensionColumns = map[metricsv1.MetricDimension]string{
-	metricsv1.MetricDimension_METRIC_DIMENSION_TENANT_ID:   "tenant_id",
-	metricsv1.MetricDimension_METRIC_DIMENSION_FUNCTION_ID: "function_id",
-	metricsv1.MetricDimension_METRIC_DIMENSION_STATUS:      "status",
-	metricsv1.MetricDimension_METRIC_DIMENSION_START_KIND:  "start_kind",
+	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:           "avg(cpu_usage)",
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:   "avg(memory_used_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:  "max(memory_total_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:     "avg(disk_used_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:    "max(disk_total_bytes)",
 }
 
 var granularityUnits = map[metricsv1.MetricGranularity]string{
@@ -66,28 +110,34 @@ func (b *queryBuilder) arg(v any) string {
 	return fmt.Sprintf("$%d", len(b.args))
 }
 
-func metricList(ms []metricsv1.Metric) ([]string, error) {
+// metricList returns each metric's aggregate and the one source they share.
+func metricList(ms []metricsv1.Metric) ([]string, *metricSource, error) {
 	if len(ms) == 0 {
-		return nil, fmt.Errorf("metrics: at least one metric is required")
+		return nil, nil, fmt.Errorf("metrics: at least one metric is required")
 	}
 	exprs := make([]string, len(ms))
+	var src *metricSource
 	for i, m := range ms {
 		expr, ok := metricExprs[m]
 		if !ok {
-			return nil, fmt.Errorf("metrics: unsupported metric %s", m)
+			return nil, nil, fmt.Errorf("metrics: unsupported metric %s", m)
 		}
+		if src != nil && metricSources[m] != src {
+			return nil, nil, fmt.Errorf("metrics: invocation and sandbox metrics cannot share a query")
+		}
+		src = metricSources[m]
 		exprs[i] = expr
 	}
-	return exprs, nil
+	return exprs, src, nil
 }
 
 // where scopes by tenant and window and applies dimension filters. Enum
 // columns are compared as text so wire tokens match without a cast.
-func (b *queryBuilder) where(q MetricsQuery) string {
+func (b *queryBuilder) where(q MetricsQuery, src *metricSource) string {
 	var s strings.Builder
-	fmt.Fprintf(&s, "WHERE tenant_id = %s AND created_at >= %s AND created_at < %s", b.arg(q.Tenant), b.arg(q.Since), b.arg(q.Until))
+	fmt.Fprintf(&s, "WHERE tenant_id = %s AND %s >= %s AND %s < %s", b.arg(q.Tenant), src.timeColumn, b.arg(q.Since), src.timeColumn, b.arg(q.Until))
 	for _, f := range q.Filters {
-		col, ok := dimensionColumns[f.GetDimension()]
+		col, ok := src.dimensions[f.GetDimension()]
 		if !ok || len(f.GetValues()) == 0 {
 			continue
 		}
@@ -98,8 +148,8 @@ func (b *queryBuilder) where(q MetricsQuery) string {
 
 // keyExpr is the group key. A nullable dimension (start_kind before the
 // instance is acquired) groups under ” rather than failing the scan.
-func keyExpr(dim metricsv1.MetricDimension) (expr string, grouped bool) {
-	col, ok := dimensionColumns[dim]
+func keyExpr(dim metricsv1.MetricDimension, src *metricSource) (expr string, grouped bool) {
+	col, ok := src.dimensions[dim]
 	if !ok {
 		return "''", false
 	}
@@ -120,14 +170,14 @@ func groupKeys(q MetricsQuery) []string {
 
 // QueryAggregate returns one row per group over the window.
 func (s *Store) QueryAggregate(ctx context.Context, q MetricsQuery) ([]*metricsv1.AggregateRow, error) {
-	exprs, err := metricList(q.Metrics)
+	exprs, src, err := metricList(q.Metrics)
 	if err != nil {
 		return nil, err
 	}
 	b := &queryBuilder{}
-	where := b.where(q)
-	key, grouped := keyExpr(q.GroupBy)
-	sql := fmt.Sprintf("SELECT %s AS key, %s FROM invocations %s", key, strings.Join(exprs, ", "), where)
+	where := b.where(q, src)
+	key, grouped := keyExpr(q.GroupBy, src)
+	sql := fmt.Sprintf("SELECT %s AS key, %s FROM %s %s", key, strings.Join(exprs, ", "), src.table, where)
 	if grouped {
 		sql += " GROUP BY key ORDER BY key"
 	}
@@ -154,7 +204,7 @@ func (s *Store) QueryAggregate(ctx context.Context, q MetricsQuery) ([]*metricsv
 // QueryTimeseries returns one dense, zero-filled, ascending series per
 // group, bucketed at q.Granularity over [Since, Until).
 func (s *Store) QueryTimeseries(ctx context.Context, q TimeseriesQuery) ([]*metricsv1.Timeseries, error) {
-	exprs, err := metricList(q.Metrics)
+	exprs, src, err := metricList(q.Metrics)
 	if err != nil {
 		return nil, err
 	}
@@ -163,14 +213,14 @@ func (s *Store) QueryTimeseries(ctx context.Context, q TimeseriesQuery) ([]*metr
 		return nil, fmt.Errorf("metrics: granularity is required")
 	}
 	b := &queryBuilder{}
-	where := b.where(q.MetricsQuery)
-	key, grouped := keyExpr(q.GroupBy)
+	where := b.where(q.MetricsQuery, src)
+	key, grouped := keyExpr(q.GroupBy, src)
 
 	// Buckets are computed in the viewer's offset so DAY lines up with their
 	// calendar day; `to` backs off a microsecond so an exclusive end that
 	// lands on a boundary does not add a bucket.
 	tz := fmt.Sprintf("(%s * interval '1 minute')", b.arg(q.TZOffsetMinutes))
-	bucketExpr := fmt.Sprintf("date_trunc('%s', created_at + %s) - %s", unit, tz, tz)
+	bucketExpr := fmt.Sprintf("date_trunc('%s', %s + %s) - %s", unit, src.timeColumn, tz, tz)
 	bucketFrom := fmt.Sprintf("date_trunc('%s', %s::timestamptz + %s) - %s", unit, b.arg(q.Since), tz, tz)
 	bucketTo := fmt.Sprintf("date_trunc('%s', (%s::timestamptz - interval '1 microsecond') + %s) - %s", unit, b.arg(q.Until), tz, tz)
 
@@ -192,8 +242,8 @@ func (s *Store) QueryTimeseries(ctx context.Context, q TimeseriesQuery) ([]*metr
 
 	sql := fmt.Sprintf(`
 WITH filtered AS (
-  SELECT %s AS key, %s AS bucket, acquire_us, run_us, total_us, input_bytes, output_bytes
-  FROM invocations %s
+  SELECT %s AS key, %s AS bucket, %s
+  FROM %s %s
 ),
 buckets AS (SELECT generate_series(%s, %s, interval '1 %s') AS bucket),
 groups AS (%s),
@@ -202,7 +252,7 @@ agg AS (SELECT key, bucket, %s FROM filtered GROUP BY key, bucket)
 SELECT spine.key, spine.bucket, %s
 FROM spine LEFT JOIN agg ON agg.key = spine.key AND agg.bucket = spine.bucket
 ORDER BY spine.ord, spine.bucket`,
-		key, bucketExpr, where, bucketFrom, bucketTo, unit, groupsSQL,
+		key, bucketExpr, src.columns, src.table, where, bucketFrom, bucketTo, unit, groupsSQL,
 		strings.Join(aggSelect, ", "), strings.Join(aggCols, ", "))
 
 	rows, err := s.pool.Query(ctx, sql, b.args...)

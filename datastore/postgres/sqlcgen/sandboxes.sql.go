@@ -7,6 +7,8 @@ package sqlcgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const claimSandboxStart = `-- name: ClaimSandboxStart :one
@@ -150,6 +152,15 @@ func (q *Queries) DeleteSandbox(ctx context.Context, arg DeleteSandboxParams) (s
 	return host, err
 }
 
+const deleteSandboxMetricsBefore = `-- name: DeleteSandboxMetricsBefore :exec
+DELETE FROM sandbox_metrics WHERE sampled_at < $1
+`
+
+func (q *Queries) DeleteSandboxMetricsBefore(ctx context.Context, sampledAt pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, deleteSandboxMetricsBefore, sampledAt)
+	return err
+}
+
 const getSandbox = `-- name: GetSandbox :one
 SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
 `
@@ -184,6 +195,41 @@ func (q *Queries) GetSandbox(ctx context.Context, arg GetSandboxParams) (*Sandbo
 		&i.UpdatedAt,
 	)
 	return &i, err
+}
+
+const insertSandboxMetrics = `-- name: InsertSandboxMetrics :exec
+INSERT INTO sandbox_metrics (
+  sandbox_id, tenant_id, sampled_at, cpu_usage,
+  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (sandbox_id, sampled_at) DO NOTHING
+`
+
+type InsertSandboxMetricsParams struct {
+	SandboxID        string
+	TenantID         string
+	SampledAt        pgtype.Timestamptz
+	CpuUsage         float64
+	MemoryUsedBytes  int64
+	MemoryTotalBytes int64
+	DiskUsedBytes    int64
+	DiskTotalBytes   int64
+}
+
+// One sample per sandbox and moment, whichever server took it.
+func (q *Queries) InsertSandboxMetrics(ctx context.Context, arg InsertSandboxMetricsParams) error {
+	_, err := q.db.Exec(ctx, insertSandboxMetrics,
+		arg.SandboxID,
+		arg.TenantID,
+		arg.SampledAt,
+		arg.CpuUsage,
+		arg.MemoryUsedBytes,
+		arg.MemoryTotalBytes,
+		arg.DiskUsedBytes,
+		arg.DiskTotalBytes,
+	)
+	return err
 }
 
 const listPlacedSandboxes = `-- name: ListPlacedSandboxes :many

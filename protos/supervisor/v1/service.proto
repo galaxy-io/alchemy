@@ -42,6 +42,9 @@ service SandboxService {
   // ResizeShell changes an open session's window size.
   rpc ResizeShell(ResizeShellRequest) returns (ResizeShellResponse);
 
+  // Stats reads what the guest uses right now.
+  rpc Stats(StatsRequest) returns (StatsResponse);
+
   // Stop ends every process and flushes the disk, so the microVM can go.
   rpc Stop(StopRequest) returns (StopResponse);
 }

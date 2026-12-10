@@ -122,6 +122,15 @@ func (s *Sandbox) ResizeShell(_ context.Context, req *connect.Request[supervisor
 	return connect.NewResponse(&supervisorv1.ResizeShellResponse{}), nil
 }
 
+// Stats reads what the guest uses right now.
+func (s *Sandbox) Stats(context.Context, *connect.Request[supervisorv1.StatsRequest]) (*connect.Response[supervisorv1.StatsResponse], error) {
+	stats, err := readStats()
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(stats), nil
+}
+
 // startShell opens a terminal and starts msg's process on it, in a session
 // of its own with the terminal as its controlling one.
 func (s *Sandbox) startShell(msg *supervisorv1.OpenShellRequest) (*shell, error) {

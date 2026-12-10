@@ -87,6 +87,15 @@ message ResizeShellRequest {
 
 message ResizeShellResponse {}
 
+// StatsRequest reads what a sandbox the host runs uses right now.
+message StatsRequest {
+  string sandbox_id = 1;
+}
+
+message StatsResponse {
+  supervisor.v1.StatsResponse stats = 1;
+}
+
 // HostService is what a host serves on its own port, for what does not fit
 // request/reply on the bus. Servers dial the address in its heartbeat.
 service HostService {
@@ -94,4 +103,5 @@ service HostService {
   rpc OpenShell(OpenShellRequest) returns (stream OpenShellResponse);
   rpc WriteShell(WriteShellRequest) returns (WriteShellResponse);
   rpc ResizeShell(ResizeShellRequest) returns (ResizeShellResponse);
+  rpc Stats(StatsRequest) returns (StatsResponse);
 }
