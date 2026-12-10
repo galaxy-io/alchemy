@@ -50,7 +50,7 @@ func (c *jsonSchemaContract) EncodeInput(in []byte) (*Input, []*functionsv1.Cont
 	if violations := validate(c.input, v); violations != nil {
 		return nil, violations, nil
 	}
-	return &Input{Wire: in, Rows: -1}, nil, nil
+	return &Input{Wire: in}, nil, nil
 }
 
 func (c *jsonSchemaContract) DecodeOutput(_ *Input, out []byte) ([]byte, []*functionsv1.ContractViolation, error) {

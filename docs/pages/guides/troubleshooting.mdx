@@ -111,7 +111,6 @@ it would fail the same way.
 |---|---|
 | `output violates the version's contract` | `violations` lists what failed |
 | `output is not a JSON value: ...` | Something other than the result went to stdout, such as a debug print |
-| `output has <n> rows; the input had <m> and the output must be row-aligned` | An Arrow function must return one row per input row, in order |
 | `output is <n> bytes; the limit is <m>` | The output is over the server's payload limit, 64 MiB by default |
 
 Write diagnostics to stderr. Everything on stdout is the output.

@@ -16,8 +16,6 @@ import (
 type Input struct {
 	// Wire is what the function receives on stdin.
 	Wire []byte
-	// Rows is the batch's row count for Arrow contracts, -1 otherwise.
-	Rows int64
 }
 
 // Contract enforces one version's boundary. Violations are the counterparty's

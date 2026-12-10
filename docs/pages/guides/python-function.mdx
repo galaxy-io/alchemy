@@ -49,7 +49,7 @@ supervisor in the microVM starts the entrypoint as a new process and:
 
 The input and output encoding comes from the contract. A JSON Schema contract
 passes one JSON value each way. An Arrow contract passes one Arrow IPC stream
-holding exactly one record batch each way. The platform checks the input
+each way. The platform checks the input
 before the function runs and the output before the caller sees it. See
 [Contracts](/pages/concepts/contracts).
 
@@ -79,9 +79,8 @@ output and will likely break the contract.
 
 ## Write an Arrow handler
 
-An Arrow function receives a batch of rows and returns a batch with the same
-number of rows in the same order. The platform rejects an output whose row
-count differs from the input's.
+An Arrow function receives one batch of rows and returns one or more batches
+with any number of rows.
 
 The runtime's Arrow starter returns the batch unchanged:
 

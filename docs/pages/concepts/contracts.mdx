@@ -47,8 +47,9 @@ an Arrow IPC stream holding only the schema message, such as pyarrow's
 `schema.serialize()`. Over HTTP the content type is
 `application/vnd.apache.arrow.stream`.
 
-An input or output is an Arrow IPC stream holding exactly one record batch. Its
-schema is matched against the contract field by field:
+An input is an Arrow IPC stream holding exactly one record batch. An output is
+an Arrow IPC stream holding one or more. Each schema is matched against the
+contract field by field:
 
 - Names and types must be equal. Field metadata is ignored, except the name of
   an extension type.
@@ -61,9 +62,9 @@ schema is matched against the contract field by field:
 - For list types, the child field's name and nullability are ignored, since
   Arrow libraries disagree on their defaults.
 
-The output must be row-aligned with the input: the same number of rows in the
-same order. Bookkeeping the caller holds per row then applies to the output
-unchanged.
+The output may hold any number of rows. A function that maps each input row to
+one output row returns them in the same order, and a caller that depends on
+that checks the row count itself.
 
 ## Where checks happen
 

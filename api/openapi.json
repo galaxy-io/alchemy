@@ -1319,6 +1319,510 @@
           }
         }
       }
+    },
+    "/sandboxes.v1.SandboxesService/CreateSandbox": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "CreateSandbox",
+        "description": "CreateSandbox returns once the sandbox runs. A first start on a host\n pulls the image, so it can take a while.",
+        "operationId": "sandboxes.v1.SandboxesService.CreateSandbox",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.CreateSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.CreateSandboxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/DeleteSandbox": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "DeleteSandbox",
+        "description": "DeleteSandbox stops the sandbox and deletes its disk.",
+        "operationId": "sandboxes.v1.SandboxesService.DeleteSandbox",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.DeleteSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.DeleteSandboxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/Exec": {},
+    "/sandboxes.v1.SandboxesService/GetSandbox": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "GetSandbox",
+        "operationId": "sandboxes.v1.SandboxesService.GetSandbox",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.GetSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.GetSandboxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/ListSandboxes": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "ListSandboxes",
+        "operationId": "sandboxes.v1.SandboxesService.ListSandboxes",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.ListSandboxesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.ListSandboxesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/OpenShell": {},
+    "/sandboxes.v1.SandboxesService/ResizeShell": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "ResizeShell",
+        "description": "ResizeShell changes an open session's window size.",
+        "operationId": "sandboxes.v1.SandboxesService.ResizeShell",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.ResizeShellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.ResizeShellResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/StartSandbox": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "StartSandbox",
+        "description": "StartSandbox boots a stopped or failed sandbox on its disk.",
+        "operationId": "sandboxes.v1.SandboxesService.StartSandbox",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.StartSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.StartSandboxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/StopSandbox": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "StopSandbox",
+        "description": "StopSandbox ends every process in the sandbox and keeps its disk.",
+        "operationId": "sandboxes.v1.SandboxesService.StopSandbox",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.StopSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.StopSandboxResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandboxes.v1.SandboxesService/WriteShell": {
+      "post": {
+        "tags": [
+          "sandboxes.v1.SandboxesService"
+        ],
+        "summary": "WriteShell",
+        "description": "WriteShell types into an open session.",
+        "operationId": "sandboxes.v1.SandboxesService.WriteShell",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sandboxes.v1.WriteShellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sandboxes.v1.WriteShellResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1423,7 +1927,7 @@
         },
         "title": "ArrowContract",
         "additionalProperties": false,
-        "description": "ArrowContract types the boundary with Arrow schemas, for functions that\n operate on a batch of rows at a time. Input and output are one record\n batch each, as an Arrow IPC stream, on both the API and the function\n process's stdin/stdout. The output is row-aligned with the input: the same number\n of rows in the same order, so per-row bookkeeping the caller holds (such as\n an operation vector) applies to the output unchanged.\n\n Schemas are matched on field names, types and nullability; field metadata\n is ignored. A field the contract marks nullable accepts a non-nullable\n column."
+        "description": "ArrowContract types the boundary with Arrow schemas, for functions that\n operate on a batch of rows at a time. Input and output are an Arrow IPC\n stream each, on both the API and the function process's stdin/stdout. The\n input holds exactly one record batch. The output holds one or more, with\n any number of rows: a caller that needs the output row-aligned with the\n input checks that itself.\n\n Schemas are matched on field names, types and nullability; field metadata\n is ignored. A field the contract marks nullable accepts a non-nullable\n column."
       },
       "functions.v1.Contract": {
         "type": "object",
@@ -3656,6 +4160,666 @@
         "title": "TimeseriesPoint",
         "additionalProperties": false,
         "description": "TimeseriesPoint.values[i] is request.metrics[i] for this bucket."
+      },
+      "sandboxes.v1.CreateSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "name"
+          },
+          "image": {
+            "type": "string",
+            "title": "image"
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Resources"
+              }
+            ],
+            "title": "resources"
+          },
+          "diskMib": {
+            "type": "integer",
+            "title": "disk_mib"
+          },
+          "network": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Network"
+              }
+            ],
+            "title": "network"
+          },
+          "env": {
+            "type": "object",
+            "title": "env",
+            "additionalProperties": {
+              "type": "string",
+              "title": "value"
+            }
+          }
+        },
+        "title": "CreateSandboxRequest",
+        "additionalProperties": false,
+        "description": "CreateSandboxRequest makes a sandbox and starts it. Zero resources and\n disk_mib take the server defaults, an empty image the default sandbox\n image, and an unspecified network none."
+      },
+      "sandboxes.v1.CreateSandboxResponse": {
+        "type": "object",
+        "properties": {
+          "sandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/sandboxes.v1.Sandbox"
+              }
+            ],
+            "title": "sandbox"
+          }
+        },
+        "title": "CreateSandboxResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.DeleteSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          }
+        },
+        "title": "DeleteSandboxRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.DeleteSandboxResponse": {
+        "type": "object",
+        "title": "DeleteSandboxResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.ExecRequest": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "command": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "command",
+            "description": "command is the process to run, as an argv. Its first element is looked\n up on the sandbox's PATH."
+          },
+          "env": {
+            "type": "object",
+            "title": "env",
+            "additionalProperties": {
+              "type": "string",
+              "title": "value"
+            },
+            "description": "env is added on top of the sandbox's for this command."
+          },
+          "workingDir": {
+            "type": "string",
+            "title": "working_dir",
+            "description": "working_dir is where the command runs. Empty is the image's."
+          },
+          "stdin": {
+            "type": "string",
+            "title": "stdin",
+            "format": "byte"
+          },
+          "timeoutMs": {
+            "type": "string",
+            "title": "timeout_ms",
+            "format": "int64",
+            "description": "timeout_ms kills the command once it has run this long. Zero is no limit."
+          }
+        },
+        "title": "ExecRequest",
+        "additionalProperties": false,
+        "description": "ExecRequest runs one command in a running sandbox."
+      },
+      "sandboxes.v1.ExecResponse": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/sandboxes.v1.ExecResult"
+                  }
+                ],
+                "title": "result"
+              }
+            },
+            "title": "result"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "stderr": {
+                "type": "string",
+                "title": "stderr",
+                "format": "byte"
+              }
+            },
+            "title": "stderr"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "stdout": {
+                "type": "string",
+                "title": "stdout",
+                "format": "byte"
+              }
+            },
+            "title": "stdout"
+          }
+        ],
+        "unevaluatedProperties": false,
+        "not": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "stderr"
+                  ]
+                },
+                {
+                  "required": [
+                    "stdout"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "result"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "stderr"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "stdout"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "title": "ExecResponse",
+        "description": "ExecResponse is one event of a running command: output as it is written,\n then the result, last."
+      },
+      "sandboxes.v1.ExecResult": {
+        "type": "object",
+        "properties": {
+          "exitCode": {
+            "type": "integer",
+            "title": "exit_code",
+            "format": "int32"
+          },
+          "timedOut": {
+            "type": "boolean",
+            "title": "timed_out"
+          }
+        },
+        "title": "ExecResult",
+        "additionalProperties": false,
+        "description": "ExecResult is how a command ended. A command killed by signal n has\n exit_code 128 + n."
+      },
+      "sandboxes.v1.GetSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          }
+        },
+        "title": "GetSandboxRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.GetSandboxResponse": {
+        "type": "object",
+        "properties": {
+          "sandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/sandboxes.v1.Sandbox"
+              }
+            ],
+            "title": "sandbox"
+          }
+        },
+        "title": "GetSandboxResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.ListSandboxesRequest": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationRequest"
+              }
+            ],
+            "title": "pagination"
+          },
+          "search": {
+            "type": "string",
+            "title": "search"
+          }
+        },
+        "title": "ListSandboxesRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.ListSandboxesResponse": {
+        "type": "object",
+        "properties": {
+          "sandboxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/sandboxes.v1.Sandbox"
+            },
+            "title": "sandboxes"
+          },
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationResponse"
+              }
+            ],
+            "title": "pagination"
+          }
+        },
+        "title": "ListSandboxesResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.OpenShellRequest": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "command": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "command",
+            "description": "command is the process to run, as an argv. Empty is a login shell."
+          },
+          "env": {
+            "type": "object",
+            "title": "env",
+            "additionalProperties": {
+              "type": "string",
+              "title": "value"
+            },
+            "description": "env is added on top of the sandbox's for this session."
+          },
+          "workingDir": {
+            "type": "string",
+            "title": "working_dir",
+            "description": "working_dir is where the process starts. Empty is the image's."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "rows",
+            "description": "rows and cols are the terminal's size. Zero is 24 by 80."
+          },
+          "cols": {
+            "type": "integer",
+            "title": "cols"
+          },
+          "term": {
+            "type": "string",
+            "title": "term",
+            "description": "term is the TERM the process sees. Empty is xterm-256color."
+          }
+        },
+        "title": "OpenShellRequest",
+        "additionalProperties": false,
+        "description": "OpenShellRequest opens a terminal session in a running sandbox."
+      },
+      "sandboxes.v1.OpenShellResponse": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "output": {
+                "type": "string",
+                "title": "output",
+                "format": "byte"
+              }
+            },
+            "title": "output"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/sandboxes.v1.ExecResult"
+                  }
+                ],
+                "title": "result"
+              }
+            },
+            "title": "result"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "started": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/sandboxes.v1.ShellStarted"
+                  }
+                ],
+                "title": "started"
+              }
+            },
+            "title": "started"
+          }
+        ],
+        "unevaluatedProperties": false,
+        "not": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "output"
+                  ]
+                },
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "started"
+                  ]
+                }
+              ]
+            },
+            {
+              "not": {
+                "oneOf": [
+                  {
+                    "required": [
+                      "output"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "result"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "started"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "title": "OpenShellResponse",
+        "description": "OpenShellResponse is one event of a terminal session: started first,\n then what the terminal prints, then the result, last."
+      },
+      "sandboxes.v1.ResizeShellRequest": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "sessionId": {
+            "type": "string",
+            "title": "session_id"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "rows"
+          },
+          "cols": {
+            "type": "integer",
+            "title": "cols"
+          }
+        },
+        "title": "ResizeShellRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.ResizeShellResponse": {
+        "type": "object",
+        "title": "ResizeShellResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.Sandbox": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "title": "tenant_id"
+          },
+          "id": {
+            "type": "string",
+            "title": "id"
+          },
+          "name": {
+            "type": "string",
+            "title": "name",
+            "description": "name is optional, and unique among the tenant's sandboxes when set."
+          },
+          "image": {
+            "type": "string",
+            "title": "image",
+            "description": "image is an OCI reference. Any image with the commands to run works:\n nothing in it is started on boot."
+          },
+          "imageDigest": {
+            "type": "string",
+            "title": "image_digest",
+            "description": "image_digest is what image resolved to on the first start. The disk\n holds changes on top of this digest."
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Resources"
+              }
+            ],
+            "title": "resources"
+          },
+          "diskMib": {
+            "type": "integer",
+            "title": "disk_mib",
+            "description": "disk_mib is the most the sandbox may write on top of its image."
+          },
+          "network": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.Network"
+              }
+            ],
+            "title": "network"
+          },
+          "env": {
+            "type": "object",
+            "title": "env",
+            "additionalProperties": {
+              "type": "string",
+              "title": "value"
+            },
+            "description": "env is added on top of the image's Env for every command. Not for\n secrets: the values are visible wherever the sandbox is."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/sandboxes.v1.SandboxStatus"
+              }
+            ],
+            "title": "status"
+          },
+          "statusMessage": {
+            "type": "string",
+            "title": "status_message"
+          },
+          "host": {
+            "type": "string",
+            "title": "host",
+            "description": "host holds the disk, and the microVM while the sandbox runs."
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "created_at",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "updated_at",
+            "format": "int64"
+          },
+          "startedAt": {
+            "type": "string",
+            "title": "started_at",
+            "format": "int64"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "title": "stopped_at",
+            "format": "int64"
+          }
+        },
+        "title": "Sandbox",
+        "additionalProperties": false,
+        "description": "Sandbox is a long-lived microVM with a disk of its own. Commands run in\n it side by side, and what they write is still there after a stop and a\n start. Lifecycle stamps are epoch millis; 0 means unset."
+      },
+      "sandboxes.v1.SandboxStatus": {
+        "type": "string",
+        "title": "SandboxStatus",
+        "enum": [
+          "SANDBOX_STATUS_UNSPECIFIED",
+          "SANDBOX_STATUS_STARTING",
+          "SANDBOX_STATUS_RUNNING",
+          "SANDBOX_STATUS_STOPPED",
+          "SANDBOX_STATUS_FAILED",
+          "SANDBOX_STATUS_LOST"
+        ],
+        "description": "SandboxStatus is where a sandbox is in its life."
+      },
+      "sandboxes.v1.ShellStarted": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "title": "session_id"
+          }
+        },
+        "title": "ShellStarted",
+        "additionalProperties": false,
+        "description": "ShellStarted names the session, for WriteShell and ResizeShell."
+      },
+      "sandboxes.v1.StartSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          }
+        },
+        "title": "StartSandboxRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.StartSandboxResponse": {
+        "type": "object",
+        "properties": {
+          "sandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/sandboxes.v1.Sandbox"
+              }
+            ],
+            "title": "sandbox"
+          }
+        },
+        "title": "StartSandboxResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.StopSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          }
+        },
+        "title": "StopSandboxRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.StopSandboxResponse": {
+        "type": "object",
+        "properties": {
+          "sandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/sandboxes.v1.Sandbox"
+              }
+            ],
+            "title": "sandbox"
+          }
+        },
+        "title": "StopSandboxResponse",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.WriteShellRequest": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "sessionId": {
+            "type": "string",
+            "title": "session_id"
+          },
+          "data": {
+            "type": "string",
+            "title": "data",
+            "format": "byte",
+            "description": "data is what was typed, as a terminal would send it."
+          }
+        },
+        "title": "WriteShellRequest",
+        "additionalProperties": false
+      },
+      "sandboxes.v1.WriteShellResponse": {
+        "type": "object",
+        "title": "WriteShellResponse",
+        "additionalProperties": false
       }
     }
   },
@@ -3668,6 +4832,10 @@
     {
       "name": "metrics.v1.MetricsService",
       "description": "MetricsService is a generic, read-only aggregation surface over\n invocations: two query primitives (bucketed timeseries, windowed aggregate)\n parameterized by metric and dimension enums. New metrics and dimensions\n are enum additions; the RPC surface never changes."
+    },
+    {
+      "name": "sandboxes.v1.SandboxesService",
+      "description": "SandboxesService runs sandboxes: microVMs that stay up, keep a disk and\n take commands."
     }
   ]
 }
