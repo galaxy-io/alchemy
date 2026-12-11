@@ -1,18 +1,24 @@
 import type { FC } from "react";
 
-import { PlayIcon, StopIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, StopIcon, TrashIcon } from "@phosphor-icons/react";
 
-import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
+import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import { IconWeight } from "@galaxy-io/dls/icons/Icon";
+import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
+import Menu, { MenuItem, MenuItemVariant } from "@galaxy-io/dls/menu/Menu";
 
 import { type Sandbox, SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import SandboxDeleteDialog from "@/pages/sandboxes/components/SandboxDeleteDialog";
+import SandboxStartButton from "@/pages/sandboxes/components/SandboxStartButton";
+import SandboxStatusLabel from "@/pages/sandboxes/components/SandboxStatusLabel";
 import { SANDBOX_STARTABLE_STATUSES } from "@/pages/sandboxes/constants";
 import { useSandboxActions } from "@/pages/sandboxes/hooks/useSandboxActions";
 
 import { useAlchemyNavigate } from "@/module/hooks";
 import { AlchemyPath } from "@/module/paths";
+
+import { useSandboxPendingActions } from "@/api/queries/sandboxes";
 
 interface SandboxPageActionsProps {
   sandbox: Sandbox;
@@ -20,7 +26,8 @@ interface SandboxPageActionsProps {
 
 const SandboxPageActions: FC<SandboxPageActionsProps> = ({ sandbox }) => {
   const navigate = useAlchemyNavigate();
-  const { handleStart, handleStop, isStarting, isStopping, deleteConfirm } = useSandboxActions({
+  const { isStopping } = useSandboxPendingActions(sandbox.id);
+  const { handleStop, deleteConfirm } = useSandboxActions({
     onDeleted: () => {
       void navigate({ to: AlchemyPath.SANDBOXES, replace: true });
     },
@@ -28,35 +35,40 @@ const SandboxPageActions: FC<SandboxPageActionsProps> = ({ sandbox }) => {
 
   return (
     <>
-      <Button
-        icon={TrashIcon}
-        ariaLabel="Delete sandbox"
-        tooltip="Delete sandbox"
-        variant={ButtonVariant.TERTIARY}
-        size={ButtonSize.SMALL}
-        onClick={() => deleteConfirm.handleOpen(sandbox)}
-      />
-      {sandbox.status === SandboxStatus.RUNNING && (
-        <Button
-          label="Stop"
-          icon={StopIcon}
-          iconWeight={IconWeight.FILL}
-          variant={ButtonVariant.SECONDARY}
-          size={ButtonSize.SMALL}
-          isLoading={isStopping}
-          onClick={() => handleStop(sandbox)}
-        />
-      )}
-      {SANDBOX_STARTABLE_STATUSES.has(sandbox.status) && (
-        <Button
-          label="Start"
-          icon={PlayIcon}
-          iconWeight={IconWeight.FILL}
-          size={ButtonSize.SMALL}
-          isLoading={isStarting}
-          onClick={() => handleStart(sandbox)}
-        />
-      )}
+      <Flex alignItems={AlignItems.CENTER} gap={16}>
+        <SandboxStatusLabel status={sandbox.status} />
+        <Flex alignItems={AlignItems.CENTER} gap={8}>
+          {sandbox.status === SandboxStatus.RUNNING && (
+            <Button
+              label="Stop"
+              icon={StopIcon}
+              iconWeight={IconWeight.FILL}
+              variant={ButtonVariant.ERROR}
+              isLoading={isStopping}
+              onClick={() => handleStop(sandbox)}
+            />
+          )}
+          {SANDBOX_STARTABLE_STATUSES.has(sandbox.status) && (
+            <SandboxStartButton sandbox={sandbox} />
+          )}
+          <Menu
+            trigger={
+              <Button
+                icon={DotsThreeIcon}
+                ariaLabel="Sandbox actions"
+                variant={ButtonVariant.SECONDARY}
+              />
+            }
+          >
+            <MenuItem
+              label="Delete sandbox"
+              icon={TrashIcon}
+              variant={MenuItemVariant.ERROR}
+              onSelect={() => deleteConfirm.handleOpen(sandbox)}
+            />
+          </Menu>
+        </Flex>
+      </Flex>
       <SandboxDeleteDialog
         isOpen={deleteConfirm.isOpen}
         target={deleteConfirm.target}

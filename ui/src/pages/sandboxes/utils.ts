@@ -41,3 +41,10 @@ export const getSandboxMetricsLabelFormatter = (granularity: MetricGranularity) 
       () => (bucket: string) =>
         new Date(Number(bucket)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
     );
+
+export const formatSandboxDuration = (millis: number) => {
+  const seconds = Math.max(0, Math.floor(millis / 1000));
+  return [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+};

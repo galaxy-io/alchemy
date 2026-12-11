@@ -1,6 +1,9 @@
 import type { FC } from "react";
 
-import ToggleInput, { type ToggleOption } from "@galaxy-io/dls/inputs/ToggleInput";
+import ToggleInput, {
+  type ToggleInputSize,
+  type ToggleOption,
+} from "@galaxy-io/dls/inputs/ToggleInput";
 
 import {
   INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP,
@@ -17,11 +20,17 @@ const INVOCATIONS_TIMEFRAME_OPTIONS: ToggleOption<InvocationsTimeframe>[] =
 interface InvocationsTimeframeToggleProps {
   value: InvocationsTimeframe;
   onChange: (timeframe: InvocationsTimeframe) => void;
+  size?: ToggleInputSize;
 }
 
-const InvocationsTimeframeToggle: FC<InvocationsTimeframeToggleProps> = ({ value, onChange }) => (
+const InvocationsTimeframeToggle: FC<InvocationsTimeframeToggleProps> = ({
+  value,
+  onChange,
+  size,
+}) => (
   <ToggleInput
     ariaLabel="Timeframe"
+    size={size}
     options={INVOCATIONS_TIMEFRAME_OPTIONS}
     value={value}
     onChange={onChange}

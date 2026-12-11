@@ -1,7 +1,8 @@
-import { BeaconVariant } from "@galaxy-io/dls/beacons/Beacon";
-import type { RoleColor } from "@galaxy-io/dls/theme/tokens/types";
+import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
 
 import { InstanceStatus } from "@/gen/functions/v1/host_pb";
+
+import type { StatusTone } from "@/types";
 
 export const HOSTS_CARD_WIDTH = 480;
 export const HOSTS_SECTION_HEADER_HEIGHT = 40;
@@ -17,18 +18,10 @@ export const HOSTS_INSTANCE_STATUS_TO_LABEL_MAP: Record<InstanceStatus, string> 
   [InstanceStatus.RELEASING]: "Releasing",
 };
 
-export const HOSTS_INSTANCE_STATUS_TO_TONE_MAP: Record<
-  InstanceStatus,
-  { color: RoleColor } | { variant: BeaconVariant }
-> = {
-  [InstanceStatus.UNSPECIFIED]: { variant: BeaconVariant.TERTIARY },
+export const HOSTS_INSTANCE_STATUS_TO_TONE_MAP: Record<InstanceStatus, StatusTone> = {
+  [InstanceStatus.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
   [InstanceStatus.BOOTING]: { color: "yellow" },
   [InstanceStatus.READY]: { color: "success" },
   [InstanceStatus.BUSY]: { color: "blue" },
-  [InstanceStatus.RELEASING]: { variant: BeaconVariant.TERTIARY },
+  [InstanceStatus.RELEASING]: { variant: SquareVariant.TERTIARY },
 };
-
-export const HOSTS_LIVE_INSTANCE_STATUSES = new Set<InstanceStatus>([
-  InstanceStatus.BOOTING,
-  InstanceStatus.BUSY,
-]);

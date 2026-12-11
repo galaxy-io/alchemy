@@ -229,8 +229,8 @@ importers:
         specifier: ^2.1.0
         version: 2.2.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))
       '@galaxy-io/dls':
-        specifier: ^2.17.1
-        version: 2.17.1(4c813d4c0f7d722b923a8296d3e8287d)
+        specifier: ^2.18.0
+        version: 2.18.0(4c813d4c0f7d722b923a8296d3e8287d)
       '@lezer/highlight':
         specifier: ^1.2.3
         version: 1.2.5
@@ -729,8 +729,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@galaxy-io/dls@2.17.1':
-    resolution: {integrity: sha512-rRytBON82r+r/S+oqfwE2q8efBUI+g4O9x5wIfAnIbr7y+9xi59g4Y9iALsaGcJHsObc/VFa2lrzT0E8ATp4lg==}
+  '@galaxy-io/dls@2.18.0':
+    resolution: {integrity: sha512-rGRgPgI4dG29x4XMTyPn1qKSA+g80qohj3uPKFhkPNiLR4VCONyGeMkTlxt7SpB9OXmnxg5B1Y8GmwZ31aBgTQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@babel/preset-react': ^7.24.0
@@ -2692,7 +2692,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@galaxy-io/dls@2.17.1(4c813d4c0f7d722b923a8296d3e8287d)':
+  '@galaxy-io/dls@2.18.0(4c813d4c0f7d722b923a8296d3e8287d)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@linaria/core': 7.0.0

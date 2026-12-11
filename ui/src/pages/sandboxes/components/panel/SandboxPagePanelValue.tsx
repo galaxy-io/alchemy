@@ -3,14 +3,14 @@ import type { FC } from "react";
 import Text, { TextSize } from "@galaxy-io/dls/text/Text";
 import { FontFamily } from "@galaxy-io/dls/theme/enums";
 
-interface SandboxPageDetailsValueProps {
+interface SandboxPagePanelValueProps {
   value: string;
 }
 
-const SandboxPageDetailsValue: FC<SandboxPageDetailsValueProps> = ({ value }) => (
+const SandboxPagePanelValue: FC<SandboxPagePanelValueProps> = ({ value }) => (
   <Text size={TextSize.BODY_SM} family={FontFamily.MONO} lineClamp={1} shouldTooltipOnOverflow>
     {value}
   </Text>
 );
 
-export default SandboxPageDetailsValue;
+export default SandboxPagePanelValue;

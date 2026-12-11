@@ -1,5 +1,6 @@
 import { ChartPalette } from "@galaxy-io/dls/charts/types";
 import { AlertVariant } from "@galaxy-io/dls/feedback/Alert";
+import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
 import type { Space } from "@galaxy-io/dls/theme/enums";
 import type { PaletteColor, RoleColor } from "@galaxy-io/dls/theme/tokens/types";
 
@@ -12,6 +13,7 @@ import {
   type InvocationsTimeframeConfig,
 } from "@/components/invocations/types";
 
+import type { StatusTone } from "@/types";
 import { getEnumValues } from "@/utils/select";
 
 export const INVOCATIONS_MINUTE_MS = 60 * 1000;
@@ -59,16 +61,16 @@ export const INVOCATION_STATUS_TO_LABEL_MAP: Record<InvocationStatus, string> = 
   [InvocationStatus.REJECTED]: "Rejected",
 };
 
-export const INVOCATION_STATUS_TO_HUE_MAP: Record<InvocationStatus, RoleColor | undefined> = {
-  [InvocationStatus.UNSPECIFIED]: undefined,
-  [InvocationStatus.PENDING]: undefined,
-  [InvocationStatus.STARTING]: "yellow",
-  [InvocationStatus.RUNNING]: "blue",
-  [InvocationStatus.SUCCEEDED]: "success",
-  [InvocationStatus.FAILED]: "error",
-  [InvocationStatus.ERRORED]: "warning",
-  [InvocationStatus.CANCELED]: undefined,
-  [InvocationStatus.REJECTED]: "purple",
+export const INVOCATION_STATUS_TO_TONE_MAP: Record<InvocationStatus, StatusTone> = {
+  [InvocationStatus.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
+  [InvocationStatus.PENDING]: { variant: SquareVariant.TERTIARY },
+  [InvocationStatus.STARTING]: { color: "yellow" },
+  [InvocationStatus.RUNNING]: { color: "blue" },
+  [InvocationStatus.SUCCEEDED]: { color: "success" },
+  [InvocationStatus.FAILED]: { color: "error" },
+  [InvocationStatus.ERRORED]: { color: "warning" },
+  [InvocationStatus.CANCELED]: { variant: SquareVariant.TERTIARY },
+  [InvocationStatus.REJECTED]: { color: "purple" },
 };
 
 export const INVOCATION_STATUS_TO_CHART_PALETTE_MAP: Record<InvocationStatus, ChartPalette> = {
@@ -106,11 +108,6 @@ export const INVOCATION_STATUS_TO_WIRE_TOKEN_MAP: Record<InvocationStatus, strin
   [InvocationStatus.CANCELED]: "canceled",
   [InvocationStatus.REJECTED]: "rejected",
 };
-
-export const LIVE_INVOCATION_STATUSES = new Set<InvocationStatus>([
-  InvocationStatus.STARTING,
-  InvocationStatus.RUNNING,
-]);
 
 export const START_KIND_TO_LABEL_MAP: Record<StartKind, string> = {
   [StartKind.UNSPECIFIED]: "Unknown",
@@ -183,8 +180,6 @@ export const INVOCATION_PHASE_TO_HUE_MAP: Record<InvocationPhase, PaletteColor |
   [InvocationPhase.RUN]: "sky",
   [InvocationPhase.VALIDATE]: undefined,
 };
-
-export const INVOCATION_STATUS_REASON_ICON_SIZE = 14;
 
 export const INVOCATION_LOGS_HEADER_HEIGHT = 32;
 export const INVOCATION_LOGS_INSET: Space = 16;

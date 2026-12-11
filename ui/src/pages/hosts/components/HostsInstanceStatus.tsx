@@ -1,13 +1,12 @@
 import type { FC } from "react";
 
-import Beacon from "@galaxy-io/dls/beacons/Beacon";
-
 import type { InstanceStatus } from "@/gen/functions/v1/host_pb";
+
+import StatusLabel from "@/components/StatusLabel";
 
 import {
   HOSTS_INSTANCE_STATUS_TO_LABEL_MAP,
   HOSTS_INSTANCE_STATUS_TO_TONE_MAP,
-  HOSTS_LIVE_INSTANCE_STATUSES,
 } from "@/pages/hosts/constants";
 
 interface HostsInstanceStatusProps {
@@ -15,10 +14,9 @@ interface HostsInstanceStatusProps {
 }
 
 const HostsInstanceStatus: FC<HostsInstanceStatusProps> = ({ status }) => (
-  <Beacon
+  <StatusLabel
+    tone={HOSTS_INSTANCE_STATUS_TO_TONE_MAP[status]}
     label={HOSTS_INSTANCE_STATUS_TO_LABEL_MAP[status]}
-    {...HOSTS_INSTANCE_STATUS_TO_TONE_MAP[status]}
-    isPulse={HOSTS_LIVE_INSTANCE_STATUSES.has(status)}
   />
 );
 

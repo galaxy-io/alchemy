@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { create } from "@bufbuild/protobuf";
+import { create, isMessage } from "@bufbuild/protobuf";
 import { createClient, type Transport } from "@connectrpc/connect";
 import {
   createConnectQueryKey,
@@ -10,19 +10,25 @@ import {
   useSuspenseQuery,
   useTransport,
 } from "@connectrpc/connect-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutationState, useQueryClient } from "@tanstack/react-query";
 
 import {
   type GetSandboxRequest,
   GetSandboxRequestSchema,
   type ListSandboxesRequest,
   type Sandbox,
+  StartSandboxRequestSchema,
+  StopSandboxRequestSchema,
 } from "@/gen/sandboxes/v1/sandboxes_pb";
 import { SandboxesService } from "@/gen/sandboxes/v1/service_pb";
 
 import type { ListSearchParams } from "@/module/schemas";
 
-import { SANDBOXES_REFETCH_INTERVAL } from "@/api/queries/constants";
+import {
+  SANDBOX_START_MUTATION_KEY,
+  SANDBOX_STOP_MUTATION_KEY,
+  SANDBOXES_REFETCH_INTERVAL,
+} from "@/api/queries/constants";
 import {
   createListSearchInput,
   getNextPageParam,
@@ -80,14 +86,13 @@ export const useSuspenseGetSandboxQuery = ({ input }: { input: GetSandboxRequest
 const useSandboxesInvalidate = () => {
   const queryClient = useQueryClient();
   const transport = useTransport();
-  return () => {
-    void queryClient.invalidateQueries({
-      queryKey: createListSandboxesQueryKey(undefined, transport),
-    });
-    void queryClient.invalidateQueries({
-      queryKey: createGetSandboxQueryKey(undefined, transport),
-    });
-  };
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: createListSandboxesQueryKey(undefined, transport),
+      }),
+      queryClient.invalidateQueries({ queryKey: createGetSandboxQueryKey(undefined, transport) }),
+    ]);
 };
 
 export const useCreateSandboxMutation = (
@@ -100,7 +105,7 @@ export const useCreateSandboxMutation = (
   return useMutation(SandboxesService.method.createSandbox, {
     ...options,
     onSettled: (...args) => {
-      invalidate();
+      void invalidate();
       return options.onSettled?.(...args);
     },
   });
@@ -115,8 +120,9 @@ export const useStartSandboxMutation = (
   const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.startSandbox, {
     ...options,
-    onSettled: (...args) => {
-      invalidate();
+    mutationKey: SANDBOX_START_MUTATION_KEY,
+    onSettled: async (...args) => {
+      await invalidate();
       return options.onSettled?.(...args);
     },
   });
@@ -131,8 +137,9 @@ export const useStopSandboxMutation = (
   const invalidate = useSandboxesInvalidate();
   return useMutation(SandboxesService.method.stopSandbox, {
     ...options,
-    onSettled: (...args) => {
-      invalidate();
+    mutationKey: SANDBOX_STOP_MUTATION_KEY,
+    onSettled: async (...args) => {
+      await invalidate();
       return options.onSettled?.(...args);
     },
   });
@@ -148,7 +155,7 @@ export const useDeleteSandboxMutation = (
   return useMutation(SandboxesService.method.deleteSandbox, {
     ...options,
     onSettled: (...args) => {
-      invalidate();
+      void invalidate();
       return options.onSettled?.(...args);
     },
   });
@@ -157,4 +164,17 @@ export const useDeleteSandboxMutation = (
 export const useSandboxesClient = () => {
   const transport = useTransport();
   return useMemo(() => createClient(SandboxesService, transport), [transport]);
+};
+
+export const useSandboxPendingActions = (id: Sandbox["id"]) => {
+  const isStarting = useMutationState({
+    filters: { mutationKey: SANDBOX_START_MUTATION_KEY, status: "pending" },
+    select: (mutation) => mutation.state.variables,
+  }).some((variables) => isMessage(variables, StartSandboxRequestSchema) && variables.id === id);
+  const isStopping = useMutationState({
+    filters: { mutationKey: SANDBOX_STOP_MUTATION_KEY, status: "pending" },
+    select: (mutation) => mutation.state.variables,
+  }).some((variables) => isMessage(variables, StopSandboxRequestSchema) && variables.id === id);
+
+  return { isStarting, isStopping };
 };
