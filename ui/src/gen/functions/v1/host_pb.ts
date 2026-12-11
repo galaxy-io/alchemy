@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file functions/v1/host.proto.
  */
 export const file_functions_v1_host: GenFile = /*@__PURE__*/
-  fileDesc("ChdmdW5jdGlvbnMvdjEvaG9zdC5wcm90bxIMZnVuY3Rpb25zLnYxIpsCCghJbnN0YW5jZRIKCgJpZBgBIAEoCRITCgtmdW5jdGlvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgDEiwKBnN0YXR1cxgEIAEoDjIcLmZ1bmN0aW9ucy52MS5JbnN0YW5jZVN0YXR1cxIrCgpzdGFydF9raW5kGAUgASgOMhcuZnVuY3Rpb25zLnYxLlN0YXJ0S2luZBISCgpzdGFydGVkX2F0GAYgASgDEhUKDWludm9jYXRpb25faWQYByABKAkSDQoFdmNwdXMYCCABKA0SEgoKbWVtb3J5X21pYhgJIAEoDRITCgthcnRpZmFjdF9pZBgKIAEoCRIMCgRob3N0GAsgASgJEhEKCXRlbmFudF9pZBgMIAEoCSIrChRMaXN0SW5zdGFuY2VzUmVxdWVzdBITCgtmdW5jdGlvbl9pZBgBIAEoCSJCChVMaXN0SW5zdGFuY2VzUmVzcG9uc2USKQoJaW5zdGFuY2VzGAEgAygLMhYuZnVuY3Rpb25zLnYxLkluc3RhbmNlItUBCgRIb3N0EhAKCGhvc3RuYW1lGAEgASgJEhIKCnN0YXJ0ZWRfYXQYAiABKAMSDQoFc2xvdHMYAyABKAUSFAoMc2xvdHNfaW5fdXNlGAQgASgFEhwKFG1lbW9yeV9taWJfY29tbWl0dGVkGAUgASgDEhsKE2ZpcmVjcmFja2VyX3ZlcnNpb24YBiABKAkSDgoGa2VybmVsGAcgASgJEhoKEnJvb3Rmc19jYWNoZV9ieXRlcxgIIAEoAxIbChNyb290ZnNfY2FjaGVfaW1hZ2VzGAkgASgFIhIKEExpc3RIb3N0c1JlcXVlc3QiNgoRTGlzdEhvc3RzUmVzcG9uc2USIQoFaG9zdHMYASADKAsyEi5mdW5jdGlvbnMudjEuSG9zdCIQCg5HZXRIb3N0UmVxdWVzdCIzCg9HZXRIb3N0UmVzcG9uc2USIAoEaG9zdBgBIAEoCzISLmZ1bmN0aW9ucy52MS5Ib3N0KqIBCg5JbnN0YW5jZVN0YXR1cxIfChtJTlNUQU5DRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdJTlNUQU5DRV9TVEFUVVNfQk9PVElORxABEhkKFUlOU1RBTkNFX1NUQVRVU19SRUFEWRACEhgKFElOU1RBTkNFX1NUQVRVU19CVVNZEAMSHQoZSU5TVEFOQ0VfU1RBVFVTX1JFTEVBU0lORxAEYgZwcm90bzM", [file_functions_v1_invocations]);
+  fileDesc("ChdmdW5jdGlvbnMvdjEvaG9zdC5wcm90bxIMZnVuY3Rpb25zLnYxIpsCCghJbnN0YW5jZRIKCgJpZBgBIAEoCRITCgtmdW5jdGlvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgDEiwKBnN0YXR1cxgEIAEoDjIcLmZ1bmN0aW9ucy52MS5JbnN0YW5jZVN0YXR1cxIrCgpzdGFydF9raW5kGAUgASgOMhcuZnVuY3Rpb25zLnYxLlN0YXJ0S2luZBISCgpzdGFydGVkX2F0GAYgASgDEhUKDWludm9jYXRpb25faWQYByABKAkSDQoFdmNwdXMYCCABKA0SEgoKbWVtb3J5X21pYhgJIAEoDRITCgthcnRpZmFjdF9pZBgKIAEoCRIMCgRob3N0GAsgASgJEhEKCXRlbmFudF9pZBgMIAEoCSIrChRMaXN0SW5zdGFuY2VzUmVxdWVzdBITCgtmdW5jdGlvbl9pZBgBIAEoCSJCChVMaXN0SW5zdGFuY2VzUmVzcG9uc2USKQoJaW5zdGFuY2VzGAEgAygLMhYuZnVuY3Rpb25zLnYxLkluc3RhbmNlIpECCgRIb3N0EhAKCGhvc3RuYW1lGAEgASgJEhIKCnN0YXJ0ZWRfYXQYAiABKAMSDQoFc2xvdHMYAyABKAUSFAoMc2xvdHNfaW5fdXNlGAQgASgFEhwKFG1lbW9yeV9taWJfY29tbWl0dGVkGAUgASgDEhIKCm1lbW9yeV9taWIYBiABKAMSDQoFdmNwdXMYByABKAMSFwoPdmNwdXNfY29tbWl0dGVkGAggASgDEhsKE2ZpcmVjcmFja2VyX3ZlcnNpb24YCSABKAkSDgoGa2VybmVsGAogASgJEhoKEnJvb3Rmc19jYWNoZV9ieXRlcxgLIAEoAxIbChNyb290ZnNfY2FjaGVfaW1hZ2VzGAwgASgFIhIKEExpc3RIb3N0c1JlcXVlc3QiNgoRTGlzdEhvc3RzUmVzcG9uc2USIQoFaG9zdHMYASADKAsyEi5mdW5jdGlvbnMudjEuSG9zdCIQCg5HZXRIb3N0UmVxdWVzdCIzCg9HZXRIb3N0UmVzcG9uc2USIAoEaG9zdBgBIAEoCzISLmZ1bmN0aW9ucy52MS5Ib3N0KqIBCg5JbnN0YW5jZVN0YXR1cxIfChtJTlNUQU5DRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdJTlNUQU5DRV9TVEFUVVNfQk9PVElORxABEhkKFUlOU1RBTkNFX1NUQVRVU19SRUFEWRACEhgKFElOU1RBTkNFX1NUQVRVU19CVVNZEAMSHQoZSU5TVEFOQ0VfU1RBVFVTX1JFTEVBU0lORxAEYgZwcm90bzM", [file_functions_v1_invocations]);
 
 /**
  * Instance is one microVM on a host. A host knows the artifact it runs;
@@ -154,29 +154,46 @@ export type Host = Message<"functions.v1.Host"> & {
   slotsInUse: number;
 
   /**
-   * memory_mib_committed is the guest memory of all live instances.
+   * memory_mib_committed is the guest memory of all live instances and
+   * sandboxes, and memory_mib what the host may commit. vcpus and
+   * vcpus_committed are the same for vCPUs. 0 for a budget means no limit.
    *
    * @generated from field: int64 memory_mib_committed = 5;
    */
   memoryMibCommitted: bigint;
 
   /**
-   * @generated from field: string firecracker_version = 6;
+   * @generated from field: int64 memory_mib = 6;
+   */
+  memoryMib: bigint;
+
+  /**
+   * @generated from field: int64 vcpus = 7;
+   */
+  vcpus: bigint;
+
+  /**
+   * @generated from field: int64 vcpus_committed = 8;
+   */
+  vcpusCommitted: bigint;
+
+  /**
+   * @generated from field: string firecracker_version = 9;
    */
   firecrackerVersion: string;
 
   /**
-   * @generated from field: string kernel = 7;
+   * @generated from field: string kernel = 10;
    */
   kernel: string;
 
   /**
-   * @generated from field: int64 rootfs_cache_bytes = 8;
+   * @generated from field: int64 rootfs_cache_bytes = 11;
    */
   rootfsCacheBytes: bigint;
 
   /**
-   * @generated from field: int32 rootfs_cache_images = 9;
+   * @generated from field: int32 rootfs_cache_images = 12;
    */
   rootfsCacheImages: number;
 };

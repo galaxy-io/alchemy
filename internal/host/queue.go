@@ -24,7 +24,8 @@ const (
 	pullWait = 5 * time.Second
 	// pullBackoff is how long a puller waits after the queue failed it.
 	pullBackoff = time.Second
-	// parkPoll is how often a puller checks whether a sandbox holds its slot.
+	// parkPoll is how often a puller checks whether a sandbox holds its
+	// slot, or the host has room again.
 	parkPoll = time.Second
 	// keepAlive is how often a host tells the queue it still holds an
 	// invocation and renews its lease, well within the queue's ack wait.
@@ -67,6 +68,13 @@ func (h *Host) openQueue(ctx context.Context) (*bus.InvokeQueue, error) {
 func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue, seat int) {
 	for ctx.Err() == nil {
 		if h.parked(seat) {
+			select {
+			case <-ctx.Done():
+			case <-time.After(parkPoll):
+			}
+			continue
+		}
+		if !h.roomToPull() {
 			select {
 			case <-ctx.Done():
 			case <-time.After(parkPoll):

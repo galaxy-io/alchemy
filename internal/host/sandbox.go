@@ -104,7 +104,7 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	return &hostv1.RemoveSandboxResponse{}
 }
 
-// startSandbox boots spec in a slot of its own, within the memory budget,
+// startSandbox boots spec in a slot of its own, within the budget,
 // and returns the digest it runs. A sandbox that is booting or runs already
 // is waited on instead.
 func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (string, error) {
@@ -131,7 +131,7 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 		h.mu.Unlock()
 		return "", errNoSlot
 	}
-	if err := h.makeRoomLocked(ctx, int64(spec.GetMemoryMib())); err != nil {
+	if err := h.makeRoomLocked(ctx, needs(spec.GetMemoryMib(), spec.GetVcpus())); err != nil {
 		<-h.slots
 		h.mu.Unlock()
 		return "", err

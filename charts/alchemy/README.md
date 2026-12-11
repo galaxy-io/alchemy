@@ -210,7 +210,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.logLevel | string | `"info"` | Host log level: `debug`, `info`, `warn` or `error`. |
 | host.maxInstances | int | `8` | Instances a host runs at once, busy and warm together (`MAX_INSTANCES`). A sandbox holds one while it is up. |
 | host.maxUnavailable | int | `1` | Hosts replaced at a time during a rolling update. |
-| host.memoryBudgetMiB | int | `0` | Guest memory in MiB the host may commit across its instances (`MEMORY_BUDGET_MIB`). 0 means no limit. Guest memory is charged to the host pod, so `resources.limits.memory` must leave room for it. When set and `resources` names no memory request or limit, it is the pod's memory request. |
+| host.memoryBudgetMiB | int | `0` | Guest memory in MiB the host may commit across its instances and sandboxes (`MEMORY_BUDGET_MIB`). 0 takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host. Guest memory is charged to the host pod, so `resources.limits.memory` must leave room for it. When set and `resources` names no memory request or limit, it is the pod's memory request. |
 | host.networkPolicy.enabled | bool | `true` | Allow traffic into host pods only from server pods, on the stream port. The port takes no credentials, so turn this off only where something else limits who reaches it. Needs a network plugin that enforces NetworkPolicy. |
 | host.nodeSelector | object | `{"alchemy.getgalaxy.io/kvm":"true"}` | Nodes that run a host. They must expose `/dev/kvm`: bare metal, or virtual machines with nested virtualization enabled. |
 | host.prewarmCount | int | `0` | Idle instances kept booted per function before any invocation arrives (`PREWARM_COUNT`). |
@@ -224,6 +224,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.streamPort | int | `8790` | Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial each host's pod address on it. |
 | host.terminationGracePeriodSeconds | int | `60` | Seconds a host gets to stop its microVMs on shutdown. |
 | host.tolerations | list | `[{"effect":"NoSchedule","key":"alchemy.getgalaxy.io/kvm","operator":"Equal","value":"true"}]` | Tolerations for hosts. The default tolerates the taint that keeps everything else off KVM nodes: `alchemy.getgalaxy.io/kvm=true:NoSchedule`. |
+| host.vcpuBudget | int | `0` | Guest vCPUs the host may commit across its instances and sandboxes (`VCPU_BUDGET`). 0 takes 4 per core the pod may use. |
 | host.warmInstanceTTL | string | `"5m"` | How long a finished instance stays booted for the next invocation (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh. |
 
 ## Persistence parameters

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"slices"
 	"sort"
 	"sync"
@@ -47,10 +48,12 @@ type Config struct {
 	Name string
 	// MaxConcurrency is how many invocations may hold an instance at once.
 	MaxConcurrency int
-	// MemoryMiB is the guest memory this host may commit across booting,
-	// busy and warm instances; 0 means no limit. Warm instances are evicted,
-	// least recently used first, to make room for a cold boot.
+	// MemoryMiB and VCPUs are the guest memory and vCPUs this host may
+	// commit across booting, busy and warm instances and its sandboxes; 0
+	// means no limit. Warm instances are evicted, least recently used
+	// first, to make room for a cold boot.
 	MemoryMiB int64
+	VCPUs     int64
 	// WarmTTL is how long a finished instance stays booted for the next
 	// invocation of the same artifact. 0 releases every instance after one
 	// invocation, so every start is a cold boot.
@@ -248,7 +251,7 @@ func (h *Host) Run(ctx context.Context) error {
 	for seat := range h.cfg.MaxConcurrency {
 		h.tasks.Go(func() { h.pull(pulling, q, seat) })
 	}
-	h.log.Info("host serving", "slots", h.cfg.MaxConcurrency, "memory_mib", h.cfg.MemoryMiB, "warm_ttl", h.cfg.WarmTTL, "prewarm", h.cfg.Prewarm, "kept_versions", h.cfg.KeptVersions, "version_idle_ttl", h.cfg.VersionIdleTTL)
+	h.log.Info("host serving", "slots", h.cfg.MaxConcurrency, "memory_mib", h.cfg.MemoryMiB, "vcpus", h.cfg.VCPUs, "warm_ttl", h.cfg.WarmTTL, "prewarm", h.cfg.Prewarm, "kept_versions", h.cfg.KeptVersions, "version_idle_ttl", h.cfg.VersionIdleTTL)
 
 	ticker := time.NewTicker(h.cfg.HeartbeatInterval)
 	defer ticker.Stop()
@@ -271,11 +274,11 @@ func (h *Host) Run(ctx context.Context) error {
 
 var errShuttingDown = errors.New("host is shutting down")
 
-// errOverBudget is an artifact that needs more memory than the host has at all.
-var errOverBudget = errors.New("function needs more memory than the host budget")
+// errOverBudget is an artifact that needs more than the host has at all.
+var errOverBudget = errors.New("function needs more than the host budget")
 
-// errCommitted is a host whose memory is all in use right now.
-var errCommitted = errors.New("host memory is committed")
+// errCommitted is a host whose budget is all in use right now.
+var errCommitted = errors.New("host budget is committed")
 
 // errNoSlot is a host whose slots are all in use right now.
 var errNoSlot = errors.New("host is at capacity")
@@ -805,22 +808,22 @@ func (h *Host) admit(ctx context.Context, a *hostv1.Artifact) (*liveInstance, er
 		h.prewarmLocked(a)
 		return live, nil
 	}
-	if err := h.makeRoomLocked(ctx, int64(a.GetMemoryMib())); err != nil {
+	if err := h.makeRoomLocked(ctx, needs(a.GetMemoryMib(), a.GetVcpus())); err != nil {
 		return nil, err
 	}
 	return h.trackLocked(a), nil
 }
 
-// makeRoomLocked leaves need MiB of the memory budget free, evicting warm
-// instances, least recently used first, when it has to.
-func (h *Host) makeRoomLocked(ctx context.Context, need int64) error {
-	if h.cfg.MemoryMiB > 0 && need > h.cfg.MemoryMiB {
-		return fmt.Errorf("%w (%d of %d MiB)", errOverBudget, need, h.cfg.MemoryMiB)
+// makeRoomLocked leaves need free in the budget, evicting warm instances,
+// least recently used first, when it has to.
+func (h *Host) makeRoomLocked(ctx context.Context, need resources) error {
+	if !need.within(h.budget()) {
+		return fmt.Errorf("%w (%s of %s)", errOverBudget, need, h.budget())
 	}
-	for h.cfg.MemoryMiB > 0 && h.committedLocked()+need > h.cfg.MemoryMiB {
+	for !h.committedLocked().plus(need).within(h.budget()) {
 		victim := h.oldestWarmLocked()
 		if victim == nil {
-			return fmt.Errorf("%w (%d of %d MiB)", errCommitted, h.committedLocked(), h.cfg.MemoryMiB)
+			return fmt.Errorf("%w (%s of %s)", errCommitted, h.committedLocked(), h.budget())
 		}
 		h.unwarmLocked(victim)
 		delete(h.instances, victim.key)
@@ -930,8 +933,7 @@ func (h *Host) prewarmLocked(a *hostv1.Artifact) {
 		return
 	}
 	for !h.draining && len(h.warm[id])+h.filling[id] < h.cfg.Prewarm {
-		need := int64(a.GetMemoryMib())
-		if h.cfg.MemoryMiB > 0 && h.committedLocked()+need > h.cfg.MemoryMiB {
+		if !h.committedLocked().plus(needs(a.GetMemoryMib(), a.GetVcpus())).within(h.budget()) {
 			return
 		}
 		live := h.trackLocked(a)
@@ -973,15 +975,72 @@ func (h *Host) boot(live *liveInstance) {
 	h.warm[id] = append(h.warm[id], live)
 }
 
-func (h *Host) committedLocked() int64 {
-	var total int64
+// resources is guest memory and vCPUs, needed or committed. In a budget, a
+// zero field has no limit.
+type resources struct {
+	memoryMiB int64
+	vcpus     int64
+}
+
+func needs(memoryMiB, vcpus uint32) resources {
+	return resources{memoryMiB: int64(memoryMiB), vcpus: int64(vcpus)}
+}
+
+func (r resources) plus(o resources) resources {
+	return resources{memoryMiB: r.memoryMiB + o.memoryMiB, vcpus: r.vcpus + o.vcpus}
+}
+
+func (r resources) minus(o resources) resources {
+	return resources{memoryMiB: r.memoryMiB - o.memoryMiB, vcpus: r.vcpus - o.vcpus}
+}
+
+// within reports whether r fits in budget.
+func (r resources) within(budget resources) bool {
+	return (budget.memoryMiB == 0 || r.memoryMiB <= budget.memoryMiB) && (budget.vcpus == 0 || r.vcpus <= budget.vcpus)
+}
+
+func (r resources) String() string {
+	return fmt.Sprintf("%d MiB and %d vCPUs", r.memoryMiB, r.vcpus)
+}
+
+// budget is what the host may commit.
+func (h *Host) budget() resources {
+	return resources{memoryMiB: h.cfg.MemoryMiB, vcpus: h.cfg.VCPUs}
+}
+
+// committedLocked is what live instances and sandboxes hold, warm ones included.
+func (h *Host) committedLocked() resources {
+	var total resources
 	for _, live := range h.instances {
-		total += int64(live.artifact.GetMemoryMib())
+		total = total.plus(needs(live.artifact.GetMemoryMib(), live.artifact.GetVcpus()))
 	}
 	for _, sb := range h.sandboxes {
-		total += int64(sb.spec.GetMemoryMib())
+		total = total.plus(needs(sb.spec.GetMemoryMib(), sb.spec.GetVcpus()))
 	}
 	return total
+}
+
+// roomToPull reports whether the host could run the smallest function it
+// has built, counting warm instances as free since a cold boot evicts them.
+// A host that has built nothing has room.
+func (h *Host) roomToPull() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.artifacts) == 0 {
+		return true
+	}
+	smallest := resources{memoryMiB: math.MaxInt64, vcpus: math.MaxInt64}
+	for _, a := range h.artifacts {
+		smallest.memoryMiB = min(smallest.memoryMiB, int64(a.GetMemoryMib()))
+		smallest.vcpus = min(smallest.vcpus, int64(a.GetVcpus()))
+	}
+	var warm resources
+	for _, idle := range h.warm {
+		for _, live := range idle {
+			warm = warm.plus(needs(live.artifact.GetMemoryMib(), live.artifact.GetVcpus()))
+		}
+	}
+	return h.committedLocked().minus(warm).plus(smallest).within(h.budget())
 }
 
 func (h *Host) oldestWarmLocked() *liveInstance {
@@ -1040,7 +1099,10 @@ func (h *Host) describe() *functionsv1.Host {
 		StartedAt:          h.startedAt.UnixMilli(),
 		Slots:              int32(cap(h.slots)), //nolint:gosec // small
 		SlotsInUse:         int32(len(h.slots)), //nolint:gosec // small
-		MemoryMibCommitted: committed,
+		MemoryMibCommitted: committed.memoryMiB,
+		MemoryMib:          h.cfg.MemoryMiB,
+		Vcpus:              h.cfg.VCPUs,
+		VcpusCommitted:     committed.vcpus,
 		FirecrackerVersion: info.FirecrackerVersion,
 		Kernel:             info.Kernel,
 		RootfsCacheBytes:   info.RootfsCacheBytes,
