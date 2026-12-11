@@ -26,8 +26,30 @@ interface UseSandboxActionsInput {
 
 export const useSandboxActions = ({ onDeleted }: UseSandboxActionsInput = {}) => {
   const { toast } = useToast();
-  const { mutate: startSandbox, isPending: isStarting } = useStartSandboxMutation();
-  const { mutate: stopSandbox, isPending: isStopping } = useStopSandboxMutation();
+  const { mutate: startSandbox } = useStartSandboxMutation({
+    onSuccess: () => {
+      toast({ header: "Sandbox started", variant: ToastVariant.SUCCESS });
+    },
+    onError: (error) => {
+      toast({
+        header: "Start failed",
+        description: getErrorMessage(error, "Failed to start sandbox"),
+        variant: ToastVariant.ERROR,
+      });
+    },
+  });
+  const { mutate: stopSandbox } = useStopSandboxMutation({
+    onSuccess: () => {
+      toast({ header: "Sandbox stopped", variant: ToastVariant.SUCCESS });
+    },
+    onError: (error) => {
+      toast({
+        header: "Stop failed",
+        description: getErrorMessage(error, "Failed to stop sandbox"),
+        variant: ToastVariant.ERROR,
+      });
+    },
+  });
   const { mutate: deleteSandbox } = useDeleteSandboxMutation();
 
   const deleteConfirm = useConfirm<Sandbox>({
@@ -41,34 +63,12 @@ export const useSandboxActions = ({ onDeleted }: UseSandboxActionsInput = {}) =>
   });
 
   const handleStart = (sandbox: Sandbox) => {
-    startSandbox(create(StartSandboxRequestSchema, { id: sandbox.id }), {
-      onSuccess: () => {
-        toast({ header: "Sandbox started", variant: ToastVariant.SUCCESS });
-      },
-      onError: (error) => {
-        toast({
-          header: "Start failed",
-          description: getErrorMessage(error, "Failed to start sandbox"),
-          variant: ToastVariant.ERROR,
-        });
-      },
-    });
+    startSandbox(create(StartSandboxRequestSchema, { id: sandbox.id }));
   };
 
   const handleStop = (sandbox: Sandbox) => {
-    stopSandbox(create(StopSandboxRequestSchema, { id: sandbox.id }), {
-      onSuccess: () => {
-        toast({ header: "Sandbox stopped", variant: ToastVariant.SUCCESS });
-      },
-      onError: (error) => {
-        toast({
-          header: "Stop failed",
-          description: getErrorMessage(error, "Failed to stop sandbox"),
-          variant: ToastVariant.ERROR,
-        });
-      },
-    });
+    stopSandbox(create(StopSandboxRequestSchema, { id: sandbox.id }));
   };
 
-  return { handleStart, handleStop, isStarting, isStopping, deleteConfirm };
+  return { handleStart, handleStop, deleteConfirm };
 };

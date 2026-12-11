@@ -7,7 +7,7 @@ import { EMPTY_VALUE } from "@galaxy-io/dls/utils/format";
 
 import RelativeTime from "@/components/RelativeTime";
 
-import FunctionVersionStatusChip from "@/pages/functions/components/FunctionVersionStatusChip";
+import FunctionVersionStatusLabel from "@/pages/functions/components/FunctionVersionStatusLabel";
 import type { FunctionVersionsTableRow } from "@/pages/functions/versions/types";
 
 import { formatMillis, formatVersion } from "@/utils/format";
@@ -43,7 +43,7 @@ export const FUNCTION_VERSIONS_TABLE_COLUMNS: TableColumn<FunctionVersionsTableR
     header: "Status",
     width: FUNCTION_VERSIONS_TABLE_COLUMN_WIDTH_STATUS,
     cell: ({ row }) => (
-      <FunctionVersionStatusChip status={row.version.status} message={row.version.statusMessage} />
+      <FunctionVersionStatusLabel status={row.version.status} message={row.version.statusMessage} />
     ),
   },
   {

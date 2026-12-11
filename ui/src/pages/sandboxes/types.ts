@@ -11,7 +11,15 @@ export type SandboxShellState =
   | { status: SandboxShellStatus.CLOSED; exitCode?: number }
   | { status: SandboxShellStatus.FAILED; message: string };
 
-export enum SandboxPageTab {
-  OVERVIEW = "OVERVIEW",
-  METRICS = "METRICS",
+export enum SandboxPageLifecycleState {
+  PENDING = "PENDING",
+  RUNNING = "RUNNING",
+  STOPPED = "STOPPED",
+  ENDED = "ENDED",
+}
+
+export interface SandboxTerminalEmptyLine {
+  id: string;
+  isPrompt: boolean;
+  width: number;
 }

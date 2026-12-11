@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, TerminalWindowIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
@@ -9,9 +9,9 @@ import Text, { TextSize, TextWeight } from "@galaxy-io/dls/text/Text";
 
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
+import IconTile from "@/components/IconTile";
 import RouterLink from "@/components/RouterLink";
 
-import SandboxStatusBeacon from "@/pages/sandboxes/components/SandboxStatusBeacon";
 import { getSandboxLabel } from "@/pages/sandboxes/utils";
 
 import { AlchemyPath, createAlchemyHref } from "@/module/paths";
@@ -30,13 +30,13 @@ const SandboxPageHeading: FC<SandboxPageHeadingProps> = ({ sandbox }) => (
       href={createAlchemyHref(AlchemyPath.SANDBOXES)}
       as={RouterLink}
     />
+    <FlexItem shrink={0}>
+      <IconTile icon={TerminalWindowIcon} />
+    </FlexItem>
     <FlexItem minWidth={0}>
       <Text as="h1" size={TextSize.HEADING_MD} weight={TextWeight.MEDIUM} lineClamp={1}>
         {getSandboxLabel(sandbox)}
       </Text>
-    </FlexItem>
-    <FlexItem shrink={0}>
-      <SandboxStatusBeacon status={sandbox.status} />
     </FlexItem>
   </Flex>
 );

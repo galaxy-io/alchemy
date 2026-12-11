@@ -11,3 +11,7 @@ export const ACTIVE_INVOCATION_STATUSES = new Set<InvocationStatus>([
   InvocationStatus.STARTING,
   InvocationStatus.RUNNING,
 ]);
+
+export const RELATIVE_TIME_TICK_INTERVAL = 60 * 1000;
+
+export const RELATIVE_TIME_RECENT_LABEL = "less than a minute ago";

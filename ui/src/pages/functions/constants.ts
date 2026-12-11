@@ -1,9 +1,8 @@
 import { indentUnit } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 
-import { ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import { CodeEditorLanguage } from "@galaxy-io/dls/editor/CodeEditor";
-import type { RoleColor } from "@galaxy-io/dls/theme/tokens/types";
+import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
 
 import {
   type ArrowContract,
@@ -18,6 +17,8 @@ import {
   FunctionContractSide,
   FunctionSourceKind,
 } from "@/pages/functions/types";
+
+import type { StatusTone } from "@/types";
 
 export const FUNCTION_ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const FUNCTION_ENV_STORED_SECRET_PLACEHOLDER = "Leave blank to keep current value";
@@ -43,11 +44,8 @@ export const FUNCTION_VERSION_STATUS_TO_LABEL_MAP: Record<FunctionVersionStatus,
   [FunctionVersionStatus.FAILED]: "Failed",
 };
 
-export const FUNCTION_VERSION_STATUS_TO_TONE_MAP: Record<
-  FunctionVersionStatus,
-  { color: RoleColor } | { variant: ChipVariant }
-> = {
-  [FunctionVersionStatus.UNSPECIFIED]: { variant: ChipVariant.SECONDARY },
+export const FUNCTION_VERSION_STATUS_TO_TONE_MAP: Record<FunctionVersionStatus, StatusTone> = {
+  [FunctionVersionStatus.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
   [FunctionVersionStatus.BUILDING]: { color: "blue" },
   [FunctionVersionStatus.READY]: { color: "success" },
   [FunctionVersionStatus.FAILED]: { color: "error" },

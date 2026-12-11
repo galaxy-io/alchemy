@@ -6,7 +6,7 @@ import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import RelativeTime from "@/components/RelativeTime";
 
-import SandboxStatusBeacon from "@/pages/sandboxes/components/SandboxStatusBeacon";
+import SandboxStatusLabel from "@/pages/sandboxes/components/SandboxStatusLabel";
 import { getSandboxLabel } from "@/pages/sandboxes/utils";
 
 import { formatCount, formatMemory } from "@/utils/format";
@@ -31,7 +31,7 @@ export const SANDBOXES_TABLE_COLUMNS: TableColumn<Sandbox>[] = [
     id: "status",
     header: "Status",
     width: SANDBOXES_TABLE_COLUMN_WIDTH_STATUS,
-    cell: ({ row }) => <SandboxStatusBeacon status={row.status} />,
+    cell: ({ row }) => <SandboxStatusLabel status={row.status} message={row.statusMessage} />,
   },
   {
     id: "name",

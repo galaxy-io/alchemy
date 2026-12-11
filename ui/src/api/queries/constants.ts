@@ -11,3 +11,7 @@ export const METRICS_REFETCH_INTERVAL = 30 * 1000;
 export const INVOCATION_LOGS_MAX_LINES = 5000;
 
 export const INVOCATION_LOGS_FLUSH_INTERVAL = 150;
+
+export const SANDBOX_START_MUTATION_KEY = ["sandboxes", "start"];
+
+export const SANDBOX_STOP_MUTATION_KEY = ["sandboxes", "stop"];

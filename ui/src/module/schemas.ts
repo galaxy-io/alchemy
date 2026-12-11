@@ -10,7 +10,6 @@ import {
   ObservabilityRefreshInterval,
   ObservabilityTrafficFill,
 } from "@/pages/observability/types";
-import { SandboxPageTab } from "@/pages/sandboxes/types";
 
 import { Flow } from "@/module/types";
 
@@ -86,7 +85,6 @@ export const sandboxesSearchSchema = listSearchParamsSchema;
 export const sandboxParamsSchema = z.object({ id: z.string() });
 
 export const sandboxSearchSchema = z.object({
-  tab: z.enum(SandboxPageTab).optional().catch(undefined),
   timeframe: z.enum(InvocationsTimeframe).optional().catch(undefined),
 });
 

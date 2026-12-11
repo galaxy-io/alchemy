@@ -2,7 +2,7 @@ import { styled } from "@linaria/react";
 
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
-const SandboxPageDetailsRows = styled.div`
+const SandboxPagePanelRows = styled.div`
   & dt,
   & dd {
     display: flex;
@@ -11,4 +11,4 @@ const SandboxPageDetailsRows = styled.div`
   }
 `;
 
-export default SandboxPageDetailsRows;
+export default SandboxPagePanelRows;
