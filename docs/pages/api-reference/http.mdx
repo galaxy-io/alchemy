@@ -165,16 +165,17 @@ The demand KEDA's metrics-api scaler sizes the host Deployment on
 since the queue depth is read from NATS. It is not authenticated.
 
 ```json
-{"hosts": 2, "slots": 16, "slotsInUse": 9, "waiting": 3, "demand": 12}
+{"hosts": 2, "slots": 64, "slotsInUse": 30, "waiting": 8, "sandboxes": 1, "demand": 145}
 ```
 
 | Field | Meaning |
 |---|---|
 | `hosts` | Hosts that heartbeated within the last 10 seconds |
 | `slots` | Their slots between them |
-| `slotsInUse` | What they last reported busy |
-| `waiting` | Invocations queued that no host has taken |
-| `demand` | Invocations queued plus those hosts hold, the slots wanted now |
+| `slotsInUse` | What they last reported busy, sandboxes included |
+| `waiting` | Invocations queued that no host holds: never taken, or handed back |
+| `sandboxes` | Sandboxes starting and running |
+| `demand` | The hosts wanted now, in percent of one host: each host's busiest share of slots, memory and vCPUs, warm instances left out, plus what is waiting |
 
 If the queue cannot be read, it answers 503 with the error as plain text. See
 [Autoscaling](/pages/deployment/autoscaling).

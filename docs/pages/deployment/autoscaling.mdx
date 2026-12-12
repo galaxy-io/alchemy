@@ -32,7 +32,6 @@ With `host.autoscaling.enabled`, a KEDA `ScaledObject` sizes the host Deployment
 
 ```yaml
 host:
-  maxInstances: 8
   autoscaling:
     enabled: true
     minReplicas: 1
@@ -47,28 +46,33 @@ host:
 KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `pollingInterval` seconds:
 
 ```json
-{"hosts": 3, "slots": 24, "slotsInUse": 20, "waiting": 6, "demand": 26}
+{"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "demand": 290}
 ```
 
 | Field | Meaning |
 |---|---|
 | `hosts` | Hosts heartbeating now |
 | `slots` | Slots across those hosts, `maxInstances` each |
-| `slotsInUse` | Slots hosts last reported busy |
-| `waiting` | Invocations queued that no host has taken |
-| `demand` | Invocations queued plus the ones hosts hold: the slots wanted right now |
+| `slotsInUse` | Slots hosts last reported busy, sandboxes included |
+| `waiting` | Invocations queued that no host holds: never taken, or handed back |
+| `sandboxes` | Sandboxes starting and running |
+| `demand` | The hosts wanted right now, in percent of one host |
+
+Each host counts as its busiest share of slots, memory and vCPUs. Warm instances are left out, since a host stops them to make room for a cold boot. Waiting invocations count as slots of an average host. A host full on memory counts as 100 even with slots free, so a few large functions still add hosts.
 
 Every server gives the same answer, since the queue's depth is read from NATS. The endpoint is not authenticated, like `/healthz`, so KEDA needs no credentials. Keep the server's Service off the public internet, or block `/scaling` at the ingress.
 
 ### The math
 
-KEDA sets hosts to `demand` divided by the busy slots wanted per host, between `minReplicas` and `maxReplicas`:
+KEDA sets hosts to `demand` divided by `targetUtilization`, between `minReplicas` and `maxReplicas`:
 
 ```text
-hosts = ceil(demand / floor(maxInstances × targetUtilization / 100))
+used(host) = max(slotsInUse / slots, busy memory / memory budget, busy vCPUs / vCPU budget)
+demand     = 100 × (Σ used(host) + waiting × hosts / slots)
+hosts      = ceil(demand / targetUtilization)
 ```
 
-With 8 slots per host at 75%, each host should keep 6 slots busy, so 26 slots of demand means 5 hosts. Lower `targetUtilization` to leave more headroom for bursts.
+Three hosts at 60%, 80% and 100% with 16 invocations waiting and 32 slots each make a demand of 240 + 50 = 290, which at 75% is 4 hosts. Lower `targetUtilization` to leave more headroom for bursts and warm instances.
 
 ### Scaling up and down
 

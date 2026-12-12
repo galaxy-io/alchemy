@@ -45,7 +45,8 @@ const (
 type Config struct {
 	// Name is the host's identity on the bus; the hostname by default.
 	Name string
-	// MaxConcurrency is how many invocations may hold an instance at once.
+	// MaxConcurrency is how many invocations and sandboxes may hold an
+	// instance at once. 0 takes the vCPU budget, or defaultSlots without one.
 	MaxConcurrency int
 	// MemoryMiB and VCPUs are the guest memory and vCPUs this host may
 	// commit across booting, busy and warm instances and its sandboxes; 0
@@ -81,10 +82,12 @@ type Config struct {
 	StreamAdvertise string
 }
 
+// defaultSlots is MaxConcurrency for a host with no vCPU budget.
+const defaultSlots = 8
+
 // DefaultConfig returns the defaults a host starts with.
 func DefaultConfig() Config {
 	return Config{
-		MaxConcurrency:    8,
 		WarmTTL:           5 * time.Minute,
 		KeptVersions:      2,
 		VersionIdleTTL:    24 * time.Hour,
@@ -155,6 +158,9 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 	sealKey, err := sealed.NewKey()
 	if err != nil {
 		return nil, err
+	}
+	if cfg.MaxConcurrency <= 0 {
+		cfg.MaxConcurrency = cmp.Or(int(cfg.VCPUs), defaultSlots)
 	}
 	bg, stop := context.WithCancel(context.Background())
 	sandboxer, _ := d.(driver.Sandboxes)
@@ -1028,13 +1034,18 @@ var minimumAllocation = resources{memoryMiB: 64, vcpus: 1}
 func (h *Host) roomToPull() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	return h.committedLocked().minus(h.warmLocked()).plus(minimumAllocation).within(h.budget())
+}
+
+// warmLocked is what warm instances hold.
+func (h *Host) warmLocked() resources {
 	var warm resources
 	for _, idle := range h.warm {
 		for _, live := range idle {
 			warm = warm.plus(needs(live.artifact.GetMemoryMib(), live.artifact.GetVcpus()))
 		}
 	}
-	return h.committedLocked().minus(warm).plus(minimumAllocation).within(h.budget())
+	return warm
 }
 
 func (h *Host) oldestWarmLocked() *liveInstance {
@@ -1086,7 +1097,7 @@ func (h *Host) handleInstances(context.Context, []byte) proto.Message {
 func (h *Host) describe() *functionsv1.Host {
 	info := h.driver.Info(h.background)
 	h.mu.Lock()
-	committed := h.committedLocked()
+	committed, warm := h.committedLocked(), h.warmLocked()
 	h.mu.Unlock()
 	return &functionsv1.Host{
 		Hostname:           h.cfg.Name,
@@ -1097,6 +1108,8 @@ func (h *Host) describe() *functionsv1.Host {
 		MemoryMib:          h.cfg.MemoryMiB,
 		Vcpus:              h.cfg.VCPUs,
 		VcpusCommitted:     committed.vcpus,
+		MemoryMibIdle:      warm.memoryMiB,
+		VcpusIdle:          warm.vcpus,
 		FirecrackerVersion: info.FirecrackerVersion,
 		Kernel:             info.Kernel,
 		RootfsCacheBytes:   info.RootfsCacheBytes,

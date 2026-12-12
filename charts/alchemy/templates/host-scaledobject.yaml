@@ -27,11 +27,11 @@ spec:
               value: 1
               periodSeconds: 60
   triggers:
-    # Hosts = demand / busy slots wanted per host.
+    # Hosts = demand, in percent of a host, over the percent each should use.
     - type: metrics-api
       metricType: AverageValue
       metadata:
         url: "http://{{ include "alchemy.server.fullname" . }}.{{ include "alchemy.namespace" . }}.svc:{{ .Values.server.service.port }}/scaling"
         valueLocation: demand
-        targetValue: {{ max 1 (div (mul .Values.host.maxInstances $scaling.targetUtilization) 100) | quote }}
+        targetValue: {{ $scaling.targetUtilization | quote }}
 {{- end }}

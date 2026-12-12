@@ -90,7 +90,7 @@ two instances never hand out the same random bytes.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `MAX_INSTANCES` | 8 | Invocations a host runs at once, one per slot |
+| `MAX_INSTANCES` | 0 (the vCPU budget) | Invocations and sandboxes a host runs at once, one per slot |
 | `MEMORY_BUDGET_MIB` | 0 (what the pod or node allows) | Guest memory a host may commit across booting, busy and warm instances and sandboxes |
 | `VCPU_BUDGET` | 0 (4 per core) | Guest vCPUs a host may commit the same way |
 
