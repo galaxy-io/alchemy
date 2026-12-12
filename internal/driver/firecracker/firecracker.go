@@ -62,6 +62,10 @@ type Config struct {
 	// UIDBase is the first of the uids microVMs run as, one each. It sits
 	// above the subordinate uid ranges rootless containers use.
 	UIDBase int
+	// UIDRangesDir, when set, is a directory every host on the machine
+	// shares. Each host locks a file there and takes the uid range after
+	// UIDBase it names, so hosts on one machine never share a uid.
+	UIDRangesDir string
 	// Console keeps the guest's serial console on and logs it. It makes
 	// boots observable and slower.
 	Console bool
@@ -104,6 +108,8 @@ type Driver struct {
 	// sandboxes holds the ids of running sandboxes, one microVM per disk.
 	sandboxesMu sync.Mutex
 	sandboxes   map[string]bool
+	// uidLock holds this host's uid range for as long as it stays open.
+	uidLock *os.File
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -124,10 +130,20 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 		}
 	}
 
-	d := &Driver{cfg: cfg, log: log, uids: newUIDs(cfg.UIDBase)}
+	base := cfg.UIDBase
+	var uidLock *os.File
+	if cfg.UIDRangesDir != "" {
+		var k int
+		if uidLock, k, err = claimUIDRange(cfg.UIDRangesDir); err != nil {
+			return nil, fmt.Errorf("uid range: %w", err)
+		}
+		base += k * uidRange
+		log.Info("claimed uid range", "range", k, "uid_base", base)
+	}
+	d := &Driver{cfg: cfg, log: log, uids: newUIDs(base), uidLock: uidLock}
 	// A microVM a previous run left behind would share a uid with the next
 	// one handed out.
-	if n := killMicroVMs(cfg.UIDBase, uidRange); n > 0 {
+	if n := killMicroVMs(base, uidRange); n > 0 {
 		log.Warn("killed microVMs a previous run left", "processes", n)
 	}
 	// Jails left by a previous run belong to microVMs that are gone.

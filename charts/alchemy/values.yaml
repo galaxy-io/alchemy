@@ -356,9 +356,9 @@ host:
     # -- Annotations for the chart-created host ServiceAccount.
     annotations: {}
 
-  # -- Number of hosts. Each runs on its own node; on an autoscaled cluster,
-  # raising this is what brings up more KVM nodes. Ignored when
-  # `host.autoscaling.enabled` is true.
+  # -- Number of hosts. The scheduler packs them onto KVM nodes by their
+  # `resources`, and on an autoscaled cluster hosts that do not fit bring up
+  # more nodes. Ignored when `host.autoscaling.enabled` is true.
   replicas: 1
 
   autoscaling:
@@ -388,8 +388,14 @@ host:
       operator: Equal
       value: "true"
       effect: NoSchedule
-  # -- Affinity for hosts, merged with the built-in anti-affinity that keeps one host per node.
+  # -- Affinity for hosts, merged with the anti-affinity `onePerNode` adds.
   affinity: {}
+  # -- Keep at most one host per node. Off, the scheduler packs hosts onto
+  # KVM nodes by their `resources`, across releases.
+  onePerNode: false
+  # -- Directory on the node every host shares, of every release, to claim
+  # a microVM uid range of its own. Keep it the same across releases.
+  uidRangesPath: /var/lib/alchemy-uid-ranges
 
   # -- Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial
   # each host's pod address on it.
@@ -471,9 +477,18 @@ host:
   maxUnavailable: 1
 
   # -- Host resource requests and limits. Size these for the microVMs, not the
-  # host process: guest memory and vCPUs are charged to this pod.
-  # @default -- `{}` (See [values.yaml])
-  resources: {}
+  # host process: guest memory and vCPUs are charged to this pod, and the
+  # host's budget is taken from the limits. Keep requests equal to limits so
+  # the scheduler packs hosts by what they use. A host must fit the largest
+  # function, 8 vCPUs and 8 GiB.
+  # @default -- 8 CPUs and 16Gi (See [values.yaml])
+  resources:
+    requests:
+      cpu: "8"
+      memory: 16Gi
+    limits:
+      cpu: "8"
+      memory: 16Gi
 
 # Vendored PostgreSQL configuration.
 postgresql:

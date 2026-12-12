@@ -1,10 +1,10 @@
 ---
 title: "Deploy Alchemy on Kubernetes"
 sidebarTitle: "Kubernetes"
-description: "Install Alchemy with its Helm chart: the server Deployment, one host per KVM node, and the Secret that connects them to PostgreSQL and NATS."
+description: "Install Alchemy with its Helm chart: the server Deployment, hosts packed onto KVM nodes, and the Secret that connects them to PostgreSQL and NATS."
 ---
 
-Kubernetes with Helm is the recommended way to run Alchemy. The chart deploys the server as a Deployment behind one Service, and the hosts as a Deployment with one pod per KVM node. It does not run PostgreSQL or NATS for production. Bring your own, or use the vendored charts on a test cluster.
+Kubernetes with Helm is the recommended way to run Alchemy. The chart deploys the server as a Deployment behind one Service, and the hosts as a Deployment of fixed-size pods packed onto KVM nodes. It does not run PostgreSQL or NATS for production. Bring your own, or use the vendored charts on a test cluster.
 
 Before you install, label and taint the nodes hosts run on. See [KVM nodes](/pages/deployment/kvm-nodes).
 
@@ -69,7 +69,7 @@ The vendored NATS is already set to `max_payload: 64MB`, which covers the 8 MiB 
 | Server Deployment and Service | Port `server.service.port` (8780). `server.replicas` pods, or a HorizontalPodAutoscaler with `server.autoscaling.enabled` |
 | Server Ingress | With `server.ingress.enabled` |
 | Server PodDisruptionBudget | With `server.podDisruptionBudget.enabled` (the default), once there is more than one replica or autoscaling is on |
-| Host Deployment | `host.replicas` pods, at most one per node, on nodes matching `host.nodeSelector`. A KEDA `ScaledObject` sizes it instead with `host.autoscaling.enabled` |
+| Host Deployment | `host.replicas` pods of `host.resources` each, on nodes matching `host.nodeSelector`. A KEDA `ScaledObject` sizes it instead with `host.autoscaling.enabled` |
 | ConfigMaps | One each for the server and hosts, rendered from chart values. See [Configuration](/pages/deployment/configuration) |
 | Secret | The runtime Secret, unless `existingSecret` is set |
 | ServiceAccounts | One each for the server and hosts, unless `server.serviceAccount.name` or `host.serviceAccount.name` names an existing one |
@@ -100,9 +100,9 @@ A sync call holds its connection open until its result, for up to `server.invoke
 
 ### Hosts
 
-Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. Anti-affinity keeps one host per node, and each host is named after its node.
+Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.onePerNode` keeps one host per node instead.
 
-Rolling updates replace `host.maxUnavailable` hosts at a time with no surge, since a surged host would need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
+Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.onePerNode`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
 
 Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#resources-and-the-memory-budget).
 

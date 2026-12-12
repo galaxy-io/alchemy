@@ -64,6 +64,7 @@ func run(log *slog.Logger) error {
 		EgressDeny:     envList("EGRESS_DENY"),
 		EgressDNS:      envList("EGRESS_DNS"),
 		RegistryAllow:  envList("REGISTRY_ALLOW"),
+		UIDRangesDir:   os.Getenv("UID_RANGES_DIR"),
 	}
 	if len(fcCfg.EgressDNS) == 0 {
 		fcCfg.EgressDNS = []string{"1.1.1.1", "8.8.8.8"}
@@ -83,19 +84,7 @@ func run(log *slog.Logger) error {
 	); err != nil {
 		return err
 	}
-	// An unset budget is what the machine allows.
-	if cfg.MemoryMiB == 0 || cfg.VCPUs == 0 {
-		memory, vcpus, err := detectBudget()
-		if err != nil {
-			log.Warn("no resource budget detected, set MEMORY_BUDGET_MIB and VCPU_BUDGET", "err", err)
-		}
-		if cfg.MemoryMiB == 0 {
-			cfg.MemoryMiB = memory
-		}
-		if cfg.VCPUs == 0 {
-			cfg.VCPUs = vcpus
-		}
-	}
+	fillBudget(&cfg, log)
 	if fcCfg.Kernel == "" {
 		if kernels, _ := filepath.Glob("/var/lib/firecracker/vmlinux-*"); len(kernels) > 0 {
 			fcCfg.Kernel = kernels[len(kernels)-1]

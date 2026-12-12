@@ -80,6 +80,6 @@ Keep `minReplicas` at 1 or more. A new KVM node takes minutes to come up, and wi
 
 ## KVM nodes
 
-A new host only runs once it has a KVM node, and each host needs a node of its own. Run a node autoscaler such as Karpenter or Cluster Autoscaler on the KVM node pool, or pending hosts wait for a node indefinitely.
+A new host starts in seconds on a KVM node with room for its `host.resources`, and waits for a new node otherwise. Run a node autoscaler such as Karpenter or Cluster Autoscaler on the KVM node pool, or pending hosts wait for a node indefinitely.
 
-The chart runs hosts as a Deployment rather than a DaemonSet for this reason: a pending host pod is what asks the node autoscaler for another node. Give the pool the `alchemy.getgalaxy.io/kvm=true` label and taint, an instance type with KVM, and a maximum size at least `host.autoscaling.maxReplicas`. See [KVM nodes](/pages/deployment/kvm-nodes).
+The chart runs hosts as a Deployment rather than a DaemonSet for this reason: a pending host pod is what asks the node autoscaler for another node. Give the pool the `alchemy.getgalaxy.io/kvm=true` label and taint, an instance type with KVM, and a maximum size that holds `host.autoscaling.maxReplicas` hosts. See [KVM nodes](/pages/deployment/kvm-nodes).

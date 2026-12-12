@@ -5,12 +5,15 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/galaxy-io/alchemy/internal/host"
 )
 
 const (
@@ -26,6 +29,23 @@ const (
 	// vcpuOvercommit is how many guest vCPUs each core backs.
 	vcpuOvercommit = 4
 )
+
+// fillBudget sets an unset budget to what the machine allows.
+func fillBudget(cfg *host.Config, log *slog.Logger) {
+	if cfg.MemoryMiB != 0 && cfg.VCPUs != 0 {
+		return
+	}
+	memory, vcpus, err := detectBudget()
+	if err != nil {
+		log.Warn("no resource budget detected, set MEMORY_BUDGET_MIB and VCPU_BUDGET", "err", err)
+	}
+	if cfg.MemoryMiB == 0 {
+		cfg.MemoryMiB = memory
+	}
+	if cfg.VCPUs == 0 {
+		cfg.VCPUs = vcpus
+	}
+}
 
 // detectBudget is the guest memory and vCPUs a host may commit: what its
 // cgroup allows, or the machine when the cgroup sets no limit, less a

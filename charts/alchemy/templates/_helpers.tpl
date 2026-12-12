@@ -89,6 +89,10 @@ app.kubernetes.io/component: host
 {{- toYaml $resources -}}
 {{- end -}}
 
+{{- define "alchemy.host.uidRangesMount" -}}
+/run/alchemy/uid-ranges
+{{- end -}}
+
 {{- define "alchemy.host.serviceAccountName" -}}
 {{- .Values.host.serviceAccount.name | default (include "alchemy.host.fullname" .) -}}
 {{- end -}}

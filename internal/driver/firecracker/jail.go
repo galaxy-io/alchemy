@@ -28,7 +28,33 @@ const (
 	cgroupRoot = "/sys/fs/cgroup"
 	// uidRange is how many uids, from Config.UIDBase, microVMs are given.
 	uidRange = 65536
+	// maxUIDRanges is how many hosts can share a machine, one uid range each.
+	maxUIDRanges = 64
 )
+
+// claimUIDRange locks the first free range file in dir and returns it with
+// its index. The lock lasts as long as the file stays open, and the kernel
+// drops it when the process dies, so a crashed host frees its range.
+func claimUIDRange(dir string) (*os.File, int, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, 0, err
+	}
+	for k := range maxUIDRanges {
+		f, err := os.OpenFile(filepath.Join(dir, strconv.Itoa(k)), os.O_CREATE|os.O_RDWR, 0o600) //nolint:gosec // dir is the operator's
+		if err != nil {
+			return nil, 0, err
+		}
+		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) //nolint:gosec // a file descriptor fits an int
+		if err == nil {
+			return f, k, nil
+		}
+		_ = f.Close()
+		if !errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, 0, fmt.Errorf("lock uid range %d: %w", k, err)
+		}
+	}
+	return nil, 0, fmt.Errorf("all %d uid ranges in %s are taken", maxUIDRanges, dir)
+}
 
 // uids hands each running microVM a uid no other one holds.
 type uids struct {
