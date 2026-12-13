@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"math"
 	"slices"
 	"sort"
 	"sync"
@@ -537,7 +536,8 @@ func (h *Host) invoke(ctx context.Context, req *hostv1.InvokeRequest) (reply *ho
 
 	live, err := h.admit(ctx, req.GetArtifact())
 	if err != nil {
-		return invokeError(admitCode(err), err), nil, !errors.Is(err, errOverBudget)
+		// A larger host may fit what this one cannot, so it goes back either way.
+		return invokeError("resource_exhausted", err), nil, true
 	}
 	// Only a first attempt has waited since the invocation was accepted.
 	if inv := req.GetInvocation(); inv.GetAttempts() <= 1 {
@@ -1020,27 +1020,21 @@ func (h *Host) committedLocked() resources {
 	return total
 }
 
-// roomToPull reports whether the host could run the smallest function it
-// has built, counting warm instances as free since a cold boot evicts them.
-// A host that has built nothing has room.
+// minimumAllocation is the least a function may ask for, as the server allows.
+var minimumAllocation = resources{memoryMiB: 64, vcpus: 1}
+
+// roomToPull reports whether the host could run the smallest function there
+// may be, counting warm instances as free since a cold boot evicts them.
 func (h *Host) roomToPull() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if len(h.artifacts) == 0 {
-		return true
-	}
-	smallest := resources{memoryMiB: math.MaxInt64, vcpus: math.MaxInt64}
-	for _, a := range h.artifacts {
-		smallest.memoryMiB = min(smallest.memoryMiB, int64(a.GetMemoryMib()))
-		smallest.vcpus = min(smallest.vcpus, int64(a.GetVcpus()))
-	}
 	var warm resources
 	for _, idle := range h.warm {
 		for _, live := range idle {
 			warm = warm.plus(needs(live.artifact.GetMemoryMib(), live.artifact.GetVcpus()))
 		}
 	}
-	return h.committedLocked().minus(warm).plus(smallest).within(h.budget())
+	return h.committedLocked().minus(warm).plus(minimumAllocation).within(h.budget())
 }
 
 func (h *Host) oldestWarmLocked() *liveInstance {
