@@ -69,7 +69,7 @@ type Config struct {
 	// Console keeps the guest's serial console on and logs it. It makes
 	// boots observable and slower.
 	Console bool
-	// Keychain finds credentials for pulling function images.
+	// Keychain finds credentials for pulling images under RegistryTrusted.
 	Keychain authn.Keychain
 	// Snapshots takes a snapshot of every artifact after its build and
 	// restores it on Acquire, instead of booting a kernel each time.
@@ -85,6 +85,10 @@ type Config struct {
 	// RegistryAllow lists the registries images may come from, as hosts
 	// with optional * wildcards. Empty allows any.
 	RegistryAllow []string
+	// RegistryTrusted lists repository prefixes the operator runs. Their pulls
+	// get Keychain and may reach private addresses; every other pull is
+	// anonymous and reaches public addresses only.
+	RegistryTrusted []string
 }
 
 // Driver implements driver.Driver with Firecracker microVMs.
@@ -105,6 +109,8 @@ type Driver struct {
 	// egressErr.
 	egress    *egress
 	egressErr error
+	// public pulls images from registries outside RegistryTrusted.
+	public http.RoundTripper
 	// sandboxes holds the ids of running sandboxes, one microVM per disk.
 	sandboxesMu sync.Mutex
 	sandboxes   map[string]bool
@@ -182,8 +188,8 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	if err := checkRegistryAllow(cfg.RegistryAllow); err != nil {
 		return nil, err
 	}
-	if len(cfg.RegistryAllow) == 0 {
-		log.Warn("REGISTRY_ALLOW is empty: an image reference can make this host fetch from any address")
+	if d.public, err = publicTransport(append(append([]string{}, DefaultEgressDeny...), cfg.EgressDeny...)); err != nil {
+		return nil, err
 	}
 	if d.egress, d.egressErr = setupEgress(context.Background(), cfg); d.egressErr != nil {
 		log.Warn("egress is unavailable: functions with network EGRESS fail on this host", "err", d.egressErr)

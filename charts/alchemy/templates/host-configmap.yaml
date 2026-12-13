@@ -24,6 +24,7 @@ data:
   EGRESS_DENY: {{ join "," .Values.host.egress.deny | quote }}
   EGRESS_DNS: {{ join "," .Values.host.egress.dns | quote }}
   REGISTRY_ALLOW: {{ join "," .Values.host.registryAllow | quote }}
+  REGISTRY_TRUSTED: {{ join "," (prepend .Values.host.registryTrusted .Values.runtimes.imagePrefix) | quote }}
   # Secrets
   SECRETS_REFRESH_INTERVAL: {{ .Values.host.secretsRefreshInterval | quote }}
   # Observability

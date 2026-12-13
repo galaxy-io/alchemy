@@ -65,6 +65,8 @@ func run(log *slog.Logger) error {
 		EgressDNS:      envList("EGRESS_DNS"),
 		RegistryAllow:  envList("REGISTRY_ALLOW"),
 		UIDRangesDir:   os.Getenv("UID_RANGES_DIR"),
+		// Empty trusts no registry: every pull is anonymous and public only.
+		RegistryTrusted: envList("REGISTRY_TRUSTED"),
 	}
 	if len(fcCfg.EgressDNS) == 0 {
 		fcCfg.EgressDNS = []string{"1.1.1.1", "8.8.8.8"}
