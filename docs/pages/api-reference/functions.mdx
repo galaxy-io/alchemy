@@ -67,7 +67,7 @@ of any version.
 | Field | Default | Bounds |
 |---|---|---|
 | `timeout_ms` | 30000 when zero | At most 300000. Negative is `invalid_argument` |
-| `max_concurrency` | 0, no limit | Not negative. Invocations past it wait in the queue |
+| `max_concurrency` | 0, no limit | 0 to `MAX_FUNCTION_CONCURRENCY` (1000 by default). Invocations past it wait in the queue |
 | `resources.vcpus` | 1 when zero | At most 8 |
 | `resources.memory_mib` | 128 when zero | 64 to 8192 |
 | `retries` | 2 when unset | 0 to 10 |

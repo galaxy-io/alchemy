@@ -11,6 +11,8 @@ COPY go.mod go.sum warm.go ./
 RUN go mod download && go build -o /dev/null . && rm warm.go && chmod -R a+rX /opt/go
 ENV GOPROXY=off GOSUMDB=off
 COPY --chmod=755 compile /usr/local/bin/compile
+# Trusted images run as their USER, and compile mounts overlays.
+USER root
 ENTRYPOINT ["/usr/local/bin/compile"]
 
 FROM gcr.io/distroless/static-debian13:latest@sha256:15f8637509792e05b97d83451b0b6ccfa4abd548f997e406ac1e72c87fe1fa78

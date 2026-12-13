@@ -403,8 +403,10 @@ type Lease struct {
 // every seat is held.
 func (q *InvokeQueue) Lease(ctx context.Context, functionID string, limit int, ttl time.Duration) (*Lease, error) {
 	value := leaseValue(time.Now().Add(ttl))
-	for _, seat := range rand.Perm(limit) { //nolint:gosec // spreads hosts across seats, not a secret
-		key := "lease." + functionID + "." + strconv.Itoa(seat)
+	// A random first seat spreads hosts across the seats.
+	first := rand.IntN(limit) //nolint:gosec // not a secret
+	for i := range limit {
+		key := "lease." + functionID + "." + strconv.Itoa((first+i)%limit)
 		rev, err := q.leases.Create(ctx, key, value)
 		if err == nil {
 			return &Lease{q: q, key: key, revision: rev}, nil

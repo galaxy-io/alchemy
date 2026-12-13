@@ -16,6 +16,18 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// Limits the server and hosts share.
+const (
+	// DefaultMaxConcurrency caps a function's max_concurrency: Lease tries
+	// each seat in turn.
+	DefaultMaxConcurrency = 1000
+	// DefaultMaxPayloadBytes caps an invocation's input and output.
+	DefaultMaxPayloadBytes = 64 << 20
+	// MaxRequestBytes caps a request carrying a payload, with room for the
+	// rest of the message.
+	MaxRequestBytes = DefaultMaxPayloadBytes + 1<<20
+)
+
 // Subjects. Hosts subscribe; the server publishes and requests.
 const (
 	DescribeSubject  = "host.describe"

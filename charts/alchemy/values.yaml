@@ -257,6 +257,9 @@ server:
     maxDeadline: 1h
     # -- How many NATS servers keep each queued invocation.
     queueReplicas: 1
+    # -- The highest `max_concurrency` a function may set
+    # (`MAX_FUNCTION_CONCURRENCY`, on servers and hosts).
+    maxConcurrency: 1000
     # -- How long an invocation waits after its first failed attempt. Each
     # later wait is five times longer.
     retryBackoff: 1s
@@ -452,7 +455,8 @@ host:
   # -- Repositories you run, besides `runtimes.imagePrefix`, as prefixes such
   # as `123456789012.dkr.ecr.us-east-1.amazonaws.com/team` (`REGISTRY_TRUSTED`).
   # Only their pulls use the host's registry credentials and may reach private
-  # addresses. Every other pull is anonymous and public only.
+  # addresses, and only their images run as their own `USER`. Every other pull
+  # is anonymous and public only, and its functions run as `alchemy`.
   registryTrusted: []
   egress:
     # -- Host-local range each microVM with `network: EGRESS` takes a /30 of

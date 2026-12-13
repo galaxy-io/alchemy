@@ -31,6 +31,8 @@ const (
 	// stderrTailBytes is how much of stderr goes into a crash's failure
 	// message.
 	stderrTailBytes = 4 << 10
+	// maxLogBytes is how much stderr one invocation may log; the rest is dropped.
+	maxLogBytes = 16 << 20
 )
 
 // Service runs one function, one invocation at a time.
@@ -46,6 +48,7 @@ type Service struct {
 	argv    []string
 	env     []string
 	dir     string
+	cred    *syscall.Credential
 }
 
 // Start records the function's command and environment. It is called once.
@@ -63,6 +66,11 @@ func (s *Service) Start(_ context.Context, req *connect.Request[supervisorv1.Sta
 	if s.started {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("already started"))
 	}
+	cred, err := runAs(msg.GetUser())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	s.cred = cred
 	s.started = true
 	s.argv = msg.GetArgv()
 	s.dir = msg.GetWorkingDir()
@@ -126,13 +134,13 @@ func (s *Service) exec(ctx context.Context, req *supervisorv1.InvokeRequest, log
 	cmd.Dir = s.dir
 	cmd.Stdin = bytes.NewReader(req.GetInput())
 	cmd.Stdout = stdout
-	cmd.Stderr = io.MultiWriter(stderr, logs)
 	if s.Logs != nil {
-		cmd.Stderr = io.MultiWriter(stderr, logs, s.Logs)
+		logs = io.MultiWriter(logs, s.Logs)
 	}
+	cmd.Stderr = io.MultiWriter(stderr, &cappedLog{w: logs, left: maxLogBytes})
 	// The function gets its own process group so a timeout takes its
 	// children down with it.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Credential: s.cred}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
 
@@ -231,6 +239,30 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 		return len(p), nil
 	}
 	return b.Buffer.Write(p)
+}
+
+// cappedLog passes writes to w until left runs out, then notes the cut once
+// and drops the rest without failing the function's writes.
+type cappedLog struct {
+	w    io.Writer
+	left int
+	cut  bool
+}
+
+func (l *cappedLog) Write(p []byte) (int, error) {
+	if l.left <= 0 {
+		if !l.cut {
+			l.cut = true
+			_, _ = fmt.Fprintf(l.w, "\n[log truncated after %d bytes]\n", maxLogBytes)
+		}
+		return len(p), nil
+	}
+	n := min(len(p), l.left)
+	l.left -= n
+	if _, err := l.w.Write(p[:n]); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // tailBuffer keeps the last max bytes written to it.

@@ -27,6 +27,7 @@ import (
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	"github.com/galaxy-io/alchemy/internal/driver"
+	"github.com/galaxy-io/alchemy/internal/supervisor"
 )
 
 // guestDirs are the directories every rootfs has for init: the mount points
@@ -76,6 +77,11 @@ func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, reso
 		}
 	}
 
+	// Only an image the operator runs may choose its user, such as root.
+	var user string
+	if d.trusted(spec.GetImage()) {
+		user = conf.User
+	}
 	return &driver.Artifact{
 		Image:       rootfs,
 		Digest:      digest,
@@ -84,6 +90,7 @@ func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, reso
 		Argv:        argv,
 		Env:         env,
 		WorkingDir:  conf.WorkingDir,
+		User:        user,
 		Protocol:    driver.SupervisorProtocol(spec.GetProtocol()),
 		VCPUs:       resources.GetVcpus(),
 		MemoryMiB:   resources.GetMemoryMib(),
@@ -126,7 +133,7 @@ func (d *Driver) resolve(ctx context.Context, image string) (v1.Image, *driver.I
 	// The guest runs on this host's CPU, so a multi-arch image resolves to
 	// this host's architecture.
 	opts := []remote.Option{remote.WithContext(ctx), remote.WithPlatform(v1.Platform{OS: "linux", Architecture: runtime.GOARCH})}
-	if registryTrusted(d.cfg.RegistryTrusted, ref.Context().Name()) {
+	if d.trusted(image) {
 		opts = append(opts, remote.WithAuthFromKeychain(d.cfg.Keychain))
 	} else {
 		opts = append(opts, remote.WithAuth(authn.Anonymous), remote.WithTransport(d.public))
@@ -152,6 +159,12 @@ func (d *Driver) resolve(ctx context.Context, image string) (v1.Image, *driver.I
 	// The digest the reference resolved to (the index for a multi-arch
 	// image): pulling repo@digest later gets the same image back.
 	return img, &driver.Image{Digest: desc.Digest.String(), Env: env, WorkingDir: conf.WorkingDir}, &conf, nil
+}
+
+// trusted reports whether image is under REGISTRY_TRUSTED.
+func (d *Driver) trusted(image string) bool {
+	ref, err := name.ParseReference(image)
+	return err == nil && registryTrusted(d.cfg.RegistryTrusted, ref.Context().Name())
 }
 
 // rootfsPath is where the root filesystem for an image digest, with this
@@ -367,8 +380,8 @@ func (d *Driver) installSupervisor(dir string) error {
 	}
 	// Remove does not follow a final symlink, so whatever the image had at
 	// this path goes, and O_EXCL makes the file below a new one.
-	supervisor := strings.TrimPrefix(supervisorPath, "/")
-	if err := root.Remove(supervisor); err != nil && !errors.Is(err, os.ErrNotExist) {
+	bin := strings.TrimPrefix(supervisorPath, "/")
+	if err := root.Remove(bin); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	in, err := os.Open(d.cfg.SupervisorBin)
@@ -376,7 +389,7 @@ func (d *Driver) installSupervisor(dir string) error {
 		return err
 	}
 	defer func() { _ = in.Close() }()
-	out, err := root.OpenFile(supervisor, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	out, err := root.OpenFile(bin, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
 	if err != nil {
 		return err
 	}
@@ -384,7 +397,45 @@ func (d *Driver) installSupervisor(dir string) error {
 		_ = out.Close()
 		return err
 	}
-	return out.Close()
+	if err := out.Close(); err != nil {
+		return err
+	}
+	id := strconv.Itoa(supervisor.FunctionUID)
+	if err := addEntry(root, "etc/passwd", supervisor.FunctionUser+":x:"+id+":"+id+":"+supervisor.FunctionUser+":/tmp:/sbin/nologin"); err != nil {
+		return err
+	}
+	return addEntry(root, "etc/group", supervisor.FunctionUser+":x:"+id+":")
+}
+
+// addEntry appends line to an image's passwd or group file, if it has one
+// that does not already name the same user or group.
+func addEntry(root *os.Root, file, line string) error {
+	// A link, even one inside the image, is left alone.
+	if fi, err := root.Lstat(file); err != nil || !fi.Mode().IsRegular() {
+		return nil
+	}
+	have, err := root.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	entry, _, _ := strings.Cut(line, ":")
+	for l := range strings.Lines(string(have)) {
+		if strings.HasPrefix(l, entry+":") {
+			return nil
+		}
+	}
+	if len(have) > 0 && have[len(have)-1] != '\n' {
+		line = "\n" + line
+	}
+	f, err := root.OpenFile(file, os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(line + "\n"); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func copyFile(src, dst string, mode os.FileMode) error {

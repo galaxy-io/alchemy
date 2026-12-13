@@ -129,11 +129,14 @@ func (FailureKind) EnumDescriptor() ([]byte, []int) {
 // Env overlaid with the version's env; working_dir is inside the function's
 // root filesystem.
 type StartRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Argv          []string               `protobuf:"bytes,1,rep,name=argv,proto3" json:"argv,omitempty"`
-	Env           map[string]string      `protobuf:"bytes,2,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	WorkingDir    string                 `protobuf:"bytes,3,opt,name=working_dir,json=workingDir,proto3" json:"working_dir,omitempty"`
-	Protocol      Protocol               `protobuf:"varint,4,opt,name=protocol,proto3,enum=supervisor.v1.Protocol" json:"protocol,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Argv       []string               `protobuf:"bytes,1,rep,name=argv,proto3" json:"argv,omitempty"`
+	Env        map[string]string      `protobuf:"bytes,2,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	WorkingDir string                 `protobuf:"bytes,3,opt,name=working_dir,json=workingDir,proto3" json:"working_dir,omitempty"`
+	Protocol   Protocol               `protobuf:"varint,4,opt,name=protocol,proto3,enum=supervisor.v1.Protocol" json:"protocol,omitempty"`
+	// user runs the function, as uid[:gid] or a name in the guest's
+	// /etc/passwd. Empty runs it as alchemy, 10001.
+	User          string `protobuf:"bytes,5,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -194,6 +197,13 @@ func (x *StartRequest) GetProtocol() Protocol {
 		return x.Protocol
 	}
 	return Protocol_PROTOCOL_UNSPECIFIED
+}
+
+func (x *StartRequest) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
 }
 
 // StartResponse reports how long the function process took to become ready,
@@ -581,13 +591,14 @@ var File_supervisor_v1_supervisor_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_supervisor_proto_rawDesc = "" +
 	"\n" +
-	"\x1esupervisor/v1/supervisor.proto\x12\rsupervisor.v1\"\xe8\x01\n" +
+	"\x1esupervisor/v1/supervisor.proto\x12\rsupervisor.v1\"\xfc\x01\n" +
 	"\fStartRequest\x12\x12\n" +
 	"\x04argv\x18\x01 \x03(\tR\x04argv\x126\n" +
 	"\x03env\x18\x02 \x03(\v2$.supervisor.v1.StartRequest.EnvEntryR\x03env\x12\x1f\n" +
 	"\vworking_dir\x18\x03 \x01(\tR\n" +
 	"workingDir\x123\n" +
-	"\bprotocol\x18\x04 \x01(\x0e2\x17.supervisor.v1.ProtocolR\bprotocol\x1a6\n" +
+	"\bprotocol\x18\x04 \x01(\x0e2\x17.supervisor.v1.ProtocolR\bprotocol\x12\x12\n" +
+	"\x04user\x18\x05 \x01(\tR\x04user\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"(\n" +

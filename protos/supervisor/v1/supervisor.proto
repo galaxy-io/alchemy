@@ -26,6 +26,9 @@ message StartRequest {
   map<string, string> env = 2;
   string working_dir = 3;
   Protocol protocol = 4;
+  // user runs the function, as uid[:gid] or a name in the guest's
+  // /etc/passwd. Empty runs it as alchemy, 10001.
+  string user = 5;
 }
 
 // StartResponse reports how long the function process took to become ready,

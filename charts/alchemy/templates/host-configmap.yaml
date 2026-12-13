@@ -18,6 +18,7 @@ data:
   STREAM_ADDR: {{ printf ":%d" (int .Values.host.streamPort) | quote }}
   # Eviction
   KEPT_VERSIONS: {{ .Values.host.eviction.keptVersions | quote }}
+  MAX_FUNCTION_CONCURRENCY: {{ .Values.server.invoke.maxConcurrency | quote }}
   VERSION_IDLE_TTL: {{ .Values.host.eviction.versionIdleTTL | quote }}
   # Egress
   EGRESS_SUBNET: {{ .Values.host.egress.subnet | quote }}

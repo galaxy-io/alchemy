@@ -19,6 +19,7 @@ import (
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
+	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/driver"
 )
 
@@ -327,7 +328,7 @@ func (h *Host) serveStreams() (stop func(), err error) {
 		return nil, fmt.Errorf("stream port: %w", err)
 	}
 	mux := http.NewServeMux()
-	mux.Handle(hostv1connect.NewHostServiceHandler(streams{host: h}))
+	mux.Handle(hostv1connect.NewHostServiceHandler(streams{host: h}, connect.WithReadMaxBytes(bus.MaxRequestBytes)))
 	// Unencrypted HTTP/2, as the server's own port serves.
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)

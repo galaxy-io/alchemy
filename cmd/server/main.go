@@ -34,6 +34,7 @@ import (
 	"github.com/galaxy-io/alchemy/cmd/internal/otel"
 	"github.com/galaxy-io/alchemy/cmd/internal/secrets"
 	"github.com/galaxy-io/alchemy/datastore/postgres"
+	limits "github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/logs"
 	"github.com/galaxy-io/alchemy/internal/server"
 	"github.com/galaxy-io/alchemy/internal/version"
@@ -179,15 +180,21 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	return nil
 }
 
+// smallRequestBytes caps requests to services that carry no payload.
+const smallRequestBytes = 1 << 20
+
 // routes serves the API, and Invoke and GetInvocation over plain HTTP, behind one interceptor
 // that authenticates both, and the UI rendered with uiConfig.
 func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, interceptor *server.AuthInterceptor, uiConfig ui.Config) *http.ServeMux {
 	opts := connect.WithInterceptors(interceptor, server.ErrorInterceptor{})
+	// Read limits apply before the interceptors run, gzip included.
+	payload := connect.WithReadMaxBytes(limits.MaxRequestBytes)
+	small := connect.WithReadMaxBytes(smallRequestBytes)
 	mux := http.NewServeMux()
-	mux.Handle(functionsv1connect.NewFunctionsServiceHandler(svc, opts))
-	mux.Handle(metricsv1connect.NewMetricsServiceHandler(svc.NewMetricsService(), opts))
-	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(svc.NewSandboxesService(), opts))
-	mux.Handle(authv1connect.NewAuthServiceHandler(auth, opts))
+	mux.Handle(functionsv1connect.NewFunctionsServiceHandler(svc, opts, payload))
+	mux.Handle(metricsv1connect.NewMetricsServiceHandler(svc.NewMetricsService(), opts, small))
+	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(svc.NewSandboxesService(), opts, payload))
+	mux.Handle(authv1connect.NewAuthServiceHandler(auth, opts, small))
 	mux.Handle("POST /functions/{function}/invoke", interceptor.Handler(functionsv1connect.FunctionsServiceInvokeProcedure, http.HandlerFunc(svc.InvokeHTTP)))
 	mux.Handle("GET /invocations/{id}", interceptor.Handler(functionsv1connect.FunctionsServiceGetInvocationProcedure, http.HandlerFunc(svc.GetInvocationHTTP)))
 	mux.Handle("/version", version.Handler())
@@ -295,6 +302,13 @@ func configure(cfg *server.Config) error {
 			}
 			*d.v = v
 		}
+	}
+	if s := os.Getenv("MAX_FUNCTION_CONCURRENCY"); s != "" {
+		n, err := strconv.ParseInt(s, 10, 32)
+		if err != nil {
+			return fmt.Errorf("MAX_FUNCTION_CONCURRENCY: %w", err)
+		}
+		cfg.MaxConcurrency = int32(n)
 	}
 	if s := os.Getenv("INVOKE_QUEUE_REPLICAS"); s != "" {
 		n, err := strconv.Atoi(s)

@@ -26,9 +26,11 @@ type Artifact struct {
 	Argv        []string
 	Env         map[string]string
 	WorkingDir  string
-	Protocol    supervisorv1.Protocol
-	VCPUs       uint32
-	MemoryMiB   uint32
+	// User is the USER of a trusted image, which the function runs as.
+	User      string
+	Protocol  supervisorv1.Protocol
+	VCPUs     uint32
+	MemoryMiB uint32
 	// Egress gives the instance outbound network access.
 	Egress bool
 }
@@ -161,5 +163,6 @@ func (a *Artifact) StartRequest() *supervisorv1.StartRequest {
 		Env:        a.Env,
 		WorkingDir: a.WorkingDir,
 		Protocol:   a.Protocol,
+		User:       a.User,
 	}
 }

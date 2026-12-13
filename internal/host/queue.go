@@ -189,7 +189,7 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat
 	} else {
 		// The lease is taken only once the invocation can run, so a build
 		// holds none of the function's seats.
-		if limit := int(cfg.GetMaxConcurrency()); limit > 0 {
+		if limit := min(int(cfg.GetMaxConcurrency()), h.cfg.MaxFunctionConcurrency); limit > 0 {
 			l, err := q.Lease(ctx, inv.GetFunctionId(), limit, leaseTTL)
 			if err != nil {
 				log.Warn("take lease", "err", err)

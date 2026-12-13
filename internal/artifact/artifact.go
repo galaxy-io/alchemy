@@ -26,7 +26,7 @@ import (
 func ID(a *hostv1.Artifact) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "%s\x00%s\x00%d\x00", a.GetTenantId(), a.GetFunctionId(), a.GetVersion())
-	fmt.Fprintf(&sb, "%s\x00%s\x00", a.GetDigest(), a.GetWorkingDir())
+	fmt.Fprintf(&sb, "%s\x00%s\x00%s\x00", a.GetDigest(), a.GetWorkingDir(), a.GetUser())
 	fmt.Fprintf(&sb, "%d\x00%d\x00%d\x00%d\x00", a.GetProtocol(), a.GetVcpus(), a.GetMemoryMib(), a.GetNetwork())
 	for _, arg := range a.GetArgv() {
 		sb.WriteString(arg)

@@ -70,6 +70,9 @@ type Config struct {
 	// TTL keeps every version.
 	KeptVersions   int
 	VersionIdleTTL time.Duration
+	// MaxFunctionConcurrency caps the seats a function's lease is taken
+	// from, whatever its stored max_concurrency.
+	MaxFunctionConcurrency int
 	// SecretsRefresh is how long a fetched secret value is used before the
 	// host asks a server for it again.
 	SecretsRefresh    time.Duration
@@ -88,12 +91,13 @@ const defaultSlots = 8
 // DefaultConfig returns the defaults a host starts with.
 func DefaultConfig() Config {
 	return Config{
-		WarmTTL:           5 * time.Minute,
-		KeptVersions:      2,
-		VersionIdleTTL:    24 * time.Hour,
-		SecretsRefresh:    5 * time.Minute,
-		BuildTimeout:      5 * time.Minute,
-		HeartbeatInterval: 2 * time.Second,
+		WarmTTL:                5 * time.Minute,
+		KeptVersions:           2,
+		VersionIdleTTL:         24 * time.Hour,
+		SecretsRefresh:         5 * time.Minute,
+		BuildTimeout:           5 * time.Minute,
+		HeartbeatInterval:      2 * time.Second,
+		MaxFunctionConcurrency: bus.DefaultMaxConcurrency,
 	}
 }
 

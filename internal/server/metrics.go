@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -13,8 +14,21 @@ import (
 	"github.com/galaxy-io/alchemy/datastore/postgres"
 )
 
-// maxMetricsWindow bounds how far back a single query may reach.
-const maxMetricsWindow = 90 * 24 * time.Hour
+const (
+	// maxMetricsWindow bounds how far back a single query may reach.
+	maxMetricsWindow = 90 * 24 * time.Hour
+	// maxFilterValues bounds one filter's values, each of which can be a series.
+	maxFilterValues = 100
+	// maxTZOffsetMinutes is the widest UTC offset in use, fourteen hours.
+	maxTZOffsetMinutes = 14 * 60
+)
+
+// maxBucketWindow bounds a timeseries window at each granularity, and so its buckets.
+var maxBucketWindow = map[metricsv1.MetricGranularity]time.Duration{
+	metricsv1.MetricGranularity_METRIC_GRANULARITY_MINUTE: 24 * time.Hour,
+	metricsv1.MetricGranularity_METRIC_GRANULARITY_HOUR:   31 * 24 * time.Hour,
+	metricsv1.MetricGranularity_METRIC_GRANULARITY_DAY:    maxMetricsWindow,
+}
 
 // MetricsService serves metrics.v1 over the invocations table.
 type MetricsService struct {
@@ -77,6 +91,12 @@ func (m *MetricsService) QueryTimeseries(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
+	if err := validBuckets(req.Msg.GetGranularity(), until.Sub(since), req.Msg.GetTzOffsetMinutes()); err != nil {
+		return nil, err
+	}
+	if err := validFilters(req.Msg.GetFilters()); err != nil {
+		return nil, err
+	}
 	series, err := m.store.QueryTimeseries(ctx, postgres.TimeseriesQuery{
 		MetricsQuery: postgres.MetricsQuery{
 			Tenant:  tenant,
@@ -103,6 +123,9 @@ func (m *MetricsService) QueryAggregate(ctx context.Context, req *connect.Reques
 	}
 	since, until, err := window(req.Msg.GetSinceMs(), req.Msg.GetUntilMs())
 	if err != nil {
+		return nil, err
+	}
+	if err := validFilters(req.Msg.GetFilters()); err != nil {
 		return nil, err
 	}
 	rows, err := m.store.QueryAggregate(ctx, postgres.MetricsQuery{
@@ -135,4 +158,29 @@ func window(sinceMs, untilMs int64) (time.Time, time.Time, error) {
 		return time.Time{}, time.Time{}, connect.NewError(connect.CodeInvalidArgument, errors.New("window exceeds 90 days"))
 	}
 	return since, until, nil
+}
+
+// validBuckets rejects a granularity whose buckets over span would be too
+// many, and an offset no time zone has.
+func validBuckets(g metricsv1.MetricGranularity, span time.Duration, tzOffsetMinutes int32) error {
+	limit, ok := maxBucketWindow[g]
+	switch {
+	case !ok:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("granularity %s is not supported", g))
+	case span > limit:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a %s window may span at most %s", g, limit))
+	case tzOffsetMinutes < -maxTZOffsetMinutes || tzOffsetMinutes > maxTZOffsetMinutes:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("tz_offset_minutes must be between %d and %d", -maxTZOffsetMinutes, maxTZOffsetMinutes))
+	}
+	return nil
+}
+
+// validFilters rejects a filter with more values than a chart can show.
+func validFilters(filters []*metricsv1.MetricFilter) error {
+	for _, f := range filters {
+		if len(f.GetValues()) > maxFilterValues {
+			return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a filter may list at most %d values", maxFilterValues))
+		}
+	}
+	return nil
 }
