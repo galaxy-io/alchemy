@@ -46,7 +46,7 @@ host:
 KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `pollingInterval` seconds:
 
 ```json
-{"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "demand": 290}
+{"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "demand": 290, "keep": 3}
 ```
 
 | Field | Meaning |
@@ -57,8 +57,9 @@ KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `po
 | `waiting` | Invocations queued that no host holds: never taken, or handed back |
 | `sandboxes` | Sandboxes starting and running |
 | `demand` | The hosts wanted right now, in percent of one host |
+| `keep` | Hosts to keep: all of them while a sandbox runs, otherwise 0 |
 
-Each host counts as its busiest share of slots, memory and vCPUs. Warm instances are left out, since a host stops them to make room for a cold boot. Waiting invocations count as slots of an average host. A host full on memory counts as 100 even with slots free, so a few large functions still add hosts.
+Each host counts as its busiest share of slots, memory and vCPUs. Warm instances are left out, since a host stops them to make room for a cold boot. A waiting invocation counts as its function's busiest share of an average host's slots, memory and vCPUs, so a large function waiting for room adds hosts. A host full on memory counts as 100 even with slots free, so a few large functions still add hosts.
 
 Every server gives the same answer, since the queue's depth is read from NATS. The endpoint is not authenticated, like `/healthz`, so KEDA needs no credentials. Keep the server's Service off the public internet, or block `/scaling` at the ingress.
 
@@ -68,17 +69,18 @@ KEDA sets hosts to `demand` divided by `targetUtilization`, between `minReplicas
 
 ```text
 used(host) = max(slotsInUse / slots, busy memory / memory budget, busy vCPUs / vCPU budget)
-demand     = 100 × (Σ used(host) + waiting × hosts / slots)
-hosts      = ceil(demand / targetUtilization)
+need(f)    = max(1 / slots, memory of f / memory budget, vCPUs of f / vCPU budget)   of an average host
+demand     = 100 × (Σ used(host) + waiting × mean need of what is waiting)
+hosts      = max(ceil(demand / targetUtilization), keep)
 ```
 
-Three hosts at 60%, 80% and 100% with 16 invocations waiting and 32 slots each make a demand of 240 + 50 = 290, which at 75% is 4 hosts. Lower `targetUtilization` to leave more headroom for bursts and warm instances.
+Three hosts at 60%, 80% and 100% with 16 small invocations waiting and 32 slots each make a demand of 240 + 50 = 290, which at 75% is 4 hosts. Lower `targetUtilization` to leave more headroom for bursts and warm instances.
 
 ### Scaling up and down
 
 Hosts are added as soon as demand appears, with no stabilization window.
 
-They are removed one per minute once demand has stayed low for `scaleDownStabilizationSeconds`. A host that is told to stop takes no new invocations, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that. A canceled invocation retries if the function or call allows it.
+They are removed one per minute once demand has stayed low for `scaleDownStabilizationSeconds`, and never while a sandbox runs. Kubernetes picks which host to remove, and a sandbox's disk lives on its host, so `keep` holds every host until no sandbox is running. A host that is told to stop takes no new invocations, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that. A canceled invocation retries if the function or call allows it.
 
 Keep `minReplicas` at 1 or more. A new KVM node takes minutes to come up, and with no host at all every call waits for it.
 

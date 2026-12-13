@@ -34,4 +34,11 @@ spec:
         url: "http://{{ include "alchemy.server.fullname" . }}.{{ include "alchemy.namespace" . }}.svc:{{ .Values.server.service.port }}/scaling"
         valueLocation: demand
         targetValue: {{ $scaling.targetUtilization | quote }}
+    # Every host while a sandbox runs: removing one deletes its sandboxes' disks.
+    - type: metrics-api
+      metricType: AverageValue
+      metadata:
+        url: "http://{{ include "alchemy.server.fullname" . }}.{{ include "alchemy.namespace" . }}.svc:{{ .Values.server.service.port }}/scaling"
+        valueLocation: keep
+        targetValue: "1"
 {{- end }}
