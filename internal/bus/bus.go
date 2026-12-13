@@ -23,9 +23,9 @@ const (
 	DefaultMaxConcurrency = 1000
 	// DefaultMaxPayloadBytes caps an invocation's input and output.
 	DefaultMaxPayloadBytes = 64 << 20
-	// MaxRequestBytes caps a request carrying a payload, with room for the
-	// rest of the message.
-	MaxRequestBytes = DefaultMaxPayloadBytes + 1<<20
+	// MaxRequestBytes caps a request carrying a payload: Connect JSON sends
+	// it in base64, 4 bytes per 3, plus room for the rest of the message.
+	MaxRequestBytes = (DefaultMaxPayloadBytes+2)/3*4 + 1<<20
 )
 
 // Subjects. Hosts subscribe; the server publishes and requests.

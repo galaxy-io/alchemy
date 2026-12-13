@@ -24,6 +24,7 @@ import (
 	"github.com/galaxy-io/alchemy/datastore/postgres"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
+	"github.com/galaxy-io/alchemy/internal/runtimes"
 	"github.com/galaxy-io/alchemy/internal/telemetry"
 )
 
@@ -107,7 +108,7 @@ func DefaultConfig() Config {
 		LogMaxBytes:         1 << 30,
 		InvocationRetention: 24 * time.Hour,
 		InvocationReplicas:  1,
-		RuntimeImagePrefix:  "ghcr.io/galaxy-io/alchemy/runtime",
+		RuntimeImagePrefix:  runtimes.DefaultImagePrefix,
 		RuntimeIconBaseURL:  "https://cdn.getgalaxy.io/sources",
 	}
 }

@@ -407,11 +407,14 @@ func (d *Driver) installSupervisor(dir string) error {
 	return addEntry(root, "etc/group", supervisor.FunctionUser+":x:"+id+":")
 }
 
+// maxAccountFileBytes bounds the passwd or group file addEntry reads.
+const maxAccountFileBytes = 1 << 20
+
 // addEntry appends line to an image's passwd or group file, if it has one
 // that does not already name the same user or group.
 func addEntry(root *os.Root, file, line string) error {
-	// A link, even one inside the image, is left alone.
-	if fi, err := root.Lstat(file); err != nil || !fi.Mode().IsRegular() {
+	// A link, even one inside the image, or an outsized file is left alone.
+	if fi, err := root.Lstat(file); err != nil || !fi.Mode().IsRegular() || fi.Size() > maxAccountFileBytes {
 		return nil
 	}
 	have, err := root.ReadFile(file)

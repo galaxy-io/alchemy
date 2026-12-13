@@ -25,6 +25,7 @@ import (
 	"github.com/galaxy-io/alchemy/internal/host"
 	"github.com/galaxy-io/alchemy/internal/logs"
 	"github.com/galaxy-io/alchemy/internal/registry"
+	"github.com/galaxy-io/alchemy/internal/runtimes"
 )
 
 func main() {
@@ -65,11 +66,15 @@ func run(log *slog.Logger) error {
 		EgressDNS:      envList("EGRESS_DNS"),
 		RegistryAllow:  envList("REGISTRY_ALLOW"),
 		UIDRangesDir:   os.Getenv("UID_RANGES_DIR"),
-		// Empty trusts no registry: every pull is anonymous and public only.
+		// Unset trusts the default runtime images only, below.
 		RegistryTrusted: envList("REGISTRY_TRUSTED"),
 	}
 	if len(fcCfg.EgressDNS) == 0 {
 		fcCfg.EgressDNS = []string{"1.1.1.1", "8.8.8.8"}
+	}
+	// The build images need root, which only trusted images get.
+	if len(fcCfg.RegistryTrusted) == 0 {
+		fcCfg.RegistryTrusted = []string{runtimes.DefaultImagePrefix}
 	}
 	if err := errors.Join(
 		envParse("MAX_INSTANCES", &cfg.MaxConcurrency, strconv.Atoi),
@@ -88,6 +93,9 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	fillBudget(&cfg, log)
+	if cfg.MaxFunctionConcurrency < 1 {
+		return fmt.Errorf("MAX_FUNCTION_CONCURRENCY must be at least 1, got %d", cfg.MaxFunctionConcurrency)
+	}
 	if fcCfg.Kernel == "" {
 		if kernels, _ := filepath.Glob("/var/lib/firecracker/vmlinux-*"); len(kernels) > 0 {
 			fcCfg.Kernel = kernels[len(kernels)-1]
