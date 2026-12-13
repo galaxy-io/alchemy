@@ -100,9 +100,9 @@ A sync call holds its connection open until its result, for up to `server.invoke
 
 ### Hosts
 
-Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.onePerNode` keeps one host per node instead.
+Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.podAntiAffinityPreset` spreads them instead: `soft` when there is room, `hard` at most one per node.
 
-Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.onePerNode`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
+Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.podAntiAffinityPreset: hard`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
 
 Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#resources-and-the-memory-budget).
 

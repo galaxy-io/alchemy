@@ -18,7 +18,7 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: {{ ternary 0 1 .Values.host.onePerNode }}
+      maxSurge: {{ ternary 0 1 (eq .Values.host.podAntiAffinityPreset "hard") }}
       maxUnavailable: {{ .Values.host.maxUnavailable }}
   template:
     metadata:
@@ -127,9 +127,14 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- $affinity := deepCopy .Values.host.affinity }}
-      {{- if .Values.host.onePerNode }}
-      {{- $onePerNode := dict "requiredDuringSchedulingIgnoredDuringExecution" (list (dict "topologyKey" "kubernetes.io/hostname" "labelSelector" (dict "matchLabels" (include "alchemy.host.selectorLabels" . | fromYaml)))) }}
-      {{- $affinity = merge (dict "podAntiAffinity" $onePerNode) $affinity }}
+      {{- $term := dict "topologyKey" "kubernetes.io/hostname" "labelSelector" (dict "matchLabels" (include "alchemy.host.selectorLabels" . | fromYaml)) }}
+      {{- $preset := .Values.host.podAntiAffinityPreset }}
+      {{- if eq $preset "hard" }}
+      {{- $affinity = merge (dict "podAntiAffinity" (dict "requiredDuringSchedulingIgnoredDuringExecution" (list $term))) $affinity }}
+      {{- else if eq $preset "soft" }}
+      {{- $affinity = merge (dict "podAntiAffinity" (dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 100 "podAffinityTerm" $term)))) $affinity }}
+      {{- else if $preset }}
+      {{- fail "host.podAntiAffinityPreset must be \"\", soft or hard" }}
       {{- end }}
       {{- with $affinity }}
       affinity:

@@ -51,7 +51,7 @@ host:
 
 For a managed node pool, set the label and taint on the pool, so every node it adds has them. With [host autoscaling](/pages/deployment/autoscaling), the node autoscaler must launch nodes with them too.
 
-Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by their `host.resources`, hosts of different releases included. A 64-core node holds about seven hosts of the default size. Each host is named after its pod. Set `host.onePerNode` to keep at most one host per node instead. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
+Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by their `host.resources`, hosts of different releases included. A 64-core node holds about seven hosts of the default size. Each host is named after its pod. Set `host.podAntiAffinityPreset` to `soft` to spread hosts across nodes when there is room, or to `hard` to keep at most one host per node. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
 
 ## How the host isolates microVMs
 
@@ -67,7 +67,7 @@ An escaped guest lands in a process that sees only its own kernel and root files
 
 ## Resources and the budget
 
-Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default is 8 CPUs and 16 GiB, with requests equal to limits so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
+Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default limits are 8 CPUs and 16 GiB. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
 
 Three settings bound what a host commits:
 
