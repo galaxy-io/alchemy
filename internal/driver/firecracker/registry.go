@@ -65,6 +65,8 @@ func publicTransport(deny []string) (http.RoundTripper, error) {
 		return nil, fmt.Errorf("registry transport is a %T", remote.DefaultTransport)
 	}
 	t := base.Clone()
+	// A proxy would make the dial check see the proxy, not the registry.
+	t.Proxy = nil
 	dialer := &net.Dialer{
 		Timeout:   registryDialTimeout,
 		KeepAlive: registryDialTimeout,

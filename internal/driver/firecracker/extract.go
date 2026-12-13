@@ -70,7 +70,9 @@ func (x *extractor) archive(ctx context.Context, r io.Reader) error {
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return nil
+			// A stream's error can follow its end markers, as the flattener's does.
+			_, err := io.Copy(io.Discard, r)
+			return err
 		}
 		if err != nil {
 			return err
