@@ -34,6 +34,7 @@ import (
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
 	"github.com/galaxy-io/alchemy/api/supervisor/v1/supervisorv1connect"
 	"github.com/galaxy-io/alchemy/internal/driver"
+	"github.com/galaxy-io/alchemy/internal/guestfs"
 )
 
 const (
@@ -396,7 +397,7 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 	if err != nil {
 		return err
 	}
-	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + supervisorPath + args
+	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + guestfs.SupervisorPath + args
 	if s.driver.cfg.Console {
 		bootArgs = "console=ttyS0 " + bootArgs
 		if runtime.GOARCH == "arm64" {

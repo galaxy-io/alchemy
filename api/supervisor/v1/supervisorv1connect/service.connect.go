@@ -25,6 +25,8 @@ const (
 	SupervisorServiceName = "supervisor.v1.SupervisorService"
 	// SandboxServiceName is the fully-qualified name of the SandboxService service.
 	SandboxServiceName = "supervisor.v1.SandboxService"
+	// BuilderServiceName is the fully-qualified name of the BuilderService service.
+	BuilderServiceName = "supervisor.v1.BuilderService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -57,6 +59,8 @@ const (
 	SandboxServiceStatsProcedure = "/supervisor.v1.SandboxService/Stats"
 	// SandboxServiceStopProcedure is the fully-qualified name of the SandboxService's Stop RPC.
 	SandboxServiceStopProcedure = "/supervisor.v1.SandboxService/Stop"
+	// BuilderServiceBuildProcedure is the fully-qualified name of the BuilderService's Build RPC.
+	BuilderServiceBuildProcedure = "/supervisor.v1.BuilderService/Build"
 )
 
 // SupervisorServiceClient is a client for the supervisor.v1.SupervisorService service.
@@ -411,4 +415,74 @@ func (UnimplementedSandboxServiceHandler) Stats(context.Context, *connect.Reques
 
 func (UnimplementedSandboxServiceHandler) Stop(context.Context, *connect.Request[v1.StopRequest]) (*connect.Response[v1.StopResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.SandboxService.Stop is not implemented"))
+}
+
+// BuilderServiceClient is a client for the supervisor.v1.BuilderService service.
+type BuilderServiceClient interface {
+	Build(context.Context, *connect.Request[v1.BuildRequest]) (*connect.Response[v1.BuildResponse], error)
+}
+
+// NewBuilderServiceClient constructs a client for the supervisor.v1.BuilderService service. By
+// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
+// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewBuilderServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) BuilderServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	builderServiceMethods := v1.File_supervisor_v1_service_proto.Services().ByName("BuilderService").Methods()
+	return &builderServiceClient{
+		build: connect.NewClient[v1.BuildRequest, v1.BuildResponse](
+			httpClient,
+			baseURL+BuilderServiceBuildProcedure,
+			connect.WithSchema(builderServiceMethods.ByName("Build")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// builderServiceClient implements BuilderServiceClient.
+type builderServiceClient struct {
+	build *connect.Client[v1.BuildRequest, v1.BuildResponse]
+}
+
+// Build calls supervisor.v1.BuilderService.Build.
+func (c *builderServiceClient) Build(ctx context.Context, req *connect.Request[v1.BuildRequest]) (*connect.Response[v1.BuildResponse], error) {
+	return c.build.CallUnary(ctx, req)
+}
+
+// BuilderServiceHandler is an implementation of the supervisor.v1.BuilderService service.
+type BuilderServiceHandler interface {
+	Build(context.Context, *connect.Request[v1.BuildRequest]) (*connect.Response[v1.BuildResponse], error)
+}
+
+// NewBuilderServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewBuilderServiceHandler(svc BuilderServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	builderServiceMethods := v1.File_supervisor_v1_service_proto.Services().ByName("BuilderService").Methods()
+	builderServiceBuildHandler := connect.NewUnaryHandler(
+		BuilderServiceBuildProcedure,
+		svc.Build,
+		connect.WithSchema(builderServiceMethods.ByName("Build")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/supervisor.v1.BuilderService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case BuilderServiceBuildProcedure:
+			builderServiceBuildHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedBuilderServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedBuilderServiceHandler struct{}
+
+func (UnimplementedBuilderServiceHandler) Build(context.Context, *connect.Request[v1.BuildRequest]) (*connect.Response[v1.BuildResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("supervisor.v1.BuilderService.Build is not implemented"))
 }
