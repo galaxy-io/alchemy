@@ -29,9 +29,13 @@ const (
 	builderDigest    = "builder"
 	builderVCPUs     = 1
 	builderMemoryMiB = 512
-	buildArgs        = " " + supervisor.ModeArg + "=" + supervisor.ModeBuild
-	jailInput        = "/input"
-	jailOutput       = "/output.ext4"
+	// maxBuilders bounds what builds take outside the host's budget.
+	maxBuilders = 2
+	// sectorBytes is the unit Firecracker sizes a drive in.
+	sectorBytes = 512
+	buildArgs   = " " + supervisor.ModeArg + "=" + supervisor.ModeBuild
+	jailInput   = "/input"
+	jailOutput  = "/output.ext4"
 	// blockBytes is what a small file takes at least on an ext4 drive.
 	blockBytes = 4096
 )
@@ -146,8 +150,25 @@ func mkfsFrom(ctx context.Context, dir, out string) error {
 }
 
 // buildInVM makes out a read-only ext4 drive of kind from blobs, inside a
-// builder microVM with no network.
+// builder microVM with no network. Callers that miss the same drive at once
+// share one build.
 func (d *Driver) buildInVM(ctx context.Context, kind supervisorv1.BuildRequest_Kind, limits guestfs.Limits, slack int64, blobs []blob, out string) error {
+	_, err, _ := d.builds.Do(out, func() (any, error) {
+		if _, err := os.Stat(out); err == nil {
+			return nil, nil
+		}
+		select {
+		case d.builders <- struct{}{}:
+			defer func() { <-d.builders }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		return nil, d.runBuilder(ctx, kind, limits, slack, blobs, out)
+	})
+	return err
+}
+
+func (d *Driver) runBuilder(ctx context.Context, kind supervisorv1.BuildRequest_Kind, limits guestfs.Limits, slack int64, blobs []blob, out string) error {
 	if err := os.MkdirAll(filepath.Dir(out), 0o750); err != nil {
 		return err
 	}
@@ -224,6 +245,11 @@ func writeInput(ctx context.Context, path string, blobs []blob, limit int64) ([]
 		}
 		layers = append(layers, &supervisorv1.BuildLayer{Offset: off, Size: n, Sha256: b.sha256})
 		off += n
+	}
+	// The guest sees whole sectors only, so the last one is padded.
+	if err := f.Truncate((off + sectorBytes - 1) / sectorBytes * sectorBytes); err != nil {
+		_ = f.Close()
+		return nil, err
 	}
 	return layers, f.Close()
 }

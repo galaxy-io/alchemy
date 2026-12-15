@@ -22,14 +22,6 @@ A microVM gets exactly what its function's `resources` ask for: `vcpus` and
 Without `EGRESS` a guest has no network. Its one channel out is the vsock,
 where the supervisor serves the host.
 
-## Builds
-
-Images and layers are untrusted archives, so the host never parses them. A
-builder microVM with no network unpacks each one into an ext4 drive, behind
-the same jailer as any function. A hostile archive only ever reaches a guest
-kernel. The builder checks every archive against its digest and stops at 16 GiB
-or a million files for an image, and 2 GiB or 262,144 files for layers.
-
 ## Egress
 
 A function with `network: EGRESS` reaches the internet and nothing else.

@@ -29,6 +29,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/go-containerregistry/pkg/authn"
+	"golang.org/x/sync/singleflight"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
@@ -126,6 +127,10 @@ type Driver struct {
 	uidLock *os.File
 	// nsPrefix starts the names of this host's network namespaces.
 	nsPrefix string
+	// builds joins builds of the same drive, and builders holds a slot for
+	// each builder microVM running.
+	builds   singleflight.Group
+	builders chan struct{}
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -159,7 +164,7 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 		base += k * uidRange
 		log.Info("claimed uid range", "range", k, "uid_base", base)
 	}
-	d := &Driver{cfg: cfg, log: log, uids: newUIDs(base), uidLock: uidLock}
+	d := &Driver{cfg: cfg, log: log, uids: newUIDs(base), uidLock: uidLock, builders: make(chan struct{}, maxBuilders)}
 	// A microVM a previous run left behind would share a uid with the next
 	// one handed out.
 	if n := killMicroVMs(base, uidRange); n > 0 {

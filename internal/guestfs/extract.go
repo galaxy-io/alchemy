@@ -57,6 +57,9 @@ func Extract(ctx context.Context, dir string, limits Limits, whiteouts bool, str
 	for _, s := range streams {
 		if whiteouts {
 			x.layer = map[string]bool{}
+			// Each image layer gets the limits. The drive the image is
+			// flattened into bounds what they leave in all.
+			x.bytes, x.entries = 0, 0
 		}
 		if err := x.archive(ctx, s); err != nil {
 			return err
