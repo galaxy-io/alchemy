@@ -14,9 +14,12 @@ import type { Host, Instance } from "@/gen/functions/v1/host_pb";
 import Stat from "@/components/Stat";
 
 import HostsCardSlot from "@/pages/hosts/components/card/HostsCardSlot";
-import { HOSTS_CARD_STATS_COLUMNS } from "@/pages/hosts/constants";
+import HostsCardUsage from "@/pages/hosts/components/card/HostsCardUsage";
+import { HOSTS_CARD_STATS_COLUMNS, HOSTS_CARD_USAGE_COLUMNS } from "@/pages/hosts/constants";
 import {
   getHostsBusyInstances,
+  getHostsBusyMemory,
+  getHostsBusyVcpus,
   getHostsFirecrackerVersion,
   getHostsKernelName,
 } from "@/pages/hosts/utils";
@@ -69,9 +72,24 @@ const HostsCard: FC<HostsCardProps> = ({ host, instances }) => {
         </Flex>
       </Flex>
       <Divider />
+      <Grid columns={HOSTS_CARD_USAGE_COLUMNS} gap={12} padding={12}>
+        <HostsCardUsage
+          label="Memory"
+          used={getHostsBusyMemory(host)}
+          budget={Number(host.memoryMib)}
+          format={formatMemory}
+        />
+        <HostsCardUsage
+          label="vCPUs"
+          used={getHostsBusyVcpus(host)}
+          budget={Number(host.vcpus)}
+          format={formatCount}
+        />
+      </Grid>
+      <Divider />
       <Grid columns={HOSTS_CARD_STATS_COLUMNS} gap={12} padding={12}>
         <Stat label="Instances" value={formatCount(instances.length)} />
-        <Stat label="Memory" value={formatMemory(host.memoryMibCommitted)} />
+        <Stat label="Warm memory" value={formatMemory(host.memoryMibIdle)} />
         <Stat label="Cached images" value={formatCount(host.rootfsCacheImages)} />
         <Stat label="Rootfs cache" value={formatBytes(host.rootfsCacheBytes, { binary: true })} />
         <Stat label="Uptime" value={formatDuration(Date.now() - Number(host.startedAt))} />

@@ -7,7 +7,9 @@ import type { StatusTone } from "@/types";
 export const HOSTS_CARD_WIDTH = 480;
 export const HOSTS_SECTION_HEADER_HEIGHT = 40;
 export const HOSTS_CARD_STATS_COLUMNS = "repeat(4, minmax(0, 1fr))";
+export const HOSTS_CARD_USAGE_COLUMNS = "repeat(2, minmax(0, 1fr))";
 export const HOSTS_SLOT_HEIGHT = 20;
+export const HOSTS_PERCENT = 100;
 export const HOSTS_FIRECRACKER_PREFIX = /^firecracker\s+/i;
 
 export const HOSTS_INSTANCE_STATUS_TO_LABEL_MAP: Record<InstanceStatus, string> = {
