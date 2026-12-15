@@ -67,6 +67,7 @@ var DefaultEgressDeny = []string{
 type egress struct {
 	subnet netip.Prefix
 	dns    []string
+	conns  int
 	mu     sync.Mutex
 	next   int
 	inUse  map[int]bool
@@ -146,7 +147,7 @@ func setupEgress(ctx context.Context, cfg Config) (*egress, error) {
 	if err := run(ctx, strings.NewReader(hostRules(subnet, deny)), "nft", "-f", "-"); err != nil {
 		return nil, err
 	}
-	return &egress{subnet: subnet, dns: cfg.EgressDNS, inUse: make(map[int]bool)}, nil
+	return &egress{subnet: subnet, dns: cfg.EgressDNS, conns: cfg.MaxConnections, inUse: make(map[int]bool)}, nil
 }
 
 // hostRules drops traffic from guests to the host itself and to deny,
@@ -247,7 +248,7 @@ func (e *egress) add(ctx context.Context, ns, id string, uid int) (*vmNet, error
 	}
 	// The guest's fixed address leaves the namespace as the veth's.
 	if err == nil {
-		err = run(ctx, strings.NewReader(nsRules), "ip", "netns", "exec", n.ns, "nft", "-f", "-")
+		err = run(ctx, strings.NewReader(nsRules(e.conns)), "ip", "netns", "exec", n.ns, "nft", "-f", "-")
 	}
 	if err == nil {
 		err = run(ctx, nil, "ip", "netns", "exec", n.ns, "sh", "-c", "echo 1 > "+ipForward)
@@ -261,13 +262,17 @@ func (e *egress) add(ctx context.Context, ns, id string, uid int) (*vmNet, error
 	return n, nil
 }
 
-const nsRules = `table ip alchemy {
-	chain postrouting {
+// nsRules masquerades the guest as the veth and caps its connections at
+// maxConns, so it cannot fill the node's connection tracking table.
+func nsRules(maxConns int) string {
+	return `table ip alchemy {
+` + connRule(maxConns) + `	chain postrouting {
 		type nat hook postrouting priority srcnat; policy accept
 		oifname "` + nsIfName + `" masquerade
 	}
 }
 `
+}
 
 // del removes n's namespace, which takes the tap and both veth ends with
 // it, and the host's conntrack entries from its address, then frees its

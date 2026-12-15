@@ -89,6 +89,7 @@ func run(log *slog.Logger) error {
 		envParse("UID_BASE", &fcCfg.UIDBase, strconv.Atoi),
 		envParse("CONSOLE_ENABLED", &fcCfg.Console, strconv.ParseBool),
 		envParse("SNAPSHOTS_ENABLED", &fcCfg.Snapshots, strconv.ParseBool),
+		parseVMLimits(&fcCfg),
 	); err != nil {
 		return err
 	}
@@ -179,3 +180,15 @@ func envParse[T any](key string, v *T, parse func(string) (T, error)) error {
 }
 
 func parseInt64(s string) (int64, error) { return strconv.ParseInt(s, 10, 64) }
+
+// parseVMLimits reads the per-microVM limits over their defaults.
+func parseVMLimits(c *firecracker.Config) error {
+	c.NetMiBPerSec, c.DiskMiBPerSec = firecracker.DefaultNetMiBPerSec, firecracker.DefaultDiskMiBPerSec
+	c.DiskOpsPerSec, c.MaxConnections = firecracker.DefaultDiskOpsPerSec, firecracker.DefaultMaxConnections
+	return errors.Join(
+		envParse("VM_NET_MIB_PER_SEC", &c.NetMiBPerSec, strconv.Atoi),
+		envParse("VM_DISK_MIB_PER_SEC", &c.DiskMiBPerSec, strconv.Atoi),
+		envParse("VM_DISK_OPS_PER_SEC", &c.DiskOpsPerSec, strconv.Atoi),
+		envParse("VM_MAX_CONNECTIONS", &c.MaxConnections, strconv.Atoi),
+	)
+}
