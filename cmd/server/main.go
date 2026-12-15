@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -75,8 +76,10 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	cfg := server.DefaultConfig()
 
 	addr := envOr("ADDR", ":8780")
-	// Only the cluster reaches this one: KEDA reads /scaling there.
-	internalAddr := envOr("INTERNAL_ADDR", ":8781")
+	// Only the cluster reaches this one: KEDA reads /scaling there. It
+	// defaults to ADDR's host, so a loopback ADDR keeps it local.
+	addrHost, _, _ := net.SplitHostPort(addr)
+	internalAddr := envOr("INTERNAL_ADDR", net.JoinHostPort(addrHost, "8781"))
 	dsn := persistenceDSN()
 	// Empty keeps function logs on NATS only.
 	logsBucket := os.Getenv("LOGS_BUCKET")

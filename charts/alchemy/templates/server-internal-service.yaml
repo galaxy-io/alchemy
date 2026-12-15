@@ -1,0 +1,17 @@
+# ClusterIP whatever server.service.type is, so /scaling stays off load balancers.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "alchemy.server.fullname" . }}-internal
+  namespace: {{ include "alchemy.namespace" . }}
+  labels:
+    {{- include "alchemy.server.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: internal
+      port: {{ .Values.server.service.internalPort }}
+      targetPort: internal
+      protocol: TCP
+  selector:
+    {{- include "alchemy.server.selectorLabels" . | nindent 4 }}

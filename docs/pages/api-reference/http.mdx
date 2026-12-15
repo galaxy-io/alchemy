@@ -164,8 +164,9 @@ load balancers can check the public port.
 The demand KEDA's metrics-api scaler sizes the host Deployment on
 (`host.autoscaling` in the Helm chart). Every server gives the same answer,
 since the queue depth is read from NATS. It is not authenticated, so it is
-served only on `INTERNAL_ADDR` (default `:8781`), the server Service's
-`internal` port. Keep that port off any load balancer or Ingress.
+served only on `INTERNAL_ADDR` (port `8781` by default). The Helm chart puts
+that port on its own ClusterIP Service, `<release>-server-internal`, so a
+load balancer never publishes it.
 
 ```json JSON
 {"hosts": 2, "slots": 64, "slotsInUse": 30, "waiting": 8, "sandboxes": 1, "demand": 145, "keep": 2}
