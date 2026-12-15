@@ -51,7 +51,7 @@ host:
 
 For a managed node pool, set the label and taint on the pool, so every node it adds has them. With [host autoscaling](/pages/deployment/autoscaling), the node autoscaler must launch nodes with them too.
 
-Anti-affinity keeps one host per node, and each host is named after its node. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
+Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by their `host.resources`, hosts of different releases included. A 64-core node holds about seven hosts of the default size. Each host is named after its pod. Set `host.podAntiAffinityPreset` to `soft` to spread hosts across nodes when there is room, or to `hard` to keep at most one host per node. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
 
 ## How the host isolates microVMs
 
@@ -59,13 +59,15 @@ The host container runs as root with every capability. That privilege is what is
 
 - chrooted into its own directory under the host's data volume,
 - in its own cgroup, with `cpu.max` capped at its vCPUs,
-- as its own unprivileged uid, from a range of 65536 starting at `UID_BASE` (10000000).
+- as its own unprivileged uid, from a range of 65536 that no other host on the node uses.
+
+Hosts on one node share the directory `host.uidRangesPath` on the node. Each host locks a file there and takes the uid range it names, after `UID_BASE` (10000000), and the kernel drops the lock when the host exits. Keep `host.uidRangesPath` the same in every release that shares the nodes. A node holds at most 64 hosts.
 
 An escaped guest lands in a process that sees only its own kernel and root filesystem and cannot signal or read any other microVM. See [Isolation](/pages/concepts/isolation).
 
 ## Resources and the budget
 
-Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once.
+Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default limits are 8 CPUs and 16 GiB. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
 
 Three settings bound what a host commits:
 
@@ -77,20 +79,19 @@ Three settings bound what a host commits:
 
 A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left. An invocation larger than the whole budget goes back too, for a larger host to take. A host stops taking invocations while it has no room for the smallest function there can be, 64 MiB and 1 vCPU.
 
-The default budget comes from the pod. With no memory limit on the pod, it is the node's memory, which other pods share, so set a limit or a budget on shared nodes.
+The default budget comes from the pod's limits. With no memory limit on the pod, it is the node's memory, which other pods share, so keep limits on hosts that share a node.
 
-Set `host.resources.limits.memory` to cover `host.memoryBudgetMiB` plus the host process on top of it:
+To run larger hosts, raise both requests and limits:
 
 ```yaml
 host:
-  maxInstances: 8
-  memoryBudgetMiB: 4096
   resources:
     requests:
-      cpu: "8"
-      memory: 5Gi
+      cpu: "16"
+      memory: 32Gi
     limits:
-      memory: 5Gi
+      cpu: "16"
+      memory: 32Gi
 ```
 
 When `memoryBudgetMiB` is set and `host.resources` names no memory request or limit, the chart uses the budget as the pod's memory request.

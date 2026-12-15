@@ -6,19 +6,19 @@ metadata:
   labels:
     {{- include "alchemy.host.labels" . | nindent 4 }}
 spec:
-  # One host per node. Pending hosts are what make a node autoscaler such as
-  # Karpenter launch KVM nodes; a DaemonSet would never ask for one.
+  # Hosts are sized pods the scheduler packs onto KVM nodes. Pending hosts
+  # are what make a node autoscaler launch KVM nodes, which a DaemonSet never would.
   {{- if not .Values.host.autoscaling.enabled }}
   replicas: {{ .Values.host.replicas }}
   {{- end }}
   selector:
     matchLabels:
       {{- include "alchemy.host.selectorLabels" . | nindent 6 }}
-  # No surge: a surged host would need a node of its own.
+  # With one host per node, a surged host would need a node of its own.
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 0
+      maxSurge: {{ ternary 0 1 (eq .Values.host.podAntiAffinityPreset "hard") }}
       maxUnavailable: {{ .Values.host.maxUnavailable }}
   template:
     metadata:
@@ -45,11 +45,11 @@ spec:
           image: {{ .Values.host.image.repository }}:{{ .Values.host.image.tag | default .Chart.AppVersion }}
           imagePullPolicy: {{ .Values.host.image.pullPolicy }}
           env:
-            # Hosts are named after their node: one host per KVM node.
+            # The pod's name lives exactly as long as the data volume.
             - name: HOST_NAME
               valueFrom:
                 fieldRef:
-                  fieldPath: spec.nodeName
+                  fieldPath: metadata.name
             - name: NATS_URL
               valueFrom:
                 secretKeyRef:
@@ -95,6 +95,8 @@ spec:
               mountPath: /var/lib/alchemy
             - name: kvm
               mountPath: /dev/kvm
+            - name: uid-ranges
+              mountPath: {{ include "alchemy.host.uidRangesMount" . }}
       volumes:
         # The kernel, built root filesystems keyed by image digest, one jail
         # per microVM and sandbox disks. One volume, since jails hard-link the
@@ -110,6 +112,12 @@ spec:
           hostPath:
             path: /dev/kvm
             type: CharDevice
+        # Shared by every host on the node, of every release, so no two
+        # hosts hand out the same microVM uid.
+        - name: uid-ranges
+          hostPath:
+            path: {{ .Values.host.uidRangesPath }}
+            type: DirectoryOrCreate
       {{- with .Values.host.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -118,6 +126,17 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- $affinity := deepCopy .Values.host.affinity }}
+      {{- $term := dict "topologyKey" "kubernetes.io/hostname" "labelSelector" (dict "matchLabels" (include "alchemy.host.selectorLabels" . | fromYaml)) }}
+      {{- $preset := .Values.host.podAntiAffinityPreset }}
+      {{- if eq $preset "hard" }}
+      {{- $affinity = merge (dict "podAntiAffinity" (dict "requiredDuringSchedulingIgnoredDuringExecution" (list $term))) $affinity }}
+      {{- else if eq $preset "soft" }}
+      {{- $affinity = merge (dict "podAntiAffinity" (dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 100 "podAffinityTerm" $term)))) $affinity }}
+      {{- else if $preset }}
+      {{- fail "host.podAntiAffinityPreset must be \"\", soft or hard" }}
+      {{- end }}
+      {{- with $affinity }}
       affinity:
-        {{- $onePerNode := dict "requiredDuringSchedulingIgnoredDuringExecution" (list (dict "topologyKey" "kubernetes.io/hostname" "labelSelector" (dict "matchLabels" (include "alchemy.host.selectorLabels" . | fromYaml)))) }}
-        {{- toYaml (merge (dict "podAntiAffinity" $onePerNode) (deepCopy .Values.host.affinity)) | nindent 8 }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -126,7 +126,7 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 
 | Variable | Default | Chart value | Description |
 |---|---|---|---|
-| `HOST_NAME` | the hostname | the node name | Name the host is known by. Must be unique per host |
+| `HOST_NAME` | the hostname | the pod name | Name the host is known by. Must be unique per host |
 | `STREAM_ADDR` | `:8790` in the chart, unset otherwise | `host.streamPort` | Where a host serves sandbox streams. Unset serves none, and commands cannot reach its sandboxes |
 | `STREAM_ADVERTISE_ADDR` | `STREAM_ADDR` | Set from the pod's address | The address servers dial to reach `STREAM_ADDR` |
 | `MAX_INSTANCES` | `8` | `host.maxInstances` | Instances a host runs at once, busy and warm together. A sandbox holds one while it is up |
@@ -148,7 +148,8 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 | `FIRECRACKER_BIN` | `/usr/local/bin/firecracker` | | Firecracker binary |
 | `JAILER_BIN` | `/usr/local/bin/jailer` | | Jailer binary |
 | `SUPERVISOR_BIN` | `supervisor` next to the host binary | | In-VM supervisor, copied into every root filesystem as init |
-| `UID_BASE` | `10000000` | | First of the 65536 uids microVMs run as |
+| `UID_BASE` | `10000000` | | First of the uids microVMs run as. A host takes 65536 of them |
+| `UID_RANGES_DIR` | unset | Set to the mount of `host.uidRangesPath` | Directory every host on a machine shares. Each host locks a file there and takes the uid range after `UID_BASE` it names. Unset takes the first range |
 
 The binary's default for `CONSOLE_ENABLED` is `true`. The chart's is `false`.
 

@@ -188,7 +188,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| host.affinity | object | `{}` | Affinity for hosts, merged with the built-in anti-affinity that keeps one host per node. |
+| host.affinity | object | `{}` | Affinity for hosts, merged with the anti-affinity `podAntiAffinityPreset` adds. |
 | host.autoscaling.enabled | bool | `false` | Scale hosts with KEDA on slot demand: busy slots plus invocations waiting for one, read from the server's `/scaling`. Requires KEDA. |
 | host.autoscaling.maxReplicas | int | `10` | Most hosts. |
 | host.autoscaling.minReplicas | int | `1` | Fewest hosts. Keep at least 1: a new KVM node takes minutes. |
@@ -213,10 +213,11 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.memoryBudgetMiB | int | `0` | Guest memory in MiB the host may commit across its instances and sandboxes (`MEMORY_BUDGET_MIB`). 0 takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host. Guest memory is charged to the host pod, so `resources.limits.memory` must leave room for it. When set and `resources` names no memory request or limit, it is the pod's memory request. |
 | host.networkPolicy.enabled | bool | `true` | Allow traffic into host pods only from server pods, on the stream port. The port takes no credentials, so turn this off only where something else limits who reaches it. Needs a network plugin that enforces NetworkPolicy. |
 | host.nodeSelector | object | `{"alchemy.getgalaxy.io/kvm":"true"}` | Nodes that run a host. They must expose `/dev/kvm`: bare metal, or virtual machines with nested virtualization enabled. |
+| host.podAntiAffinityPreset | string | `""` | Host pod anti-affinity: `soft` spreads hosts across nodes when there is room, `hard` keeps at most one host per node. Empty packs hosts onto KVM nodes by their `resources`, across releases. |
 | host.prewarmCount | int | `0` | Idle instances kept booted per function before any invocation arrives (`PREWARM_COUNT`). |
 | host.registryAllow | list | `[]` | Registries function images may come from (`REGISTRY_ALLOW`), as hosts with optional `*` wildcards, such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. Empty allows any, which lets an image reference make a host fetch from any address it reaches. |
-| host.replicas | int | `1` | Number of hosts. Each runs on its own node; on an autoscaled cluster, raising this is what brings up more KVM nodes. Ignored when `host.autoscaling.enabled` is true. |
-| host.resources | object | `{}` (See [values.yaml]) | Host resource requests and limits. Size these for the microVMs, not the host process: guest memory and vCPUs are charged to this pod. |
+| host.replicas | int | `1` | Number of hosts. The scheduler packs them onto KVM nodes by their `resources`, and on an autoscaled cluster hosts that do not fit bring up more nodes. Ignored when `host.autoscaling.enabled` is true. |
+| host.resources | object | 8 CPUs and 16Gi limits (See [values.yaml]) | Host resource requests and limits. Size these for the microVMs, not the host process: guest memory and vCPUs are charged to this pod, and the host's budget is taken from the limits. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB. |
 | host.secretsRefreshInterval | string | `"5m"` | How long a host uses a fetched secret value before asking a server for it again (`SECRETS_REFRESH_INTERVAL`). A rotated secret reaches functions within this. |
 | host.serviceAccount.annotations | object | `{}` | Annotations for the chart-created host ServiceAccount. |
 | host.serviceAccount.name | string | `""` | Existing ServiceAccount name for hosts. When set, the chart does not create one. |
@@ -224,6 +225,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.streamPort | int | `8790` | Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial each host's pod address on it. |
 | host.terminationGracePeriodSeconds | int | `60` | Seconds a host gets to stop its microVMs on shutdown. |
 | host.tolerations | list | `[{"effect":"NoSchedule","key":"alchemy.getgalaxy.io/kvm","operator":"Equal","value":"true"}]` | Tolerations for hosts. The default tolerates the taint that keeps everything else off KVM nodes: `alchemy.getgalaxy.io/kvm=true:NoSchedule`. |
+| host.uidRangesPath | string | `"/var/lib/alchemy-uid-ranges"` | Directory on the node every host shares, of every release, to claim a microVM uid range of its own. Keep it the same across releases. |
 | host.vcpuBudget | int | `0` | Guest vCPUs the host may commit across its instances and sandboxes (`VCPU_BUDGET`). 0 takes 4 per core the pod may use. |
 | host.warmInstanceTTL | string | `"5m"` | How long a finished instance stays booted for the next invocation (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh. |
 

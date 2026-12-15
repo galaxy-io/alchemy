@@ -60,9 +60,9 @@ Every microVM runs under Firecracker's jailer, which the host drives as root:
   `cpu.max` set to its vCPU count, so it cannot take more CPU time than it asked
   for.
 - **uid**: each microVM runs as its own unprivileged uid and gid, taken from a
-  range of 65536 starting at `UID_BASE`, 10000000 by default. No two running
-  microVMs share one, so a process that escaped one guest cannot signal or read
-  another.
+  range of 65536 after `UID_BASE`, 10000000 by default. Hosts on one node
+  each claim a range of their own. No two running microVMs on a node share a
+  uid, so a process that escaped one guest cannot signal or read another.
 
 When an instance is released, the host kills the Firecracker process and
 removes its cgroup, its jail and its uid.
