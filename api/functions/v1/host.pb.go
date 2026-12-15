@@ -311,16 +311,19 @@ type Host struct {
 	Slots      int32 `protobuf:"varint,3,opt,name=slots,proto3" json:"slots,omitempty"`
 	SlotsInUse int32 `protobuf:"varint,4,opt,name=slots_in_use,json=slotsInUse,proto3" json:"slots_in_use,omitempty"`
 	// memory_mib_committed is the guest memory of all live instances and
-	// sandboxes, and memory_mib what the host may commit. vcpus and
-	// vcpus_committed are the same for vCPUs. 0 for a budget means no limit.
+	// sandboxes, memory_mib what the host may commit and memory_mib_idle
+	// what its warm instances hold, which a cold boot can take back. The
+	// vcpus fields are the same for vCPUs. 0 for a budget means no limit.
 	MemoryMibCommitted int64  `protobuf:"varint,5,opt,name=memory_mib_committed,json=memoryMibCommitted,proto3" json:"memory_mib_committed,omitempty"`
 	MemoryMib          int64  `protobuf:"varint,6,opt,name=memory_mib,json=memoryMib,proto3" json:"memory_mib,omitempty"`
 	Vcpus              int64  `protobuf:"varint,7,opt,name=vcpus,proto3" json:"vcpus,omitempty"`
 	VcpusCommitted     int64  `protobuf:"varint,8,opt,name=vcpus_committed,json=vcpusCommitted,proto3" json:"vcpus_committed,omitempty"`
-	FirecrackerVersion string `protobuf:"bytes,9,opt,name=firecracker_version,json=firecrackerVersion,proto3" json:"firecracker_version,omitempty"`
-	Kernel             string `protobuf:"bytes,10,opt,name=kernel,proto3" json:"kernel,omitempty"`
-	RootfsCacheBytes   int64  `protobuf:"varint,11,opt,name=rootfs_cache_bytes,json=rootfsCacheBytes,proto3" json:"rootfs_cache_bytes,omitempty"`
-	RootfsCacheImages  int32  `protobuf:"varint,12,opt,name=rootfs_cache_images,json=rootfsCacheImages,proto3" json:"rootfs_cache_images,omitempty"`
+	MemoryMibIdle      int64  `protobuf:"varint,9,opt,name=memory_mib_idle,json=memoryMibIdle,proto3" json:"memory_mib_idle,omitempty"`
+	VcpusIdle          int64  `protobuf:"varint,10,opt,name=vcpus_idle,json=vcpusIdle,proto3" json:"vcpus_idle,omitempty"`
+	FirecrackerVersion string `protobuf:"bytes,11,opt,name=firecracker_version,json=firecrackerVersion,proto3" json:"firecracker_version,omitempty"`
+	Kernel             string `protobuf:"bytes,12,opt,name=kernel,proto3" json:"kernel,omitempty"`
+	RootfsCacheBytes   int64  `protobuf:"varint,13,opt,name=rootfs_cache_bytes,json=rootfsCacheBytes,proto3" json:"rootfs_cache_bytes,omitempty"`
+	RootfsCacheImages  int32  `protobuf:"varint,14,opt,name=rootfs_cache_images,json=rootfsCacheImages,proto3" json:"rootfs_cache_images,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -407,6 +410,20 @@ func (x *Host) GetVcpus() int64 {
 func (x *Host) GetVcpusCommitted() int64 {
 	if x != nil {
 		return x.VcpusCommitted
+	}
+	return 0
+}
+
+func (x *Host) GetMemoryMibIdle() int64 {
+	if x != nil {
+		return x.MemoryMibIdle
+	}
+	return 0
+}
+
+func (x *Host) GetVcpusIdle() int64 {
+	if x != nil {
+		return x.VcpusIdle
 	}
 	return 0
 }
@@ -628,7 +645,7 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\vfunction_id\x18\x01 \x01(\tR\n" +
 	"functionId\"M\n" +
 	"\x15ListInstancesResponse\x124\n" +
-	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xb0\x03\n" +
+	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xf7\x03\n" +
 	"\x04Host\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x1d\n" +
 	"\n" +
@@ -640,12 +657,15 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\n" +
 	"memory_mib\x18\x06 \x01(\x03R\tmemoryMib\x12\x14\n" +
 	"\x05vcpus\x18\a \x01(\x03R\x05vcpus\x12'\n" +
-	"\x0fvcpus_committed\x18\b \x01(\x03R\x0evcpusCommitted\x12/\n" +
-	"\x13firecracker_version\x18\t \x01(\tR\x12firecrackerVersion\x12\x16\n" +
-	"\x06kernel\x18\n" +
-	" \x01(\tR\x06kernel\x12,\n" +
-	"\x12rootfs_cache_bytes\x18\v \x01(\x03R\x10rootfsCacheBytes\x12.\n" +
-	"\x13rootfs_cache_images\x18\f \x01(\x05R\x11rootfsCacheImages\"\x12\n" +
+	"\x0fvcpus_committed\x18\b \x01(\x03R\x0evcpusCommitted\x12&\n" +
+	"\x0fmemory_mib_idle\x18\t \x01(\x03R\rmemoryMibIdle\x12\x1d\n" +
+	"\n" +
+	"vcpus_idle\x18\n" +
+	" \x01(\x03R\tvcpusIdle\x12/\n" +
+	"\x13firecracker_version\x18\v \x01(\tR\x12firecrackerVersion\x12\x16\n" +
+	"\x06kernel\x18\f \x01(\tR\x06kernel\x12,\n" +
+	"\x12rootfs_cache_bytes\x18\r \x01(\x03R\x10rootfsCacheBytes\x12.\n" +
+	"\x13rootfs_cache_images\x18\x0e \x01(\x05R\x11rootfsCacheImages\"\x12\n" +
 	"\x10ListHostsRequest\"=\n" +
 	"\x11ListHostsResponse\x12(\n" +
 	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\"\x10\n" +

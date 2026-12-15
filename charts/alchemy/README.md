@@ -194,7 +194,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.autoscaling.minReplicas | int | `1` | Fewest hosts. Keep at least 1: a new KVM node takes minutes. |
 | host.autoscaling.pollingInterval | int | `15` | Seconds between KEDA's reads of `/scaling`. |
 | host.autoscaling.scaleDownStabilizationSeconds | int | `300` | Seconds demand must stay low before hosts are removed. |
-| host.autoscaling.targetUtilization | int | `75` | Percent of each host's `maxInstances` to keep busy. Lower leaves more headroom for bursts. |
+| host.autoscaling.targetUtilization | int | `75` | Percent of each host to keep in use, by whichever of its slots, memory and vCPUs is busiest. Lower leaves more headroom for bursts and warm instances. |
 | host.console.enabled | bool | `false` | Keep the guest serial console on (`CONSOLE_ENABLED`). Observable, slower boot. |
 | host.data.sizeLimit | string | `""` | Size limit for the `emptyDir` holding the kernel, the rootfs cache and microVM jails. Empty means no limit. |
 | host.egress.deny | list | `[]` | Ranges guests can never reach, on top of the private, link-local and reserved ones (`EGRESS_DENY`). Add cluster ranges outside those. |
@@ -208,7 +208,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.image.tag | string | `""` (defaults to chart appVersion) | Host image tag. |
 | host.logFormat | string | `"json"` | Host log format: `json` or `text`. |
 | host.logLevel | string | `"info"` | Host log level: `debug`, `info`, `warn` or `error`. |
-| host.maxInstances | int | `8` | Instances a host runs at once, busy and warm together (`MAX_INSTANCES`). A sandbox holds one while it is up. |
+| host.maxInstances | int | `0` | Invocations and sandboxes a host runs at once, one slot each (`MAX_INSTANCES`). 0 takes the vCPU budget. |
 | host.maxUnavailable | int | `1` | Hosts replaced at a time during a rolling update. |
 | host.memoryBudgetMiB | int | `0` | Guest memory in MiB the host may commit across its instances and sandboxes (`MEMORY_BUDGET_MIB`). 0 takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host. Guest memory is charged to the host pod, so `resources.limits.memory` must leave room for it. When set and `resources` names no memory request or limit, it is the pod's memory request. |
 | host.networkPolicy.enabled | bool | `true` | Allow traffic into host pods only from server pods, on the stream port. The port takes no credentials, so turn this off only where something else limits who reaches it. Needs a network plugin that enforces NetworkPolicy. |

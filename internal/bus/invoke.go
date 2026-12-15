@@ -299,6 +299,31 @@ func (q *InvokeQueue) InFlight(ctx context.Context, tenantID string) (map[string
 	return out, nil
 }
 
+// Queued is InFlight for every tenant, by tenant id and then function id.
+func (q *InvokeQueue) Queued(ctx context.Context) (map[string]map[string]int, error) {
+	stream, err := q.js.Stream(ctx, InvokeStream)
+	if err != nil {
+		return nil, fmt.Errorf("bus: invoke stream: %w", err)
+	}
+	prefix := strings.TrimSuffix(InvokeSubject("", ""), ".")
+	info, err := stream.Info(ctx, jetstream.WithSubjectFilter(prefix+">"))
+	if err != nil {
+		return nil, fmt.Errorf("bus: invoke stream info: %w", err)
+	}
+	out := make(map[string]map[string]int)
+	for subject, n := range info.State.Subjects {
+		tenant, function, ok := strings.Cut(strings.TrimPrefix(subject, prefix), ".")
+		if !ok {
+			continue
+		}
+		if out[tenant] == nil {
+			out[tenant] = make(map[string]int)
+		}
+		out[tenant][function] = int(n) //nolint:gosec // bounded by the stream
+	}
+	return out, nil
+}
+
 // functionKey is where a function's FunctionConfig is kept.
 func functionKey(tenantID, functionID string) string {
 	return "function." + tenantID + "." + functionID

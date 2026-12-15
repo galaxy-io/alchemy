@@ -369,8 +369,9 @@ host:
     minReplicas: 1
     # -- Most hosts.
     maxReplicas: 10
-    # -- Percent of each host's `maxInstances` to keep busy. Lower
-    # leaves more headroom for bursts.
+    # -- Percent of each host to keep in use, by whichever of its slots,
+    # memory and vCPUs is busiest. Lower leaves more headroom for bursts
+    # and warm instances.
     targetUtilization: 75
     # -- Seconds between KEDA's reads of `/scaling`.
     pollingInterval: 15
@@ -407,9 +408,9 @@ host:
     # something else limits who reaches it. Needs a network plugin that
     # enforces NetworkPolicy.
     enabled: true
-  # -- Instances a host runs at once, busy and warm together (`MAX_INSTANCES`).
-  # A sandbox holds one while it is up.
-  maxInstances: 8
+  # -- Invocations and sandboxes a host runs at once, one slot each
+  # (`MAX_INSTANCES`). 0 takes the vCPU budget.
+  maxInstances: 0
   # -- Guest memory in MiB the host may commit across its instances and
   # sandboxes (`MEMORY_BUDGET_MIB`). 0 takes the pod's memory limit, or the
   # node's memory without one, less 10% and at least 512 MiB for the host.

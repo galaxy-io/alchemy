@@ -73,7 +73,7 @@ Three settings bound what a host commits:
 
 | Value | Variable | Default | Effect |
 |---|---|---|---|
-| `host.maxInstances` | `MAX_INSTANCES` | `8` | Instances a host runs at once, busy and warm together. Each is a slot |
+| `host.maxInstances` | `MAX_INSTANCES` | `0` | Invocations and sandboxes a host runs at once, one slot each. `0` takes the vCPU budget |
 | `host.memoryBudgetMiB` | `MEMORY_BUDGET_MIB` | `0` | Guest memory in MiB a host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
 | `host.vcpuBudget` | `VCPU_BUDGET` | `0` | Guest vCPUs a host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
 
