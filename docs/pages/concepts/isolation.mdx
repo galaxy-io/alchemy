@@ -47,7 +47,11 @@ fails `EGRESS` invocations with the reason.
 
 Inside, the supervisor is PID 1. It overlays the layer drive on the root
 filesystem read-only, mounts `/proc`, `/sys`, and a tmpfs on `/tmp` and `/run`,
-and runs the function as one process per invocation.
+and runs the function as one process per invocation, as the `alchemy` user
+(uid 10001), unable to regain root through setuid files. An invocation cannot
+tamper with the supervisor or the next invocation on a warm instance. Only an
+image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its
+own `USER`.
 
 ## The jailer
 

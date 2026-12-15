@@ -19,14 +19,16 @@ size costs.
 | Input on stdin | One JSON value, or one Arrow IPC stream with one record batch, as the contract says |
 | Output on stdout | The same encoding. An Arrow output may hold more than one record batch. Anything else written to stdout breaks the contract |
 | Exit 0 on success | A non-zero exit is a crash, reported with the exit status and the last 4 KiB of stderr |
-| Logs on stderr | Streamed to the invocation's log |
+| Logs on stderr | Streamed to the invocation's log, up to 16 MiB per invocation |
 
 Each invocation starts the command as a new process in the image's working
-directory, with the image's `Env` plus `spec.env`. The guest is not a normal
+directory, as the `alchemy` user (uid 10001) whatever the image's `USER`,
+with the image's `Env` plus `spec.env`. Files the function reads must be
+readable by it. The guest is not a normal
 container host:
 
-- The root filesystem is read-only. `/tmp` and `/run` are writable in-memory
-  filesystems, so what you write there counts against the microVM's memory.
+- The root filesystem is read-only. `/tmp` is a writable in-memory
+  filesystem, and `/run` is writable by root only, so what you write there counts against the microVM's memory.
 - An instance is reused for the next call of the same version while it is
   warm, so files left in `/tmp` and `/run` can still be there on the next
   call. Do not rely on them either way.

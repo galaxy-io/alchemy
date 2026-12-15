@@ -92,6 +92,9 @@ message Artifact {
   // name to secret name. The host fetches the values from a server.
   map<string, string> secrets = 16;
   functions.v1.Network network = 17;
+  // user is the USER of a trusted image, which the function runs as. Empty
+  // runs it as alchemy.
+  string user = 18;
 }
 
 // SecretsRequest asks for the values of secrets a version names in

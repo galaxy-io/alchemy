@@ -69,6 +69,7 @@ Galaxy products link to each other, such as Filament opening Alchemy to write a 
 | `RETRY_BACKOFF` | `1s` | `server.invoke.retryBackoff` | Wait after the first failed attempt. Each later wait is five times longer. Over 0 and at most `1h` |
 | `RETRY_BACKOFF_MAX` | `5m` | `server.invoke.retryBackoffMax` | The longest wait between attempts. At least `RETRY_BACKOFF` and at most `1h` |
 | `INVOKE_QUEUE_REPLICAS` | `1` | `server.invoke.queueReplicas` | NATS servers that keep each queued invocation |
+| `MAX_FUNCTION_CONCURRENCY` | `1000` | `server.invoke.maxConcurrency` | The highest `max_concurrency` a function may set. Hosts read it too and never lease more seats |
 | `IDEMPOTENCY_WINDOW` | `24h` | `server.idempotencyWindow` | How long an idempotency key keeps a retry from running the function again |
 | `INVOCATION_STREAM_RETENTION` | `24h` | `server.invocationStream.retention` | How long NATS keeps an invocation record no server has written to PostgreSQL yet |
 | `INVOCATION_STREAM_REPLICAS` | `1` | `server.invocationStream.replicas` | NATS servers that keep each unwritten record |
@@ -135,14 +136,14 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 | `WARM_INSTANCE_TTL` | `5m` | `host.warmInstanceTTL` | How long a finished instance stays booted for the next invocation. `0s` starts every invocation afresh |
 | `PREWARM_COUNT` | `0` | `host.prewarmCount` | Idle instances kept booted per function before any invocation arrives |
 | `SNAPSHOTS_ENABLED` | `true` | `host.snapshots.enabled` | Snapshot every version after its build and restore it per invocation instead of booting a kernel |
-| `CONSOLE_ENABLED` | `true` | `host.console.enabled` (`false`) | Keep the guest serial console on. Observable, slower boot |
+| `CONSOLE_ENABLED` | `false` | `host.console.enabled` | Keep the guest serial console on. Observable, slower boot |
 | `KEPT_VERSIONS` | `2` | `host.eviction.keptVersions` | Newest versions of each function a host keeps built whatever their use |
 | `VERSION_IDLE_TTL` | `24h` | `host.eviction.versionIdleTTL` | How long an older version goes without an invocation before the host drops its snapshot and drives. `0s` keeps every version |
 | `EGRESS_SUBNET` | `169.254.200.0/21` | `host.egress.subnet` | Host-local range each microVM with egress takes a /30 of |
 | `EGRESS_DENY` | empty | `host.egress.deny` | Comma-separated ranges guests can never reach, on top of the private, link-local and reserved ones |
 | `EGRESS_DNS` | `1.1.1.1,8.8.8.8` | `host.egress.dns` | One or two resolvers guests with egress use, outside the denied ranges |
 | `REGISTRY_ALLOW` | empty, any registry | `host.registryAllow` | Registries function images may come from, comma-separated hosts with optional `*` wildcards such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. An image from anywhere else fails its build |
-| `REGISTRY_TRUSTED` | empty | `runtimes.imagePrefix` and `host.registryTrusted` | Comma-separated repository prefixes you run, such as `ghcr.io/galaxy-io/alchemy/runtime`. Only their pulls use the host's registry credentials and may reach private addresses. Every other pull is anonymous and can reach public addresses only |
+| `REGISTRY_TRUSTED` | `ghcr.io/galaxy-io/alchemy/runtime` | `runtimes.imagePrefix` and `host.registryTrusted` | Comma-separated repository prefixes you run, such as `ghcr.io/galaxy-io/alchemy/runtime`. Only their pulls use the host's registry credentials and may reach private addresses, and only their images run as their own `USER`. Every other pull is anonymous and can reach public addresses only, and its functions run as `alchemy` |
 | `SECRETS_REFRESH_INTERVAL` | `5m` | `host.secretsRefreshInterval` | How long a host uses a fetched secret value before asking a server again |
 | `DATA_DIR` | `/var/lib/alchemy` | | Kernel, root filesystem cache and microVM jails. Must be one filesystem |
 | `KERNEL_IMAGE` | newest `/var/lib/firecracker/vmlinux-*` | | Guest kernel. The host image ships one |
@@ -152,7 +153,6 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 | `UID_BASE` | `10000000` | | First of the uids microVMs run as. A host takes 65536 of them |
 | `UID_RANGES_DIR` | unset | Set to the mount of `host.uidRangesPath` | Directory every host on a machine shares. Each host locks a file there and takes the uid range after `UID_BASE` it names. Unset takes the first range |
 
-The binary's default for `CONSOLE_ENABLED` is `true`. The chart's is `false`.
 
 Hosts read nothing from PostgreSQL and need no Secret beyond their NATS credentials. They fetch secret values from a server over NATS, encrypted to a key each host makes when it starts.
 

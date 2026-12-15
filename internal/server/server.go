@@ -24,6 +24,7 @@ import (
 	"github.com/galaxy-io/alchemy/datastore/postgres"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
+	"github.com/galaxy-io/alchemy/internal/runtimes"
 	"github.com/galaxy-io/alchemy/internal/telemetry"
 )
 
@@ -34,9 +35,11 @@ type Config struct {
 	MaxTimeout     time.Duration
 	// MaxPayloadBytes caps the size of an input and of an output.
 	MaxPayloadBytes int
-	DefaultVCPUs    uint32
-	DefaultMemMiB   uint32
-	BuildTimeout    time.Duration
+	// MaxConcurrency caps a function's max_concurrency.
+	MaxConcurrency int32
+	DefaultVCPUs   uint32
+	DefaultMemMiB  uint32
+	BuildTimeout   time.Duration
 	// GatherWindow is how long scatter/gather requests wait for hosts.
 	GatherWindow time.Duration
 	// HostTTL is how long a host stays listed after its last heartbeat.
@@ -87,7 +90,8 @@ func DefaultConfig() Config {
 	return Config{
 		DefaultTimeout:      30 * time.Second,
 		MaxTimeout:          5 * time.Minute,
-		MaxPayloadBytes:     64 << 20,
+		MaxPayloadBytes:     bus.DefaultMaxPayloadBytes,
+		MaxConcurrency:      bus.DefaultMaxConcurrency,
 		DefaultVCPUs:        1,
 		DefaultMemMiB:       128,
 		BuildTimeout:        5 * time.Minute,
@@ -104,7 +108,7 @@ func DefaultConfig() Config {
 		LogMaxBytes:         1 << 30,
 		InvocationRetention: 24 * time.Hour,
 		InvocationReplicas:  1,
-		RuntimeImagePrefix:  "ghcr.io/galaxy-io/alchemy/runtime",
+		RuntimeImagePrefix:  runtimes.DefaultImagePrefix,
 		RuntimeIconBaseURL:  "https://cdn.getgalaxy.io/sources",
 	}
 }

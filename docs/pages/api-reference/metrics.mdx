@@ -54,10 +54,10 @@ one group.
 | `metrics` | Computed together per bucket. At least one is required |
 | `since_ms` | Window start, inclusive. Required |
 | `until_ms` | Window end, exclusive. Unset means now. Must be after `since_ms`, at most 90 days later |
-| `granularity` | `MINUTE`, `HOUR` or `DAY`. Required |
-| `tz_offset_minutes` | The viewer's offset east of UTC, so `DAY` buckets match the local calendar day |
+| `granularity` | `MINUTE` over at most a day, `HOUR` over at most 31 days, or `DAY`. Required |
+| `tz_offset_minutes` | The viewer's offset east of UTC, so `DAY` buckets match the local calendar day. Between -840 and 840 |
 | `group_by` | One series per value of a dimension. Unspecified returns one series with key `""` |
-| `filters` | `MetricFilter`s, each a `dimension` and the `values` to keep |
+| `filters` | `MetricFilter`s, each a `dimension` and at most 100 `values` to keep |
 
 Every series has the same ascending buckets over the window, zero-filled, so
 points at the same index refer to the same bucket. Each point's `values`
@@ -104,7 +104,8 @@ from what live hosts last reported. If the queue cannot be read, the call is
 
 ## Errors
 
-A missing `since_ms`, an `until_ms` not after it, a window over 90 days, no
-metrics, an unsupported metric or a missing `granularity` are each
+A missing `since_ms`, an `until_ms` not after it, a window over 90 days or
+over its granularity's limit, a filter with more than 100 values, no metrics,
+an unsupported metric or a missing `granularity` are each
 `invalid_argument`. A failed query against PostgreSQL is also reported as
 `invalid_argument`.

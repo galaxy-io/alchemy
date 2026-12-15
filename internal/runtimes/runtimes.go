@@ -10,6 +10,9 @@ import (
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 )
 
+// DefaultImagePrefix is where the published runtime images live.
+const DefaultImagePrefix = "ghcr.io/galaxy-io/alchemy/runtime"
+
 // starters are the handlers a function starts from, one folder per
 // runtime, named <id>/<contract kind>.<extension>. Go starters end in
 // .go.tmpl, so they are not part of this module.

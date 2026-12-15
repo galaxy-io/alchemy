@@ -39,7 +39,7 @@ func (s *Service) CreateFunction(ctx context.Context, req *connect.Request[funct
 	if err != nil {
 		return nil, err
 	}
-	limit, err := validConcurrency(req.Msg.GetMaxConcurrency())
+	limit, err := s.validConcurrency(req.Msg.GetMaxConcurrency())
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (s *Service) UpdateFunction(ctx context.Context, req *connect.Request[funct
 		params.TimeoutMs = pgtype.Int8{Int64: timeout, Valid: true}
 	}
 	if req.Msg.MaxConcurrency != nil {
-		limit, err := validConcurrency(req.Msg.GetMaxConcurrency())
+		limit, err := s.validConcurrency(req.Msg.GetMaxConcurrency())
 		if err != nil {
 			return nil, err
 		}
@@ -567,9 +567,9 @@ func functionResources(fn *sqlcgen.Function) *functionsv1.Resources {
 }
 
 // validConcurrency is a function's max_concurrency, where 0 means no limit.
-func validConcurrency(n int32) (int32, error) {
-	if n < 0 {
-		return 0, connect.NewError(connect.CodeInvalidArgument, errors.New("max_concurrency must not be negative"))
+func (s *Service) validConcurrency(n int32) (int32, error) {
+	if n < 0 || n > s.cfg.MaxConcurrency {
+		return 0, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("max_concurrency must be between 0 and %d", s.cfg.MaxConcurrency))
 	}
 	return n, nil
 }

@@ -57,8 +57,11 @@ type Artifact struct {
 	Version    int64  `protobuf:"varint,15,opt,name=version,proto3" json:"version,omitempty"`
 	// secrets names the tenant's secrets the function receives, variable
 	// name to secret name. The host fetches the values from a server.
-	Secrets       map[string]string `protobuf:"bytes,16,rep,name=secrets,proto3" json:"secrets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	Network       v1.Network        `protobuf:"varint,17,opt,name=network,proto3,enum=functions.v1.Network" json:"network,omitempty"`
+	Secrets map[string]string `protobuf:"bytes,16,rep,name=secrets,proto3" json:"secrets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Network v1.Network        `protobuf:"varint,17,opt,name=network,proto3,enum=functions.v1.Network" json:"network,omitempty"`
+	// user is the USER of a trusted image, which the function runs as. Empty
+	// runs it as alchemy.
+	User          string `protobuf:"bytes,18,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -210,6 +213,13 @@ func (x *Artifact) GetNetwork() v1.Network {
 		return x.Network
 	}
 	return v1.Network(0)
+}
+
+func (x *Artifact) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
 }
 
 // SecretsRequest asks for the values of secrets a version names in
@@ -2084,7 +2094,7 @@ var File_host_v1_host_proto protoreflect.FileDescriptor
 
 const file_host_v1_host_proto_rawDesc = "" +
 	"\n" +
-	"\x12host/v1/host.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x1cfunctions/v1/functions.proto\x1a\x17functions/v1/host.proto\x1a\x1efunctions/v1/invocations.proto\"\xd4\x05\n" +
+	"\x12host/v1/host.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x1cfunctions/v1/functions.proto\x1a\x17functions/v1/host.proto\x1a\x1efunctions/v1/invocations.proto\"\xe8\x05\n" +
 	"\bArtifact\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x14\n" +
@@ -2106,7 +2116,8 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"functionId\x12\x18\n" +
 	"\aversion\x18\x0f \x01(\x03R\aversion\x128\n" +
 	"\asecrets\x18\x10 \x03(\v2\x1e.host.v1.Artifact.SecretsEntryR\asecrets\x12/\n" +
-	"\anetwork\x18\x11 \x01(\x0e2\x15.functions.v1.NetworkR\anetwork\x1a6\n" +
+	"\anetwork\x18\x11 \x01(\x0e2\x15.functions.v1.NetworkR\anetwork\x12\x12\n" +
+	"\x04user\x18\x12 \x01(\tR\x04user\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
