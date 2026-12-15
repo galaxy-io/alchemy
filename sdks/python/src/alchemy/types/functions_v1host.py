@@ -30,13 +30,30 @@ class FunctionsV1Host(UniversalBaseModel):
         typing.Optional[str],
         FieldMetadata(alias="memoryMibCommitted"),
         pydantic.Field(
-            alias="memoryMibCommitted", description="memory_mib_committed is the guest memory of all live instances."
+            alias="memoryMibCommitted",
+            description="memory_mib_committed is the guest memory of all live instances and\n sandboxes, memory_mib what the host may commit and memory_mib_idle\n what its warm instances hold, which a cold boot can take back. The\n vcpus fields are the same for vCPUs. 0 for a budget means no limit.",
         ),
     ] = None
     """
-    memory_mib_committed is the guest memory of all live instances.
+    memory_mib_committed is the guest memory of all live instances and
+     sandboxes, memory_mib what the host may commit and memory_mib_idle
+     what its warm instances hold, which a cold boot can take back. The
+     vcpus fields are the same for vCPUs. 0 for a budget means no limit.
     """
 
+    memory_mib: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="memoryMib"), pydantic.Field(alias="memoryMib")
+    ] = None
+    vcpus: typing.Optional[str] = None
+    vcpus_committed: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="vcpusCommitted"), pydantic.Field(alias="vcpusCommitted")
+    ] = None
+    memory_mib_idle: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="memoryMibIdle"), pydantic.Field(alias="memoryMibIdle")
+    ] = None
+    vcpus_idle: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="vcpusIdle"), pydantic.Field(alias="vcpusIdle")
+    ] = None
     firecracker_version: typing_extensions.Annotated[
         typing.Optional[str], FieldMetadata(alias="firecrackerVersion"), pydantic.Field(alias="firecrackerVersion")
     ] = None
