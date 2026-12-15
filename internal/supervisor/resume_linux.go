@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"time"
 	"unsafe"
 
@@ -78,8 +79,11 @@ const (
 	poolInfoHeader = 8
 )
 
-// sweep kills every process in the guest but init and reaps them, as init
-// only: orphans are init's children, and init must reap them or they stay
+// scratch are the guest's tmpfs mounts, emptied after every invocation.
+var scratch = []string{"/tmp", "/run"}
+
+// sweep kills every process in the guest but init, reaps them and empties
+// scratch, as init only: orphans are init's children, and init must reap them or they stay
 // zombies. Invocations run one at a time, so nothing else is waiting on a
 // child.
 func sweep() {
@@ -93,7 +97,14 @@ func sweep() {
 			continue
 		}
 		if err != nil {
-			return
+			break
+		}
+	}
+	// Nothing one invocation writes there reaches the next on a warm instance.
+	for _, dir := range scratch {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			_ = os.RemoveAll(filepath.Join(dir, e.Name()))
 		}
 	}
 }
