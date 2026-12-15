@@ -204,6 +204,9 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	}
 	d.nsPrefix = nsPrefix(base)
 	dropNamespaces(context.Background(), d.nsPrefix)
+	if err := d.ensureBuilder(context.Background()); err != nil {
+		return nil, fmt.Errorf("builder root filesystem: %w", err)
+	}
 	if err := checkRegistryAllow(cfg.RegistryAllow); err != nil {
 		return nil, err
 	}

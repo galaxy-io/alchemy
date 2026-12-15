@@ -1,34 +1,27 @@
 package firecracker
 
 import (
-	"bufio"
-	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"hash"
 	"io"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
+	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
 	"github.com/galaxy-io/alchemy/internal/driver"
 	"github.com/galaxy-io/alchemy/internal/guestfs"
-	"github.com/galaxy-io/alchemy/internal/supervisor"
 )
 
 // Build resolves the image in its registry and makes two read-only drives
@@ -221,44 +214,37 @@ func (d *Driver) layersPath(layers []string) string {
 	return filepath.Join(d.layersDir(), hex.EncodeToString(h.Sum(nil))+".ext4")
 }
 
-// buildRootfs flattens the image into a directory, adds the supervisor and
-// the mount points init needs, and packs it into an ext4 image.
+// buildRootfs makes the image's root filesystem, with the supervisor and
+// the mount points init needs, in a builder microVM.
 func (d *Driver) buildRootfs(ctx context.Context, img v1.Image, out string) error {
-	return d.buildDrive(ctx, out, rootfsSlackMiB, func(root string) error {
-		// Extract applies the image's layers in order, whiteouts included,
-		// as one tar stream of the final filesystem.
-		image := mutate.Extract(img)
-		defer func() { _ = image.Close() }()
-		if err := guestfs.Extract(ctx, root, guestfs.RootfsLimits, false, image); err != nil {
-			return fmt.Errorf("extract image: %w", err)
+	layers, err := img.Layers()
+	if err != nil {
+		return err
+	}
+	blobs := make([]blob, len(layers))
+	for i, l := range layers {
+		digest, err := l.Digest()
+		if err != nil {
+			return err
 		}
-		if err := guestfs.InstallSupervisor(root, d.cfg.SupervisorBin, supervisor.FunctionUser, supervisor.FunctionUID); err != nil {
-			return fmt.Errorf("install supervisor: %w", err)
+		sum, err := digestHex(digest.String())
+		if err != nil {
+			return err
 		}
-		return nil
-	})
+		// The registry's blob, checked against its digest as it is read.
+		blobs[i] = blob{sha256: sum, open: func(context.Context) (io.ReadCloser, error) { return l.Compressed() }}
+	}
+	return d.buildInVM(ctx, supervisorv1.BuildRequest_KIND_ROOTFS, guestfs.RootfsLimits, rootfsSlackMiB, blobs, out)
 }
 
-// buildLayers extracts the layers in order into a directory and packs it
-// into an ext4 image, for the guest to lay over its root.
+// buildLayers makes a drive of the layers, in order, for the guest to lay
+// over its root, in a builder microVM.
 func (d *Driver) buildLayers(ctx context.Context, layers []driver.Layer, out string) error {
-	return d.buildDrive(ctx, out, layersSlackMiB, func(root string) error {
-		readers := make([]*layerReader, len(layers))
-		streams := make([]io.Reader, len(layers))
-		for i, l := range layers {
-			readers[i] = &layerReader{ctx: ctx, layer: l}
-			streams[i] = readers[i]
-		}
-		defer func() {
-			for _, r := range readers {
-				r.close()
-			}
-		}()
-		if err := guestfs.Extract(ctx, root, guestfs.LayersLimits, false, streams...); err != nil {
-			return fmt.Errorf("extract layers: %w", err)
-		}
-		return guestfs.CheckLayers(root)
-	})
+	blobs := make([]blob, len(layers))
+	for i, l := range layers {
+		blobs[i] = blob{sha256: l.SHA256, open: l.Open}
+	}
+	return d.buildInVM(ctx, supervisorv1.BuildRequest_KIND_LAYERS, guestfs.LayersLimits, layersSlackMiB, blobs, out)
 }
 
 // Room left in a drive beyond its files, in MiB: the root filesystem gets
@@ -267,53 +253,6 @@ const (
 	rootfsSlackMiB = 64
 	layersSlackMiB = 4
 )
-
-// buildDrive has fill populate a fresh directory next to out, then packs it
-// into an ext4 image at out with mke2fs -d, which needs neither root nor a
-// loop device, with slack MiB to spare.
-func (d *Driver) buildDrive(ctx context.Context, out string, slack int64, fill func(root string) error) error {
-	if err := os.MkdirAll(filepath.Dir(out), 0o750); err != nil {
-		return err
-	}
-	work, err := os.MkdirTemp(filepath.Dir(out), ".build-*")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.RemoveAll(work) }()
-	root := filepath.Join(work, "root")
-	if err := os.Mkdir(root, 0o755); err != nil { //nolint:gosec // becomes a guest filesystem
-		return err
-	}
-	if err := fill(root); err != nil {
-		return err
-	}
-
-	size, inodes, err := driveSize(root)
-	if err != nil {
-		return err
-	}
-	// Two builds of the same drive may run at once; each writes its own file
-	// and the rename makes one of them the result.
-	f, err := os.CreateTemp(filepath.Dir(out), ".drive-*.ext4")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	_ = f.Close()
-	mkfs := exec.CommandContext(ctx, "mke2fs", "-q", "-F", "-t", "ext4", "-m", "0", "-N", strconv.FormatInt(inodes, 10), //nolint:gosec // paths are ours
-		"-E", "root_owner=0:0", "-d", root, tmp, fmt.Sprintf("%dM", size+slack))
-	if msg, err := mkfs.CombinedOutput(); err != nil {
-		_ = os.Remove(tmp)
-		return fmt.Errorf("mke2fs: %w: %s", err, bytes.TrimSpace(msg))
-	}
-	// Jails hard-link this file, and each microVM's uid must be able to read
-	// it. Nothing may write it: the drive is read-only and shared.
-	if err := os.Chmod(tmp, 0o444); err != nil { //nolint:gosec // read by every microVM uid
-		_ = os.Remove(tmp)
-		return err
-	}
-	return os.Rename(tmp, out)
-}
 
 // fileSize is the size of the file at path, or 0 when there is none.
 func fileSize(path string) int64 {
@@ -342,95 +281,4 @@ func copyFile(src, dst string, mode os.FileMode) error {
 		return err
 	}
 	return out.Close()
-}
-
-// driveSize is how many MiB an ext4 drive holding dir needs, and how many
-// inodes. Every file and directory takes whole blocks and an inode, which
-// dominates for a tree of many small files such as a toolchain, and the
-// journal and block group metadata take a share of the whole.
-func driveSize(dir string) (mib, inodes int64, err error) {
-	const (
-		blockBytes = 4096
-		inodeBytes = 256
-	)
-	var blocks int64
-	err = filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		inodes++
-		if info.Mode().IsRegular() || info.IsDir() {
-			blocks += (info.Size() + blockBytes - 1) / blockBytes
-		}
-		return nil
-	})
-	// A tenth for the journal and metadata, and room for more inodes than
-	// there are entries.
-	inodes += inodes/10 + 1024
-	need := blocks*blockBytes + inodes*inodeBytes
-	return (need+need/10)>>20 + 1, inodes, err
-}
-
-// layerReader reads a layer's archive, opened on first read, decompressed
-// when it is gzipped. Once the archive ends, Verify checks its digest.
-type layerReader struct {
-	ctx   context.Context
-	layer driver.Layer
-	raw   io.ReadCloser
-	sum   hash.Hash
-	body  *bufio.Reader // raw, through sum
-	tar   io.Reader     // body, decompressed when gzipped
-}
-
-func (r *layerReader) Read(p []byte) (int, error) {
-	if r.tar == nil {
-		if err := r.open(); err != nil {
-			return 0, err
-		}
-	}
-	return r.tar.Read(p)
-}
-
-func (r *layerReader) open() error {
-	raw, err := r.layer.Open(r.ctx)
-	if err != nil {
-		return fmt.Errorf("open layer %s: %w", r.layer.SHA256, err)
-	}
-	r.raw, r.sum = raw, sha256.New()
-	r.body = bufio.NewReader(io.TeeReader(raw, r.sum))
-	r.tar = r.body
-	if magic, _ := r.body.Peek(2); len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
-		gz, err := gzip.NewReader(r.body)
-		if err != nil {
-			return fmt.Errorf("layer %s: %w", r.layer.SHA256, err)
-		}
-		r.tar = gz
-	}
-	return nil
-}
-
-// Verify reads the rest of the raw archive, without decompressing it, and
-// checks its digest.
-func (r *layerReader) Verify() error {
-	if r.body == nil {
-		return fmt.Errorf("layer %s was never read", r.layer.SHA256)
-	}
-	if _, err := io.Copy(io.Discard, r.body); err != nil {
-		return fmt.Errorf("read layer %s: %w", r.layer.SHA256, err)
-	}
-	if got := hex.EncodeToString(r.sum.Sum(nil)); got != r.layer.SHA256 {
-		return fmt.Errorf("layer %s: content has digest %s", r.layer.SHA256, got)
-	}
-	return nil
-}
-
-// close releases the archive, read to the end or not.
-func (r *layerReader) close() {
-	if r.raw != nil {
-		_ = r.raw.Close()
-	}
 }
