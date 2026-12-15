@@ -205,7 +205,8 @@ func (s *Service) ListFunctions(ctx context.Context, req *connect.Request[functi
 	return connect.NewResponse(resp), nil
 }
 
-// DeleteFunction removes a function, its versions and its invocations.
+// DeleteFunction removes a function, its versions, its invocations and the
+// secrets its versions own.
 func (s *Service) DeleteFunction(ctx context.Context, req *connect.Request[functionsv1.DeleteFunctionRequest]) (*connect.Response[functionsv1.DeleteFunctionResponse], error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
@@ -221,6 +222,7 @@ func (s *Service) DeleteFunction(ctx context.Context, req *connect.Request[funct
 	if err := s.queue.SetFunctionConfig(ctx, tenant, req.Msg.GetId(), nil); err != nil {
 		s.log.Warn("clear deleted function's config", "function_id", req.Msg.GetId(), "err", err)
 	}
+	s.dropSecrets(context.WithoutCancel(ctx), tenant, req.Msg.GetId())
 	return connect.NewResponse(&functionsv1.DeleteFunctionResponse{}), nil
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/galaxy-io/modules/identity"
 	"github.com/galaxy-io/modules/secret"
 
+	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/sealed"
 
@@ -31,6 +32,12 @@ var SecretScope = secret.Scope{Prefix: "alchemy/"}
 
 // secretNameSep joins a secret name's function, suffix and variable.
 const secretNameSep = "."
+
+// secretSuffixBytes is the randomness in a version's secret names.
+const secretSuffixBytes = 16
+
+// versionPage is how many versions dropSecrets reads at a time.
+const versionPage = 100
 
 var (
 	envName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -93,7 +100,7 @@ func (s *Service) storeSecretValues(ctx context.Context, functionID string, spec
 	if s.secrets == nil {
 		return connect.NewError(connect.CodeFailedPrecondition, errors.New("the server has no secret provider, so secret_values cannot be used"))
 	}
-	raw := make([]byte, 4)
+	raw := make([]byte, secretSuffixBytes)
 	if _, err := rand.Read(raw); err != nil {
 		return connect.NewError(connect.CodeInternal, err)
 	}
@@ -121,6 +128,44 @@ func (s *Service) storeSecretValues(ctx context.Context, functionID string, spec
 	}
 	s.invalidateSecrets(tenant, written)
 	return nil
+}
+
+// dropSecrets deletes the secrets a deleted function's versions own. It is
+// best effort and logs what it cannot delete.
+func (s *Service) dropSecrets(ctx context.Context, tenant, functionID string) {
+	if s.secrets == nil {
+		return
+	}
+	owned := make(map[string]bool)
+	for offset := int32(0); ; offset += versionPage {
+		rows, err := s.store.ListFunctionVersions(ctx, sqlcgen.ListFunctionVersionsParams{FunctionID: functionID, RowOffset: offset, RowLimit: versionPage})
+		if err != nil {
+			s.log.Warn("list deleted function's versions", "function_id", functionID, "err", err)
+			return
+		}
+		for _, row := range rows {
+			spec, err := decodeSpec(row.Spec)
+			if err != nil {
+				s.log.Warn("decode deleted function's spec", "function_id", functionID, "version", row.Version, "err", err)
+				continue
+			}
+			for _, name := range spec.GetSecrets() {
+				if ownsSecret(functionID, name) {
+					owned[name] = true
+				}
+			}
+		}
+		if len(rows) < versionPage {
+			break
+		}
+	}
+	names := slices.Sorted(maps.Keys(owned))
+	for _, name := range names {
+		if err := s.secrets.Delete(ctx, SecretScope.Ref(tenant, name)); err != nil {
+			s.log.Warn("delete deleted function's secret", "function_id", functionID, "secret", name, "err", err)
+		}
+	}
+	s.invalidateSecrets(tenant, names)
 }
 
 // invalidateSecrets tells every host to drop its cached values for tenant's

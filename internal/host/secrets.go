@@ -18,7 +18,8 @@ import (
 
 // secretCache holds the secret values this host has fetched, by tenant and
 // name, in memory only. A value is fetched again once it is older than the
-// refresh interval, and a fetch that fails leaves the old value in use.
+// refresh interval, and a fetch that fails leaves the old value in use until
+// it reaches secretMaxRefreshes intervals.
 type secretCache struct {
 	mu     sync.Mutex
 	values map[string]cachedSecret
@@ -30,6 +31,22 @@ type cachedSecret struct {
 }
 
 func secretKey(tenantID, name string) string { return tenantID + "/" + name }
+
+// secretMaxRefreshes is how many refresh intervals a value outlives failed refreshes.
+const secretMaxRefreshes = 4
+
+func (h *Host) secretMaxAge() time.Duration { return secretMaxRefreshes * h.cfg.SecretsRefresh }
+
+// expireSecrets drops values past their max age, such as deleted functions'.
+func (h *Host) expireSecrets(now time.Time) {
+	h.secrets.mu.Lock()
+	defer h.secrets.mu.Unlock()
+	for key, c := range h.secrets.values {
+		if now.Sub(c.at) > h.secretMaxAge() {
+			delete(h.secrets.values, key)
+		}
+	}
+}
 
 // secretEnv is the environment an invocation of a gets from its secrets,
 // variable name to value, fetched from a server where the cache is cold or
@@ -70,6 +87,9 @@ func (h *Host) secretEnv(ctx context.Context, a *hostv1.Artifact) (map[string]st
 		c, ok := h.secrets.values[secretKey(a.GetTenantId(), name)]
 		if !ok {
 			return nil, fmt.Errorf("secret %q is not available", name)
+		}
+		if now.Sub(c.at) > h.secretMaxAge() {
+			return nil, fmt.Errorf("secret %q could not be refreshed", name)
 		}
 		env[variable] = c.value
 	}
