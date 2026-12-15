@@ -91,10 +91,11 @@ two instances never hand out the same random bytes.
 | Setting | Default | Meaning |
 |---|---|---|
 | `MAX_INSTANCES` | 8 | Invocations a host runs at once, one per slot |
-| `MEMORY_BUDGET_MIB` | 0 (no limit) | Guest memory a host may commit across booting, busy and warm instances |
+| `MEMORY_BUDGET_MIB` | 0 (what the pod or node allows) | Guest memory a host may commit across booting, busy and warm instances and sandboxes |
+| `VCPU_BUDGET` | 0 (4 per core) | Guest vCPUs a host may commit the same way |
 
-A host counts each instance at its full `memory_mib`. When a new instance would
-go over the budget, the host evicts warm instances of other artifacts, least
+A host counts each instance at its full `memory_mib` and `vcpus`. When a new
+instance would go over either budget, the host evicts warm instances of other artifacts, least
 recently used first. When there is nothing left to evict, it hands the
 invocation back to the queue for another host.
 

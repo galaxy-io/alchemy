@@ -63,18 +63,21 @@ The host container runs as root with every capability. That privilege is what is
 
 An escaped guest lands in a process that sees only its own kernel and root filesystem and cannot signal or read any other microVM. See [Isolation](/pages/concepts/isolation).
 
-## Resources and the memory budget
+## Resources and the budget
 
 Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once.
 
-Two settings bound what a host commits:
+Three settings bound what a host commits:
 
 | Value | Variable | Default | Effect |
 |---|---|---|---|
 | `host.maxInstances` | `MAX_INSTANCES` | `8` | Instances a host runs at once, busy and warm together. Each is a slot |
-| `host.memoryBudgetMiB` | `MEMORY_BUDGET_MIB` | `0` | Guest memory in MiB a host may commit across its instances. `0` means no limit |
+| `host.memoryBudgetMiB` | `MEMORY_BUDGET_MIB` | `0` | Guest memory in MiB a host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
+| `host.vcpuBudget` | `VCPU_BUDGET` | `0` | Guest vCPUs a host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
 
-A host with a budget stops its oldest warm instances to make room for a new one, and fails the start when only busy instances are left. Without a budget, nothing stops the microVMs from committing more memory than the pod's limit, and the pod is OOM killed when they do.
+A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left. An invocation larger than the whole budget goes back too, for a larger host to take. A host stops taking invocations while it has no room for the smallest function there can be, 64 MiB and 1 vCPU.
+
+The default budget comes from the pod. With no memory limit on the pod, it is the node's memory, which other pods share, so set a limit or a budget on shared nodes.
 
 Set `host.resources.limits.memory` to cover `host.memoryBudgetMiB` plus the host process on top of it:
 

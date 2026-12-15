@@ -162,7 +162,8 @@ Every value is documented in `charts/alchemy/values.yaml`. The ones most deploym
 | `server.invoke.deadline` | `5m` | How long a call waits when its caller sets no deadline |
 | `host.replicas` | `1` | Hosts without autoscaling |
 | `host.maxInstances` | `8` | Slots per host |
-| `host.memoryBudgetMiB` | `0` | Guest memory a host may commit. 0 means no limit |
+| `host.memoryBudgetMiB` | `0` | Guest memory a host may commit. 0 takes what the pod or node allows |
+| `host.vcpuBudget` | `0` | Guest vCPUs a host may commit. 0 takes 4 per core |
 | `host.nodeSelector` | `alchemy.getgalaxy.io/kvm: "true"` | Nodes that run a host |
 | `auth.enabled` | `false` | Turn on authentication |
 

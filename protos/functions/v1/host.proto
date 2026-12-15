@@ -48,12 +48,17 @@ message Host {
   // is how many do right now.
   int32 slots = 3;
   int32 slots_in_use = 4;
-  // memory_mib_committed is the guest memory of all live instances.
+  // memory_mib_committed is the guest memory of all live instances and
+  // sandboxes, and memory_mib what the host may commit. vcpus and
+  // vcpus_committed are the same for vCPUs. 0 for a budget means no limit.
   int64 memory_mib_committed = 5;
-  string firecracker_version = 6;
-  string kernel = 7;
-  int64 rootfs_cache_bytes = 8;
-  int32 rootfs_cache_images = 9;
+  int64 memory_mib = 6;
+  int64 vcpus = 7;
+  int64 vcpus_committed = 8;
+  string firecracker_version = 9;
+  string kernel = 10;
+  int64 rootfs_cache_bytes = 11;
+  int32 rootfs_cache_images = 12;
 }
 
 message ListHostsRequest {}

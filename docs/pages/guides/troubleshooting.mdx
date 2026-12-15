@@ -194,7 +194,7 @@ Common causes:
 - **No hosts take work.** Calls queue even with no hosts running. Check the
   **Hosts** page and [Hosts do not start](#hosts-do-not-start).
 - **Every slot is busy.** Each host runs up to `MAX_INSTANCES` invocations at
-  once, 8 by default, within its `MEMORY_BUDGET_MIB`. A host without room
+  once, 8 by default, within its `MEMORY_BUDGET_MIB` and `VCPU_BUDGET`. A host without room
   hands the invocation back to the queue for another host. Add hosts.
 - **The function is at `max_concurrency`.** Invocations past the limit wait in
   the queue, `PENDING`, until a running one finishes. There is no error for

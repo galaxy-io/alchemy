@@ -2653,7 +2653,22 @@
             "type": "string",
             "title": "memory_mib_committed",
             "format": "int64",
-            "description": "memory_mib_committed is the guest memory of all live instances."
+            "description": "memory_mib_committed is the guest memory of all live instances and\n sandboxes, and memory_mib what the host may commit. vcpus and\n vcpus_committed are the same for vCPUs. 0 for a budget means no limit."
+          },
+          "memoryMib": {
+            "type": "string",
+            "title": "memory_mib",
+            "format": "int64"
+          },
+          "vcpus": {
+            "type": "string",
+            "title": "vcpus",
+            "format": "int64"
+          },
+          "vcpusCommitted": {
+            "type": "string",
+            "title": "vcpus_committed",
+            "format": "int64"
           },
           "firecrackerVersion": {
             "type": "string",

@@ -71,6 +71,7 @@ func run(log *slog.Logger) error {
 	if err := errors.Join(
 		envParse("MAX_INSTANCES", &cfg.MaxConcurrency, strconv.Atoi),
 		envParse("MEMORY_BUDGET_MIB", &cfg.MemoryMiB, parseInt64),
+		envParse("VCPU_BUDGET", &cfg.VCPUs, parseInt64),
 		envParse("WARM_INSTANCE_TTL", &cfg.WarmTTL, time.ParseDuration),
 		envParse("PREWARM_COUNT", &cfg.Prewarm, strconv.Atoi),
 		envParse("KEPT_VERSIONS", &cfg.KeptVersions, strconv.Atoi),
@@ -81,6 +82,19 @@ func run(log *slog.Logger) error {
 		envParse("SNAPSHOTS_ENABLED", &fcCfg.Snapshots, strconv.ParseBool),
 	); err != nil {
 		return err
+	}
+	// An unset budget is what the machine allows.
+	if cfg.MemoryMiB == 0 || cfg.VCPUs == 0 {
+		memory, vcpus, err := detectBudget()
+		if err != nil {
+			log.Warn("no resource budget detected, set MEMORY_BUDGET_MIB and VCPU_BUDGET", "err", err)
+		}
+		if cfg.MemoryMiB == 0 {
+			cfg.MemoryMiB = memory
+		}
+		if cfg.VCPUs == 0 {
+			cfg.VCPUs = vcpus
+		}
 	}
 	if fcCfg.Kernel == "" {
 		if kernels, _ := filepath.Glob("/var/lib/firecracker/vmlinux-*"); len(kernels) > 0 {

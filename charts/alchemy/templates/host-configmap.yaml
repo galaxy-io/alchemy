@@ -9,6 +9,7 @@ data:
   # Capacity
   MAX_INSTANCES: {{ .Values.host.maxInstances | quote }}
   MEMORY_BUDGET_MIB: {{ int64 .Values.host.memoryBudgetMiB | quote }}
+  VCPU_BUDGET: {{ int64 .Values.host.vcpuBudget | quote }}
   WARM_INSTANCE_TTL: {{ .Values.host.warmInstanceTTL | quote }}
   PREWARM_COUNT: {{ .Values.host.prewarmCount | quote }}
   SNAPSHOTS_ENABLED: {{ .Values.host.snapshots.enabled | quote }}
