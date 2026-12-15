@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -31,6 +32,9 @@ const (
 	// path: the runtime images find their handler under /app.
 	sourceRoot = "app/"
 )
+
+// sha256Hex is a lowercase hex SHA-256 digest.
+var sha256Hex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // takeSource turns a spec's source files into a layer in the artifacts
 // bucket and leaves the spec naming the layer, with the files' paths and
@@ -61,6 +65,9 @@ func (s *Service) takeSource(ctx context.Context, spec *functionsv1.FunctionSpec
 		layer := src.GetLayer()
 		if layer.GetKey() == "" || layer.GetSha256() == "" {
 			return invalid("spec.source.files carry no content and spec.source.layer names no archive")
+		}
+		if !sha256Hex.MatchString(layer.GetSha256()) {
+			return invalid("spec.source.layer.sha256 %q is not a hex SHA-256 digest", layer.GetSha256())
 		}
 		// The key is derived from the digest under this tenant, so a spec
 		// can only name a layer this tenant stored.

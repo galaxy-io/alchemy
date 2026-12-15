@@ -311,6 +311,9 @@ server:
     type: ClusterIP
     # -- Server service and container port.
     port: 8780
+    # -- Port for `/scaling` and `/healthz` (`INTERNAL_ADDR`). Keep it off any
+    # load balancer or Ingress: `/scaling` is not authenticated.
+    internalPort: 8781
     # -- Annotations for the Service, e.g. cloud load balancer settings.
     annotations: {}
 

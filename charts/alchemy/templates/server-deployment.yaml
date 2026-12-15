@@ -46,6 +46,9 @@ spec:
             - name: http
               containerPort: {{ .Values.server.service.port }}
               protocol: TCP
+            - name: internal
+              containerPort: {{ .Values.server.service.internalPort }}
+              protocol: TCP
           startupProbe:
             httpGet:
               path: /healthz

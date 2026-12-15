@@ -8,6 +8,7 @@ metadata:
 data:
   # API
   ADDR: ":{{ .Values.server.service.port }}"
+  INTERNAL_ADDR: ":{{ .Values.server.service.internalPort }}"
   # Galaxy products
   {{- range $product, $url := .Values.galaxy.productUrls }}
   {{- with $url }}

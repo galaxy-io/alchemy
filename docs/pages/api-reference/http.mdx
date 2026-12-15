@@ -13,8 +13,8 @@ They are registered in `cmd/server/main.go` and implemented in
 |---|---|---|
 | `POST /functions/{function}/invoke` | Yes | Invoke a function with the raw input as the body |
 | `GET /invocations/{id}` | Yes | Read one invocation, where an async invoke's `Location` points |
-| `GET /healthz` | No | Liveness |
-| `GET /scaling` | No | Host demand for KEDA |
+| `GET /healthz` | No | Liveness, on both listeners |
+| `GET /scaling` | No | Host demand for KEDA, on `INTERNAL_ADDR` only |
 | `/` (anything else) | No | The web UI |
 
 ## POST /functions/\{function\}/invoke
@@ -156,13 +156,16 @@ curl https://alchemy.example.com/invocations/<invocation-id> \
 ## GET /healthz
 
 Answers 204 with no body while the process serves HTTP. It checks no
-dependency. It is not authenticated.
+dependency. It is not authenticated. Both `ADDR` and `INTERNAL_ADDR` serve it, so
+load balancers can check the public port.
 
 ## GET /scaling
 
 The demand KEDA's metrics-api scaler sizes the host Deployment on
 (`host.autoscaling` in the Helm chart). Every server gives the same answer,
-since the queue depth is read from NATS. It is not authenticated.
+since the queue depth is read from NATS. It is not authenticated, so it is
+served only on `INTERNAL_ADDR` (default `:8781`), the server Service's
+`internal` port. Keep that port off any load balancer or Ingress.
 
 ```json JSON
 {"hosts": 2, "slots": 64, "slotsInUse": 30, "waiting": 8, "sandboxes": 1, "demand": 145, "keep": 2}
