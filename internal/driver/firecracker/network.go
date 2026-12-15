@@ -16,8 +16,9 @@ import (
 	"sync"
 )
 
-// A microVM with egress gets a network namespace of its own, which the
-// jailer runs Firecracker in. Inside it every microVM looks the same: tap0
+// Every microVM gets a network namespace of its own, which the jailer runs
+// Firecracker in, so no VMM shares the host's. One without egress gets an
+// empty namespace. With egress, every microVM looks the same inside it: tap0
 // with a fixed MAC and address, and the guest at a fixed address behind it,
 // so a snapshot restores into any namespace unchanged. A veth pair with an
 // address unique on the host links the namespace to the host, which drops
@@ -71,14 +72,37 @@ type egress struct {
 	inUse  map[int]bool
 }
 
-// vmNet is one microVM's namespace and the /30 it holds.
+// vmNet is one microVM's namespace and, with egress, the /30 it holds.
 type vmNet struct {
-	ns   string
-	slot int
+	ns     string
+	slot   int
+	egress bool
 }
 
-// setupEgress checks the configuration, turns on forwarding, loads the
-// host's rules and removes namespaces a previous run left.
+// hasEgress reports whether n links its microVM out of the host.
+func (n *vmNet) hasEgress() bool { return n != nil && n.egress }
+
+// isolate makes id's empty namespace, for a microVM without egress.
+func isolate(ctx context.Context, id string) (*vmNet, error) {
+	n := &vmNet{ns: netnsPrefix + id}
+	if err := run(ctx, nil, "ip", "netns", "add", n.ns); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// dropNamespaces removes the namespaces a previous run left.
+func dropNamespaces(ctx context.Context) {
+	entries, _ := os.ReadDir(netnsDir)
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), netnsPrefix) {
+			_ = run(ctx, nil, "ip", "netns", "del", e.Name())
+		}
+	}
+}
+
+// setupEgress checks the configuration, turns on forwarding and loads the
+// host's rules.
 func setupEgress(ctx context.Context, cfg Config) (*egress, error) {
 	subnet, err := netip.ParsePrefix(cfg.EgressSubnet)
 	if err != nil || !subnet.Addr().Is4() || subnet.Bits() > slotBits {
@@ -117,12 +141,6 @@ func setupEgress(ctx context.Context, cfg Config) (*egress, error) {
 	}
 	if err := run(ctx, strings.NewReader(hostRules(subnet, deny)), "nft", "-f", "-"); err != nil {
 		return nil, err
-	}
-	entries, _ := os.ReadDir(netnsDir)
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), netnsPrefix) {
-			_ = run(ctx, nil, "ip", "netns", "del", e.Name())
-		}
 	}
 	return &egress{subnet: subnet, dns: cfg.EgressDNS, inUse: make(map[int]bool)}, nil
 }
@@ -200,7 +218,7 @@ func (e *egress) add(ctx context.Context, id string, uid int) (*vmNet, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &vmNet{ns: netnsPrefix + id, slot: slot}
+	n := &vmNet{ns: netnsPrefix + id, slot: slot, egress: true}
 	hostIf := hostIfPrefix + id[:min(len(id), maxIfName-len(hostIfPrefix))]
 	hostAddr, nsAddr := e.slotAddrs(slot)
 	u := strconv.Itoa(uid)
@@ -252,10 +270,8 @@ const nsRules = `table ip alchemy {
 // /30. On failure the /30 stays taken, so no later microVM shares the old
 // one's address or its flows.
 func (e *egress) del(ctx context.Context, n *vmNet) error {
-	if _, err := os.Stat(n.path()); err == nil {
-		if err := run(ctx, nil, "ip", "netns", "del", n.ns); err != nil {
-			return err
-		}
+	if err := n.drop(ctx); err != nil {
+		return err
 	}
 	_, nsAddr := e.slotAddrs(n.slot)
 	if err := run(ctx, nil, conntrackBin, "-D", "-s", nsAddr.String()); err != nil && !strings.Contains(err.Error(), conntrackNoneDeleted) {
@@ -270,6 +286,14 @@ func (e *egress) del(ctx context.Context, n *vmNet) error {
 func mac(addr netip.Addr) string {
 	b := addr.As4()
 	return fmt.Sprintf("%s:%02x:%02x:%02x:%02x", macPrefix, b[0], b[1], b[2], b[3])
+}
+
+// drop removes n's namespace, if it is still there.
+func (n *vmNet) drop(ctx context.Context) error {
+	if _, err := os.Stat(n.path()); err != nil {
+		return nil
+	}
+	return run(ctx, nil, "ip", "netns", "del", n.ns)
 }
 
 // path is the namespace file the jailer joins.
