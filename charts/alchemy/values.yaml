@@ -447,9 +447,13 @@ host:
   # -- Registries function images may come from (`REGISTRY_ALLOW`), as
   # hosts with optional `*` wildcards, such as `ghcr.io` or
   # `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. Empty
-  # allows any, which lets an image reference make a host fetch from any
-  # address it reaches.
+  # allows any.
   registryAllow: []
+  # -- Repositories you run, besides `runtimes.imagePrefix`, as prefixes such
+  # as `123456789012.dkr.ecr.us-east-1.amazonaws.com/team` (`REGISTRY_TRUSTED`).
+  # Only their pulls use the host's registry credentials and may reach private
+  # addresses. Every other pull is anonymous and public only.
+  registryTrusted: []
   egress:
     # -- Host-local range each microVM with `network: EGRESS` takes a /30 of
     # (`EGRESS_SUBNET`). It must not overlap anything the host reaches.

@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
@@ -124,10 +125,13 @@ func (d *Driver) resolve(ctx context.Context, image string) (v1.Image, *driver.I
 	}
 	// The guest runs on this host's CPU, so a multi-arch image resolves to
 	// this host's architecture.
-	desc, err := remote.Get(ref,
-		remote.WithContext(ctx),
-		remote.WithAuthFromKeychain(d.cfg.Keychain),
-		remote.WithPlatform(v1.Platform{OS: "linux", Architecture: runtime.GOARCH}))
+	opts := []remote.Option{remote.WithContext(ctx), remote.WithPlatform(v1.Platform{OS: "linux", Architecture: runtime.GOARCH})}
+	if registryTrusted(d.cfg.RegistryTrusted, ref.Context().Name()) {
+		opts = append(opts, remote.WithAuthFromKeychain(d.cfg.Keychain))
+	} else {
+		opts = append(opts, remote.WithAuth(authn.Anonymous), remote.WithTransport(d.public))
+	}
+	desc, err := remote.Get(ref, opts...)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
@@ -219,7 +223,7 @@ func (d *Driver) buildRootfs(ctx context.Context, img v1.Image, out string) erro
 		// as one tar stream of the final filesystem.
 		image := mutate.Extract(img)
 		defer func() { _ = image.Close() }()
-		if err := extract(ctx, root, image); err != nil {
+		if err := extract(ctx, root, rootfsLimits, image); err != nil {
 			return fmt.Errorf("extract image: %w", err)
 		}
 		if err := d.installSupervisor(root); err != nil {
@@ -244,7 +248,7 @@ func (d *Driver) buildLayers(ctx context.Context, layers []driver.Layer, out str
 				r.close()
 			}
 		}()
-		if err := extract(ctx, root, streams...); err != nil {
+		if err := extract(ctx, root, layersLimits, streams...); err != nil {
 			return fmt.Errorf("extract layers: %w", err)
 		}
 		return checkLayers(root)
@@ -331,22 +335,6 @@ func (d *Driver) buildDrive(ctx context.Context, out string, slack int64, fill f
 		return err
 	}
 	return os.Rename(tmp, out)
-}
-
-// extract unpacks tar streams into root, in order, as one tar process:
-// --ignore-zeros reads past the end of each archive into the next, and tar
-// defers creating symlinks until the end, which keeps a symlink in one
-// archive from steering a later archive's files outside root.
-func extract(ctx context.Context, root string, streams ...io.Reader) error {
-	untar := exec.CommandContext(ctx, "tar", "--extract", "--ignore-zeros", "--directory", root, //nolint:gosec // root is a fresh temp dir
-		"--exclude=dev/*", "--no-same-owner")
-	untar.Stdin = io.MultiReader(streams...)
-	var tarErr bytes.Buffer
-	untar.Stderr = &tarErr
-	if err := untar.Run(); err != nil {
-		return fmt.Errorf("%w: %s", err, bytes.TrimSpace(tarErr.Bytes()))
-	}
-	return nil
 }
 
 // fileSize is the size of the file at path, or 0 when there is none.
@@ -448,8 +436,7 @@ func driveSize(dir string) (mib, inodes int64, err error) {
 }
 
 // layerReader reads a layer's archive, opened on first read, decompressed
-// when it is gzipped. At the end of the archive it fails unless the bytes it
-// read match the layer's digest, which fails the build.
+// when it is gzipped. Once the archive ends, verify checks its digest.
 type layerReader struct {
 	ctx   context.Context
 	layer driver.Layer
@@ -465,11 +452,7 @@ func (r *layerReader) Read(p []byte) (int, error) {
 			return 0, err
 		}
 	}
-	n, err := r.tar.Read(p)
-	if errors.Is(err, io.EOF) {
-		err = r.verify()
-	}
-	return n, err
+	return r.tar.Read(p)
 }
 
 func (r *layerReader) open() error {
@@ -490,16 +473,19 @@ func (r *layerReader) open() error {
 	return nil
 }
 
-// verify reads what decompression left of the archive and checks its
-// digest. It returns io.EOF when the digest matches.
+// verify reads the rest of the raw archive, without decompressing it, and
+// checks its digest.
 func (r *layerReader) verify() error {
+	if r.body == nil {
+		return fmt.Errorf("layer %s was never read", r.layer.SHA256)
+	}
 	if _, err := io.Copy(io.Discard, r.body); err != nil {
 		return fmt.Errorf("read layer %s: %w", r.layer.SHA256, err)
 	}
 	if got := hex.EncodeToString(r.sum.Sum(nil)); got != r.layer.SHA256 {
 		return fmt.Errorf("layer %s: content has digest %s", r.layer.SHA256, got)
 	}
-	return io.EOF
+	return nil
 }
 
 // close releases the archive, read to the end or not.
