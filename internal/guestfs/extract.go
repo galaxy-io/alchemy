@@ -258,23 +258,26 @@ func (x *extractor) dir(name string, mode os.FileMode) error {
 // a link or file, which hides name in the final filesystem as in an overlay.
 func (x *extractor) parents(name string) (bool, error) {
 	for i := range len(name) {
-		if name[i] != '/' || x.dirs[name[:i]] {
+		if name[i] != '/' {
 			continue
 		}
 		p := name[:i]
-		fi, err := x.root.Lstat(p)
-		switch {
-		case errors.Is(err, os.ErrNotExist):
-			if err := x.root.Mkdir(p, defaultDirMode); err != nil {
+		if !x.dirs[p] {
+			fi, err := x.root.Lstat(p)
+			switch {
+			case errors.Is(err, os.ErrNotExist):
+				if err := x.root.Mkdir(p, defaultDirMode); err != nil {
+					return false, err
+				}
+			case err != nil:
 				return false, err
+			case !fi.IsDir():
+				return false, nil
 			}
-			x.made(p)
-		case err != nil:
-			return false, err
-		case !fi.IsDir():
-			return false, nil
+			x.dirs[p] = true
 		}
-		x.dirs[p] = true
+		// The layer has this directory, so its own opaque whiteout keeps it.
+		x.made(p)
 	}
 	return true, nil
 }

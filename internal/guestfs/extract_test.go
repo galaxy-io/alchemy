@@ -79,3 +79,16 @@ func TestExtractCountsWhiteoutsAgainstEntries(t *testing.T) {
 		t.Fatal("want the entry limit to stop whiteouts")
 	}
 }
+
+func TestExtractOpaqueKeepsFilesUnderExistingDirs(t *testing.T) {
+	lower := layer(t, "a/", "a/b/", "a/b/old")
+	upper := layer(t, "a/b/new", "a/.wh..wh..opq")
+	dir := t.TempDir()
+	if err := Extract(context.Background(), dir, LayersLimits, true, lower, upper); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"a", "a/b", "a/b/new"}
+	if got := tree(t, dir); !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
