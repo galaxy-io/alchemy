@@ -12,8 +12,18 @@ export interface FunctionsV1Host {
      */
     slots?: number | undefined;
     slotsInUse?: number | undefined;
-    /** memory_mib_committed is the guest memory of all live instances. */
+    /**
+     * memory_mib_committed is the guest memory of all live instances and
+     *  sandboxes, memory_mib what the host may commit and memory_mib_idle
+     *  what its warm instances hold, which a cold boot can take back. The
+     *  vcpus fields are the same for vCPUs. 0 for a budget means no limit.
+     */
     memoryMibCommitted?: string | undefined;
+    memoryMib?: string | undefined;
+    vcpus?: string | undefined;
+    vcpusCommitted?: string | undefined;
+    memoryMibIdle?: string | undefined;
+    vcpusIdle?: string | undefined;
     firecrackerVersion?: string | undefined;
     kernel?: string | undefined;
     rootfsCacheBytes?: string | undefined;
