@@ -1,38 +1,38 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "maple",
+  "theme": "mint",
   "name": "Alchemy",
-  "description": "Open-source (Apache 2.0) runtime by Galaxy for fast, isolated, strongly typed compute functions. Each invocation runs in its own Firecracker microVM.",
+  "description": "Open-source (Apache 2.0) compute sandbox by Galaxy. Run any code right beside your data, each call isolated in its own Firecracker microVM.",
   "colors": {
-    "primary": "#005EFF",
-    "light": "#005EFF",
-    "dark": "#005EFF"
+    "primary": "#015FFF",
+    "light": "#9CC0FF",
+    "dark": "#0149C7"
   },
   "background": {
     "color": {
-      "light": "#FFFFFF",
-      "dark": "#0A0A0A"
+      "light": "#F3F4F0",
+      "dark": "#1F2421"
     }
   },
   "appearance": {
-    "default": "dark",
-    "strict": false
+    "default": "light",
+    "strict": true
   },
   "logo": {
-    "light": "/assets/alchemy-light.svg",
-    "dark": "/assets/alchemy-dark.svg",
-    "href": "https://github.com/galaxy-io/alchemy"
+    "light": "/assets/logo/galaxy-mark.svg",
+    "dark": "/assets/logo/galaxy-mark.svg",
+    "href": "/"
   },
   "favicon": "/assets/favicon.svg",
   "fonts": {
-    "family": "ABC Diatype",
-    "weight": 400,
-    "source": "https://cdn.getgalaxy.io/fonts/Diatype/ABCDiatype-Regular.woff2",
-    "format": "woff2",
     "heading": {
+      "family": "Newsreader",
+      "weight": 300
+    },
+    "body": {
       "family": "ABC Diatype",
-      "weight": 500,
-      "source": "https://cdn.getgalaxy.io/fonts/Diatype/ABCDiatype-Medium.woff2",
+      "weight": 400,
+      "source": "https://cdn.getgalaxy.io/fonts/Diatype/ABCDiatype-Regular.woff2",
       "format": "woff2"
     }
   },
@@ -40,19 +40,19 @@
     "library": "fontawesome"
   },
   "styling": {
-    "eyebrows": "section",
+    "eyebrows": "breadcrumbs",
     "codeblocks": {
       "theme": {
-        "light": "github-light-default",
-        "dark": "github-dark-default"
+        "light": "github-light",
+        "dark": "github-dark"
       }
     }
   },
   "interaction": {
-    "drilldown": true
+    "drilldown": false
   },
   "search": {
-    "prompt": "Search"
+    "prompt": "Search or ask the docs"
   },
   "integrations": {
     "posthog": {
@@ -67,21 +67,37 @@
       "chatgpt",
       "cursor",
       "mcp"
-    ],
-    "display": "header"
+    ]
+  },
+  "seo": {
+    "indexing": "navigable"
+  },
+  "thumbnails": {
+    "appearance": "light"
+  },
+  "errors": {
+    "404": {
+      "redirect": false
+    }
   },
   "navbar": {
     "links": [
       {
-        "type": "github",
+        "label": "GitHub",
+        "icon": "github",
         "href": "https://github.com/galaxy-io/alchemy"
       },
       {
-        "label": "Join the Slack community",
+        "label": "Community Slack",
         "icon": "slack",
         "href": "https://join.slack.com/t/galaxy-io-community/shared_invite/zt-45qln0zg5-9CTvKVXugvh3sEhpD6KzJQ"
       }
-    ]
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Open Galaxy",
+      "href": "https://app.getgalaxy.io"
+    }
   },
   "footer": {
     "socials": {
@@ -90,98 +106,147 @@
       "website": "https://www.getgalaxy.io"
     }
   },
-  "seo": {
-    "indexing": "navigable"
-  },
-  "thumbnails": {
-    "appearance": "dark"
-  },
-  "errors": {
-    "404": {
-      "redirect": false
-    }
-  },
   "navigation": {
-    "groups": [
+    "global": {
+      "products": [
+        {
+          "product": "Galaxy Cloud",
+          "description": "The Galaxy stack, run for you",
+          "href": "https://docs.getgalaxy.io"
+        },
+        {
+          "product": "Filament",
+          "description": "Move data from any source to any sink",
+          "href": "https://filament.getgalaxy.io"
+        },
+        {
+          "product": "Latchkey",
+          "description": "Decide who can do what, everywhere",
+          "href": "https://latchkey.getgalaxy.io"
+        }
+      ]
+    },
+    "products": [
       {
-        "group": "Get started",
-        "pages": [
-          "pages/get-started/introduction",
-          "pages/get-started/quickstart",
-          "pages/get-started/installation"
-        ]
-      },
-      {
-        "group": "Guides",
-        "pages": [
-          "pages/guides/python-function",
-          "pages/guides/typescript-function",
-          "pages/guides/go-function",
-          "pages/guides/rust-function",
-          "pages/guides/templates",
-          "pages/guides/image-function",
-          "pages/guides/troubleshooting"
-        ]
-      },
-      {
-        "group": "Usage",
-        "pages": [
-          "pages/usage/web",
-          "pages/usage/http",
-          "pages/usage/cli"
-        ]
-      },
-      {
-        "group": "SDKs",
-        "pages": [
-          "pages/sdks/python",
-          "pages/sdks/typescript"
-        ]
-      },
-      {
-        "group": "Concepts",
-        "pages": [
-          "pages/concepts/overview",
-          "pages/concepts/architecture",
-          "pages/concepts/functions-and-versions",
-          "pages/concepts/contracts",
-          "pages/concepts/invocations",
-          "pages/concepts/runtimes-and-builds",
-          "pages/concepts/isolation",
-          "pages/concepts/secrets",
-          "pages/concepts/logs"
-        ]
-      },
-      {
-        "group": "Deployment",
-        "pages": [
-          "pages/deployment/overview",
-          "pages/deployment/kubernetes",
-          "pages/deployment/kvm-nodes",
-          "pages/deployment/configuration",
-          "pages/deployment/storage",
-          "pages/deployment/authentication",
-          "pages/deployment/autoscaling",
-          "pages/deployment/metrics"
-        ]
-      },
-      {
-        "group": "API reference",
-        "pages": [
-          "pages/api-reference/introduction",
-          "pages/api-reference/functions",
-          "pages/api-reference/invocations",
-          "pages/api-reference/secrets",
-          "pages/api-reference/hosts",
-          "pages/api-reference/metrics",
-          "pages/api-reference/http"
-        ]
-      },
-      {
-        "group": "Contributing",
-        "pages": [
-          "pages/contributing/local-development",
-          "pages/contributing/style-and-testing"
+        "product": "Alchemy",
+        "description": "Deploy and run any code in your pipelines",
+        "groups": [
+          {
+            "group": "Docs",
+            "pages": [
+              {
+                "group": "Start here",
+                "icon": "/assets/icons/start.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/get-started/introduction",
+                  "pages/get-started/quickstart",
+                  "pages/get-started/installation"
+                ]
+              },
+              {
+                "group": "Guides",
+                "icon": "/assets/icons/guides.svg",
+                "expanded": false,
+                "pages": [
+                  {
+                    "group": "Write a function",
+                    "expanded": true,
+                    "pages": [
+                      "pages/guides/python-function",
+                      "pages/guides/typescript-function",
+                      "pages/guides/go-function",
+                      "pages/guides/rust-function",
+                      "pages/guides/templates",
+                      "pages/guides/image-function"
+                    ]
+                  },
+                  {
+                    "group": "Use it with Filament",
+                    "expanded": true,
+                    "pages": [
+                      "pages/guides/filament-source",
+                      "pages/guides/filament-step",
+                      "pages/guides/enrichment-table"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Concepts",
+                "icon": "/assets/icons/concepts.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/concepts/overview",
+                  "pages/concepts/functions-and-versions",
+                  "pages/concepts/contracts",
+                  "pages/concepts/invocations",
+                  "pages/concepts/runtimes-and-builds",
+                  "pages/concepts/isolation",
+                  "pages/concepts/secrets",
+                  "pages/concepts/logs",
+                  "pages/concepts/architecture"
+                ]
+              },
+              {
+                "group": "Use Alchemy",
+                "icon": "/assets/icons/use.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/usage/web",
+                  "pages/usage/cli",
+                  "pages/usage/http",
+                  "pages/sdks/python",
+                  "pages/sdks/typescript"
+                ]
+              },
+              {
+                "group": "Deploy",
+                "icon": "/assets/icons/deploy.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/deployment/overview",
+                  "pages/deployment/kubernetes",
+                  "pages/deployment/kvm-nodes",
+                  "pages/deployment/configuration",
+                  "pages/deployment/storage",
+                  "pages/deployment/authentication",
+                  "pages/deployment/autoscaling",
+                  "pages/deployment/metrics"
+                ]
+              },
+              {
+                "group": "Reference",
+                "icon": "/assets/icons/reference.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/api-reference/introduction",
+                  "pages/api-reference/functions",
+                  "pages/api-reference/invocations",
+                  "pages/api-reference/secrets",
+                  "pages/api-reference/hosts",
+                  "pages/api-reference/metrics",
+                  "pages/api-reference/http"
+                ]
+              },
+              {
+                "group": "Help",
+                "icon": "/assets/icons/support.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/guides/troubleshooting",
+                  "pages/help/faq",
+                  {
+                    "group": "Contributing",
+                    "pages": [
+                      "pages/contributing/local-development",
+                      "pages/contributing/style-and-testing"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         ]
       }
     ]

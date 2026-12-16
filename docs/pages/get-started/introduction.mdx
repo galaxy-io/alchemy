@@ -1,78 +1,121 @@
 ---
-title: "What is Alchemy?"
-sidebarTitle: "Introduction"
-description: "Alchemy is an open-source (Apache 2.0) runtime by Galaxy for fast, isolated, strongly typed compute functions, each call in its own Firecracker microVM."
+title: "Run any code right beside your data with Alchemy"
+sidebarTitle: "Welcome"
+description: "Alchemy is an open source compute sandbox by Galaxy. Every call runs in its own Firecracker microVM, with typed input and output."
 ---
 
-Alchemy is a runtime for fast, isolated, strongly typed compute functions. It
-is built by [Galaxy](https://www.getgalaxy.io), written in Go, licensed under
-Apache 2.0 and developed in the open on
-[GitHub](https://github.com/galaxy-io/alchemy).
+Alchemy runs your code in a sandbox that sits next to your data. You write a function or bring an image, and every call gets its own microVM.
 
-A function is an OCI image plus a contract. Alchemy builds the image into a
-root filesystem once, boots it once and snapshots the microVM, then starts
-new microVMs from that snapshot and keeps them warm between calls. You can bring your own image, or write a
-handler in Python, TypeScript, Go or Rust and let Alchemy build it on one of
-its runtime images.
+<div className="gx-flow" role="img" aria-label="Your code is checked against its contract, runs in its own microVM, and returns typed output that is recorded">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">You bring</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Code or an image</div><div className="gx-node-sub">Python, TypeScript, Go, Rust</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group gx-flow-2">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Contract</div><div className="gx-node-sub">checks the input</div></div>
+      <div className="gx-flow-arrow" />
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">MicroVM</div><div className="gx-node-sub">one per call</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">You get</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Typed output</div><div className="gx-node-sub">with logs and a record</div></div>
+    </div>
+  </div>
+</div>
 
-## Why Alchemy
-
-- **Isolation per call.** Every invocation runs in its own Firecracker
-  microVM, under Firecracker's jailer, in its own cgroup and as its own
-  unprivileged user. See [Isolation](/pages/concepts/isolation) for
-  what a warm microVM keeps between calls.
-- **Typed contracts.** Each version carries a contract, a JSON Schema or an
-  Arrow schema for its input and output. Alchemy checks the input before any
-  compute is acquired and the output before it reaches the caller.
-- **Full lifecycle records.** Every invocation is recorded with its status,
-  attempts, timings and error, and everything the function writes to stderr
-  is kept as its log.
-
-## How it fits together
-
-The server accepts functions and invocations over a ConnectRPC API and a
-plain HTTP invoke endpoint, and queues every invocation in a NATS JetStream
-stream. Hosts own the KVM machines and take invocations from the queue
-whenever they have a free slot, so a busy fleet makes calls wait rather than
-fail. A host builds a function's root filesystem the first time it takes one
-of its invocations, and a supervisor inside each guest runs the function.
-PostgreSQL stores functions, versions and finished invocations, and NATS
-carries everything between servers and hosts, so any number of servers run
-side by side and nothing is written to the database while a call runs.
-
-The web UI ships inside the server binary and as the npm module
-`@galaxy-io/alchemy-ui` for apps that mount it. Read
-[Architecture](/pages/concepts/architecture) to follow an invocation
-through these pieces.
-
-## Where to go next
+## Start here
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" icon="play" href="/pages/get-started/quickstart">
-    Run Alchemy locally, create a Python function and invoke it.
+  <Card href="/pages/get-started/quickstart">
+    <span className="card-kicker">Start here</span>
+    <span className="card-name">Quickstart</span>
+    Write a Python function, call it and see the call in the web app.
   </Card>
-  <Card title="Write a Python function" icon="python" href="/pages/guides/python-function">
-    Write a handler, give it a contract and call it over HTTP.
+  <Card href="/pages/guides/filament-source">
+    <span className="card-kicker">Guides</span>
+    <span className="card-name">Feed a pipeline from a function</span>
+    Turn any API, search or page into a table Filament loads into your warehouse.
   </Card>
-  <Card title="Concepts" icon="book" href="/pages/concepts/overview">
-    Functions, versions, contracts, invocations and how isolation works.
+  <Card href="/pages/guides/templates">
+    <span className="card-kicker">Guides</span>
+    <span className="card-name">Start from a template</span>
+    Prompt a model, enrich with web search or generate embeddings without starting from a blank file.
   </Card>
-  <Card title="Deployment" icon="server" href="/pages/deployment/overview">
-    Run the server and hosts on Kubernetes with KVM nodes.
-  </Card>
-  <Card title="Installation" icon="download" href="/pages/get-started/installation">
-    The Helm chart and the published container images.
-  </Card>
-  <Card title="API reference" icon="code" href="/pages/api-reference/introduction">
-    Every RPC on the API and the HTTP invoke endpoint.
+  <Card href="/pages/concepts/overview">
+    <span className="card-kicker">Concepts</span>
+    <span className="card-name">How Alchemy works</span>
+    Functions, versions, contracts and invocations in five minutes.
   </Card>
 </CardGroup>
 
-<Card title="Join the Slack community" icon="slack" href="https://join.slack.com/t/galaxy-io-community/shared_invite/zt-45qln0zg5-9CTvKVXugvh3sEhpD6KzJQ">
-  Ask questions, report what breaks, and hear about releases before they land.
-</Card>
+## What you can do
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Run functions</div>
+    <p>Write a handler in Python, TypeScript, Go or Rust, or bring any OCI image. Call it over HTTP.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Run untrusted code safely</div>
+    <p>Every call runs in its own Firecracker microVM, so code from a model or a customer can't reach its neighbors.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Keep pipelines from breaking</div>
+    <p>Each version has a typed contract. Bad input is rejected before any compute is used, and bad output never reaches the caller.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Work with Filament</div>
+    <p>Use a function as a source or as a step inside a pipeline. Rows move as Arrow, with no conversion on the way.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">See every call</div>
+    <p>Each invocation is recorded with its status, attempts, timings and logs.</p>
+  </div>
+</div>
+
+## Use it your way
+
+<CardGroup cols={2}>
+  <Card href="/pages/usage/web">
+    <span className="card-kicker">Point and click</span>
+    <span className="card-name">Web app</span>
+    Write a function in the browser and run it in the workbench.
+  </Card>
+  <Card href="/pages/usage/cli">
+    <span className="card-kicker">Terminal</span>
+    <span className="card-name">CLI</span>
+    Invoke functions, read logs and open a shell in a sandbox.
+  </Card>
+  <Card href="/pages/sdks/python">
+    <span className="card-kicker">Code</span>
+    <span className="card-name">Python and TypeScript</span>
+    Create, ship and call functions from the code you already have.
+  </Card>
+  <Card href="/pages/usage/http">
+    <span className="card-kicker">HTTP</span>
+    <span className="card-name">Plain POST</span>
+    Call a function from any language with one request.
+  </Card>
+</CardGroup>
+
+## Run it your way
+
+| | Best for | What it needs |
+| --- | --- | --- |
+| [Kubernetes](/pages/deployment/kubernetes) | Production | KVM nodes, PostgreSQL and NATS JetStream |
+| [From source](/pages/contributing/local-development) | Trying Alchemy and working on it | An Apple silicon Mac, M3 or later |
+| [Galaxy Cloud](https://docs.getgalaxy.io) | Not running it yourself | A Galaxy account |
+
+Alchemy is licensed under Apache 2.0 and developed in the open on [GitHub](https://github.com/galaxy-io/alchemy).
 
 <Note>
-  Alchemy is pre-1.0. The API, the protos and the chart values may still
-  change between releases.
+  Alchemy is pre-1.0. The API and the chart values may still change between releases.
 </Note>
