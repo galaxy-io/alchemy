@@ -17,7 +17,9 @@ Every Functions and Metrics RPC and `POST /functions/<id>/invoke` require creden
 
 ## How callers map to tenants
 
-The provider resolves each request to a caller and the caller's tenant. A Keycloak organization, a Zitadel organization or the gateway's tenant header. The first time the server sees a tenant, it creates a tenant row for it, and the same for each user within it. Functions, versions, invocations and secrets all belong to a tenant, and a caller sees only their own tenant's.
+The provider resolves each request to a caller and the caller's tenant. A Keycloak organization, a Zitadel organization or the gateway's tenant header.
+
+The first time the server sees a tenant, it creates a tenant row for it, and the same for each user within it. Functions, versions, invocations and secrets all belong to a tenant, and a caller sees only their own tenant's.
 
 A caller is a person or a service account. A service account acts on its own behalf and gets no user row.
 

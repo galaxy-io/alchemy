@@ -52,6 +52,8 @@ An image function's spec has no `source`.
 Create the function with the API or the web app, where you choose **Image** and
 enter the reference.
 
+<div className="shot-slot">Screenshot of the Choose source step with an image reference entered</div>
+
 ```sh Terminal
 jq -n '{
   name: "enrich",
@@ -122,18 +124,13 @@ A host turns the image into a root filesystem once per image digest.
    `rootfsBytes`.
 3. It boots a microVM on it and snapshots it.
 
-The root filesystem is cached on the host under `DATA_DIR` and shared by every
-version on the same digest. One host builds it when the version is created,
-and every other host builds it the first time it takes an invocation of the
-version. That first call on each host pays for the pull and the flattening,
-so a larger image makes it slower and takes more disk on every host.
+The root filesystem is cached on the host under `DATA_DIR` and shared by every version on the same digest. One host builds it when the version is created, and every other host builds it the first time it takes an invocation of the version.
 
-After that, size matters little. An invocation runs on a warm instance of the
-version when one is idle, or restores the version's snapshot. The cost that
-remains on every call is starting the process, which is why an interpreter
-with heavy imports is slower per call than a static binary. Each invocation
-reports how its microVM started as `startKind`: `START_KIND_WARM`,
-`START_KIND_SNAPSHOT_RESTORE` or `START_KIND_COLD_BOOT`.
+That first call on each host pays for the pull and the flattening, so a larger image makes it slower and takes more disk on every host.
+
+After that, size matters little. An invocation runs on a warm instance of the version when one is idle, or restores the version's snapshot.
+
+The cost that remains on every call is starting the process, which is why an interpreter with heavy imports is slower per call than a static binary. Each invocation reports how its microVM started as `startKind`: `START_KIND_WARM`, `START_KIND_SNAPSHOT_RESTORE` or `START_KIND_COLD_BOOT`.
 
 To keep images small, start from a slim base such as the Alchemy runtimes or
 `static:13`, and leave build tools in a separate build stage as the

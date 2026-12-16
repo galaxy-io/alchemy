@@ -271,11 +271,9 @@ are limited to 64 per version and 1 MiB in total, and the runtime runs
       </Tab>
     </Tabs>
 
-    `protocol` is required and `INVOCATION_PROTOCOL_EXEC` is the only one
-    implemented. `timeoutMs`, `maxConcurrency`, `retries` and `resources`
-    are optional on the request. Zero takes the server defaults of a 30 s
-    timeout, no concurrency limit, 1 vCPU and 128 MiB, and an unset
-    `retries` takes 2.
+    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
+
+    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
   </Step>
   <Step title="Wait for the build">
     The first version starts in `BUILDING`. A host pulls the runtime, lays
@@ -341,6 +339,8 @@ digest, so pushing the tag again changes nothing until you create a new
 version. See [Deploy any OCI image](/pages/guides/image-function) for private
 registries.
 
+<div className="shot-slot">Screenshot of the Choose source step with Image selected</div>
+
 <Note>
   With the local setup, push to `localhost:5001` and reference the image as
   `192.168.5.2:5001/...` in the spec. That is the address the hosts in the
@@ -381,6 +381,8 @@ that ran in `Alchemy-Version`. A function that exits non-zero answers `500`
 with its error as JSON, and one that runs past its timeout answers `504`. Open
 the function's **Invocations** tab to read the call's stderr, or use the
 **Workbench** tab to invoke it from the browser.
+
+<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
 
 The same call is `FunctionsService.Invoke` on the API, with the input as
 bytes. See [HTTP invoke](/pages/usage/http) for pinning versions,

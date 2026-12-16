@@ -34,6 +34,8 @@ on the **Invocations** page or with `GetInvocation` for its status, attempts,
 response's `error` field and platform failures as Connect errors with the
 same codes.
 
+<div className="shot-slot">Screenshot of an open invocation showing its failure reason and attempts</div>
+
 ## The version fails to build
 
 `CreateFunction` returns while the version is `BUILDING`. A build that fails
@@ -63,6 +65,8 @@ Some specs are refused before anything builds. `CreateFunction` and
 `CreateFunctionVersion` answer `invalid_argument` or `failed_precondition`
 with messages such as these.
 
+<div className="gx-table-fit">
+
 | Message | Fix |
 |---|---|
 | `spec.protocol is required` | Set `protocol: "INVOCATION_PROTOCOL_EXEC"` |
@@ -73,6 +77,8 @@ with messages such as these.
 | `the server has no artifacts bucket, so functions are built from images only` | Set `ARTIFACTS_BUCKET` on the server, or ship an image |
 | `timeout_ms exceeds the maximum of 300000ms` | A function's timeout is at most 5 minutes |
 | `resources.memory_mib must be between 64 and 8192` | Memory is 64 to 8192 MiB, and vCPUs at most 8 |
+
+</div>
 
 ## The function is not ready
 
@@ -255,12 +261,16 @@ provider. See [Secrets](/pages/concepts/secrets).
 A host checks its machine before it joins. On failure it logs the reason and
 exits with status 1:
 
+<div className="gx-table-fit">
+
 | Log | Fix |
 |---|---|
 | `firecracker driver: kvm: open /dev/kvm: no such file or directory (firecracker needs read-write access to /dev/kvm)` | The node has no KVM. Use bare metal or a VM with nested virtualization, and mount `/dev/kvm` |
 | `firecracker driver: kvm: open /dev/kvm: permission denied (...)` | The process cannot open `/dev/kvm` read-write |
 | `firecracker driver: the host must run as root: ...` | Run the host as root. The chart runs it privileged |
 | `firecracker driver: kernel: ...` | No guest kernel. Set `KERNEL_IMAGE`, or put one at `/var/lib/firecracker/vmlinux-*` |
+
+</div>
 
 On Kubernetes, a host pod that stays `Pending` usually has no node with the
 `alchemy.getgalaxy.io/kvm=true` label. See

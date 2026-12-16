@@ -5,12 +5,13 @@ description: "Call the Alchemy API over ConnectRPC, with its protocols, authenti
 ---
 
 Alchemy's API is [ConnectRPC](https://connectrpc.com), generated from the
-protobuf definitions in `protos/functions/v1/` and `protos/metrics/v1/`.
-The server mounts three services on one listener.
+protobuf definitions under `protos/`.
+The server mounts four services on one listener.
 
 | Service | What it covers |
 |---|---|
 | `functions.v1.FunctionsService` | Functions, versions, runtimes, invocations, logs and hosts |
+| `sandboxes.v1.SandboxesService` | Sandboxes, their commands and terminal sessions |
 | `metrics.v1.MetricsService` | Read-only aggregations over invocations, and the live queue |
 | `auth.v1.AuthService` | Sign-in, members and service accounts, from `github.com/galaxy-io/modules/identity` |
 
@@ -106,12 +107,9 @@ provider.
 
 ## Tenancy
 
-The tenant comes from the caller. A token's organization (or the gateway's
-tenant header) resolves to an Alchemy tenant, created on first sight. With
-authentication disabled, every request uses the built-in default tenant.
-Request bodies never select a tenant. Functions, versions, invocations,
-instances, secrets and metrics are scoped to it. `ListHosts` and `GetHost`
-report the cluster's hosts, which every tenant of the deployment shares.
+The tenant comes from the caller. A token's organization (or the gateway's tenant header) resolves to an Alchemy tenant, created on first sight. With authentication disabled, every request uses the built-in default tenant.
+
+Request bodies never select a tenant. Functions, versions, invocations, instances, secrets and metrics are scoped to it. `ListHosts` and `GetHost` report the cluster's hosts, which every tenant of the deployment shares.
 
 ## Pagination
 
@@ -167,6 +165,9 @@ Some specifics worth knowing.
   </Card>
   <Card title="Invocations" href="/pages/api-reference/invocations">
     Invoking, reading invocation records, streaming logs and live transitions.
+  </Card>
+  <Card title="Sandboxes" href="/pages/api-reference/sandboxes">
+    Long-lived microVMs, the commands you run in them and terminal sessions.
   </Card>
   <Card title="Hosts" href="/pages/api-reference/hosts">
     The live hosts and the microVMs they are running.

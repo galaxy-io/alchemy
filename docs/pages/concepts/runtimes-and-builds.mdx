@@ -49,12 +49,9 @@ which come from the runtime image. Nothing is installed at build time.
 | Total size | 1 MiB |
 | Path | Relative, clean, unique, at most 255 bytes |
 
-The server packs the files into a tar under `app/`, sorted by path with fixed
-timestamps and modes, so the same files always give the same digest. It keeps
-the archive in the artifacts bucket (`ARTIFACTS_BUCKET`) at
-`<tenant>/layers/<sha256>.tar` and leaves the spec naming the archive, with each
-file's path and size but not its content. A server without an artifacts bucket
-refuses a `source` with `FAILED_PRECONDITION`.
+The server packs the files into a tar under `app/`, sorted by path with fixed timestamps and modes, so the same files always give the same digest.
+
+It keeps the archive in the artifacts bucket (`ARTIFACTS_BUCKET`) at `<tenant>/layers/<sha256>.tar` and leaves the spec naming the archive, with each file's path and size but not its content. A server without an artifacts bucket refuses a `source` with `FAILED_PRECONDITION`.
 
 ## Compiled runtimes
 
@@ -98,11 +95,9 @@ A build turns a version into an **artifact** on one host.
 
 No container daemon is involved. Firecracker only sees the two ext4 files.
 
-When a version is created, the server sends its build to the least busy live
-host, and the version is `READY` once that host is done. Every other host builds
-the artifact itself the first time it takes one of the version's invocations,
-from the image pinned to its digest, so a tag that moved since never changes
-what runs. Invocations that arrive during that build wait for it.
+When a version is created, the server sends its build to the least busy live host, and the version is `READY` once that host is done.
+
+Every other host builds the artifact itself the first time it takes one of the version's invocations, from the image pinned to its digest, so a tag that moved since never changes what runs. Invocations that arrive during that build wait for it.
 
 The artifact's id hashes the version and everything that went into it. The
 image digest, the command, `env`, the layers, the resources and the secret names.

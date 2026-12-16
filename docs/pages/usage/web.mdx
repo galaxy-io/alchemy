@@ -1,122 +1,196 @@
 ---
-title: "Use the web UI"
-sidebarTitle: "Web UI"
-description: "Create functions, ship versions, run them in the workbench, triage invocations and watch hosts from Alchemy's web UI."
+title: "Alchemy web app"
+sidebarTitle: "Web app"
+description: "Create functions, ship versions, run them in the workbench, work in sandboxes, triage invocations and watch hosts from Alchemy's web app."
 ---
 
-The web app is served by the server at `/` on the same port as the API, 8780 by default. Release images of the server embed it. In local development, `just dev` runs it on [localhost:5174](http://localhost:5174) and proxies the API to the server.
+The web app ships inside the Alchemy server and opens at its root, port `8780` by default. Everything it does goes through the [API](/pages/api-reference/introduction).
 
-The sidebar has four sections. Observability, Functions, Hosts and Invocations. `/` opens Observability. Every view keeps its state in the URL, so a link to a filtered list, a selected version or an open invocation reopens exactly that view.
+<CardGroup cols={3}>
+  <Card title="Functions" href="#functions">
+    Write code, ship versions and run them in the workbench.
+  </Card>
+  <Card title="Workbench" href="#workbench">
+    Run a version from the browser and read its log.
+  </Card>
+  <Card title="Sandboxes" href="#sandboxes">
+    Start a microVM and work in its terminal.
+  </Card>
+  <Card title="Invocations" href="#invocations">
+    Find a call and read its outcome and log.
+  </Card>
+  <Card title="Observability" href="#observability">
+    Traffic, latency and cold starts over time.
+  </Card>
+  <Card title="Hosts" href="#hosts">
+    The machines running your code right now.
+  </Card>
+</CardGroup>
+
+Every view keeps its state in the URL, so a link to a filtered list, a version or an open invocation reopens exactly that.
 
 ## Functions
 
-**Functions** lists every function as a card with its current version, invocations in the last 24 hours, success rate, mean duration and its last ten statuses. The search box filters the list and is kept in `?q=`.
+**Functions** lists every function as a card with its current version, calls in the last 24 hours, success rate, mean duration and last ten statuses.
+
+<div className="shot-slot">Screenshot of the Functions page with a card for each function</div>
 
 ### Create a function
 
-**New function** opens a wizard with these steps.
+**New function** opens a wizard.
 
-<Steps titleSize="h3">
-  <Step title="Choose source">
-    Pick **Code** and a language to write the handler in the browser, or **Image** and an OCI image reference. Under the source, the Environment section holds Variables, which go to the version's `spec.env`, and Secrets, which are stored apart from the spec. Advanced holds the Command.
-  </Step>
-  <Step title="Define contract">
-    Write the input and output schemas, as JSON Schema or as Arrow fields. See [Contracts](/pages/concepts/contracts).
-  </Step>
-  <Step title="Write code">
-    Code only. One tab per file over a full height editor, seeded with a handler generated from the contract.
-  </Step>
-  <Step title="Set resources">
-    vCPUs, memory, timeout, max concurrency and retries.
-  </Step>
-  <Step title="Name function">
-    A name and an optional description.
-  </Step>
-</Steps>
+| Step | What you do |
+| --- | --- |
+| Choose source | Pick **Code** and a language, **Template**, or **Image** and an OCI reference. Variables, secrets and the command are set here too |
+| Define contract | Write the input and output as JSON Schema or as Arrow fields |
+| Write code | Code only. One tab per file, seeded with a handler that matches the contract |
+| Set resources | vCPUs, memory, timeout, max concurrency and retries |
+| Name function | A name and an optional description |
 
-A secret's value is never shown again once it is entered. The Settings spec JSON holds references only.
+<div className="shot-slot">Screenshot of the New function wizard on the Choose source step</div>
 
-## Function detail
+A secret's value is never shown again once you enter it.
 
-A function page has a heading with a version select, a banner while a version builds, and two actions. **New version** opens the same wizard without the name step. **Invoke** opens the workbench and is disabled until the function has a ready version. `?version=` selects the version the heading, workbench, contract and settings show.
+### A function's page
+
+The heading has a version picker, **New version** and **Invoke**. A banner shows while a version builds.
 
 | Tab | What it shows |
-|---|---|
-| Overview | KPIs for the last 24 hours and the function's invocations |
+| --- | --- |
+| Overview | The last 24 hours in numbers, and the function's calls |
 | Workbench | The version's files, an editor and the result of a run |
-| Contract | The input and output schemas as read-only type signatures, each with a copy button for the source schema |
-| Versions | Every version with its status, image, vCPUs, memory, build time and creation time |
-| Invocations | The function's invocations, filtered by status and timeframe |
+| Contract | The input and output as read-only type signatures |
+| Versions | Every version with its status, image, resources and build time |
+| Invocations | The function's calls, filtered by status and timeframe |
 | Settings | General, Limits, Runtime and Danger zone |
+
+<div className="shot-slot">Screenshot of a function page on the Overview tab</div>
 
 ### Workbench
 
-The file tree lists the version's source files first, then `input.json`, `contract/input.json`, `contract/output.json` and `spec.json`. Source files and `input.json` are editable, the rest are read-only. `?file=` selects a file.
-
-**Run** (or `⌘↵`) invokes the ready version with `input.json`. The result shows the invocation id, which opens its drawer, the outcome, the output and a resizable logs strip. On a failure the outcome shows the reason and one line per contract violation, with its path and message.
-
-**Build** ships edited source files as a new version. Builds run on a host, and the function page polls while a version is building.
-
-### Versions
-
-Expand a row to see the image digest, contract, files with their runtime, command, timeout and root filesystem size. Each row's menu has these actions.
+The workbench runs a ready version from the browser.
 
 <div className="gx-points">
   <div>
-    <div className="gx-point-label">Open in workbench</div>
-    <p>, for a ready version.</p>
+    <div className="gx-point-label">Files</div>
+    <p>Your source files, then <code>input.json</code>, the contract and the spec. Source files and the input are editable.</p>
   </div>
   <div>
-    <div className="gx-point-label">View contract</div>
-    <p>- <strong>Retry build</strong>, for a failed version.</p>
+    <div className="gx-point-label">Run</div>
+    <p>Calls the version with <code>input.json</code>. You get the outcome, the output, the log and a link to the invocation. A failure lists each contract violation with its path.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Build</div>
+    <p>Ships your edited files as a new version.</p>
   </div>
 </div>
 
-See [Functions and versions](/pages/concepts/functions-and-versions) for what a version is and how it builds.
+<div className="shot-slot">Screenshot of the Workbench with a handler, an input and a successful run</div>
+
+### Versions
+
+Expand a row to see the image digest, contract, files, command, timeout and root filesystem size. A row's menu opens the version in the workbench, shows its contract or retries a failed build.
+
+<div className="shot-slot">Screenshot of the Versions tab with one version expanded</div>
 
 ### Settings
 
 | Section | What you can change |
-|---|---|
-| General | The function's name and description. The ID is shown with a copy button. Callers invoke by id, so renaming is safe |
-| Limits | vCPUs, memory, timeout, max concurrency and retries. Invocations past max concurrency wait in the queue |
+| --- | --- |
+| General | The name and description. Callers invoke by ID, so renaming is safe |
+| Limits | vCPUs, memory, timeout, max concurrency and retries |
 | Runtime | The version's spec as JSON, read-only |
 | Danger zone | Delete the function |
 
+## Sandboxes
+
+**Sandboxes** lists every [sandbox](/pages/concepts/sandboxes) with its status, image and resources. **Create** starts a new one.
+
+<div className="shot-slot">Screenshot of the Sandboxes page with running and stopped sandboxes</div>
+
+A sandbox's page has a terminal and a panel beside it.
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Terminal</div>
+    <p>A shell in the sandbox. Reconnect when a session ends.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Details</div>
+    <p>Image, resources, disk, outbound access, host and environment.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Usage and uptime</div>
+    <p>What the sandbox is using now, when it was created and started, and how long it has run.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Start, stop and delete</div>
+    <p>Stopping keeps the disk. Deleting removes it and can't be undone.</p>
+  </div>
+</div>
+
+<div className="shot-slot">Screenshot of a sandbox page with a shell session and the details panel</div>
+
 ## Invocations
 
-**Invocations** lists every invocation in the tenant, newest first. Filter by status and by timeframe (1 hour, 24 hours or 7 days). Both are kept in the URL.
+**Invocations** lists every call, newest first. Filter by status and by the last hour, 24 hours or 7 days.
 
-Click a row to open the invocation drawer, which `?invocationId=` keeps open across reloads. It shows these.
+<div className="shot-slot">Screenshot of the Invocations page filtered to failed calls</div>
 
-- The outcome, with the failure reason and contract violations when there are any, and a phase bar of where the time went.
-- Facts. Function, version, call (sync or async), attempts, start kind, instance and creation time.
-- The logs, as a resizable strip at the bottom. For an invocation that retried, an attempt select switches between each attempt's log (`?invocationAttempt=`).
+Select a row to open the call.
 
-Statuses are Queued, Starting, Running, Succeeded, Failed, Errored, Canceled and Rejected. See [Invocations](/pages/concepts/invocations) for what each means and [Logs](/pages/concepts/logs) for where logs are kept.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Outcome</div>
+    <p>The result, the failure reason and any contract violations, with a bar showing where the time went.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Facts</div>
+    <p>Function, version, sync or async, attempts, start kind, instance and creation time.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Logs</div>
+    <p>What the function wrote to stderr. A call that retried has a log for each attempt.</p>
+  </div>
+</div>
+
+<div className="shot-slot">Screenshot of an open invocation with its outcome, phase bar and log</div>
+
+A call is Queued, Starting, Running, Succeeded, Failed, Errored, Canceled or Rejected. [Invocations](/pages/concepts/invocations) says what each means.
 
 ## Observability
 
-**Observability** is the dashboard. From the top.
+**Observability** is the dashboard, and the page the app opens on.
 
-- A KPI row. Invocations running now, a count per final status, average duration, average acquire time and the share of warm starts.
-- Invocations by status over the timeframe.
-- Mean latency by start kind, cold boot or snapshot restore.
-- A weekday by hour traffic heatmap, filled by volume or by cold boots.
-- History, an infinite invocations table for the timeframe that takes over the scroll.
+| Panel | What it shows |
+| --- | --- |
+| Numbers | Calls running now, a count per final status, average duration, average wait for a microVM and the share of warm starts |
+| Invocations | Calls by status over the timeframe |
+| Latency | Mean latency by start kind, cold boot or snapshot restore |
+| Heatmap | Traffic by weekday and hour, by volume or by cold boots |
+| History | Every call in the timeframe |
 
-Click a bucket or a status in the invocations chart to filter History to it. The page refreshes on an interval you pick, from every minute to every hour.
+<div className="shot-slot">Screenshot of the Observability dashboard with a day of traffic</div>
+
+Select a bar or a status in the chart to filter History to it. The page refreshes on the interval you pick.
 
 ## Hosts
 
-**Hosts** shows one card per live host.
+**Hosts** shows a card for each live host, with a map of its slots, its capacity and what it runs on. A busy slot opens the call it is running. Below the cards, a table lists every microVM with its function, version, start kind, resources and age.
 
-- A slot map. A busy slot opens the invocation it runs.
-- Capacity. Instances, committed memory, cached images and root filesystem cache size.
-- Runtime. Uptime, Firecracker version and kernel.
-
-Below the cards, the Instances table lists every microVM with its status, function, version, start kind, vCPUs, memory and age.
+<div className="shot-slot">Screenshot of the Hosts page with slot maps and the instances table</div>
 
 ## Command palette
 
-The command palette goes to any section, opens a function by name and starts **New function**. In the standalone app it also switches between the dark and light themes.
+The command palette jumps to any section, opens a function by name and starts **New function**.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" href="/pages/get-started/quickstart">
+    Create and call your first function.
+  </Card>
+  <Card title="CLI" href="/pages/usage/cli">
+    The same work from your terminal.
+  </Card>
+</CardGroup>

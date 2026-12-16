@@ -17,7 +17,8 @@ for p in sys.argv[1:]:
     if k: issues.append(f'{k} semicolons/dashes')
     c=len(re.findall(r'[a-z]:\s*$|[a-z]: [A-Za-z]',prose,flags=re.M))
     if c: issues.append(f'{c} colons in prose')
-    paras=[x for x in re.split(r'\n\s*\n',prose) if x.strip() and not x.strip().startswith(('#','-','*','1.'))]
+    paras=[x for x in re.split(r'\n\s*\n',re.sub(r'<div className="gx-(?:points|flow|facts)".*?\n</div>','',fm,flags=re.S)) if x.strip() and not x.strip().startswith(('#','-','*','1.','|','<'))]
+    paras=[re.sub(r'\]\([^)]*\)','',re.sub(r'<[^>]+>','',re.sub(r'`[^`]*`','',x))) for x in paras]
     lp=sum(1 for x in paras if len(x.split())>60)
     if lp: issues.append(f'{lp} long paragraphs')
     st=len(re.findall(r'<Step ',t))

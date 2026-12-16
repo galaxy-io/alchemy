@@ -33,3 +33,9 @@ html:root {
 #content pre.shiki span[style*="#E36209"] { color: #B4530A !important; }            /* parameters */
 #content pre.shiki span[style*="#22863A"] { color: #1F7A53 !important; }            /* keys and tags */
 #content pre.shiki span[style*="#6A737D"] { color: var(--gx-subtle) !important; font-style: normal; } /* comments */
+
+/* On a phone, a long code value in a table breaks anywhere, so no table
+   pushes the page wider than the screen. */
+@media (max-width: 767px) {
+  #content table code, #content .gx-pivot code { overflow-wrap: anywhere !important; word-break: break-word !important; white-space: normal !important; }
+}

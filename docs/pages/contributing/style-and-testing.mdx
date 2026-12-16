@@ -72,13 +72,9 @@ just proto     # Go stubs and the OpenAPI specs into api/
 just ui-gen    # TypeScript clients into ui/src/gen/
 ```
 
-`just proto-check` fails if `api/` is out of date. Do not regenerate the SDKs
-by hand. When `api/openapi.json`, `api/auth.openapi.json` or `fern/` changes on
-`main`, the SDKs workflow runs Fern and opens a pull request with the new
-clients under `sdks/`. The UI job in CI runs on
-any change under `protos/`, so a proto change without a fresh `ui/src/gen/`
-shows up there. A new service also needs a proxy entry in
-`ui/vite.config.ts`.
+`just proto-check` fails if `api/` is out of date. Do not regenerate the SDKs by hand. When `api/openapi.json`, `api/auth.openapi.json` or `fern/` changes on `main`, the SDKs workflow runs Fern and opens a pull request with the new clients under `sdks/`.
+
+The UI job in CI runs on any change under `protos/`, so a proto change without a fresh `ui/src/gen/` shows up there. A new service also needs a proxy entry in `ui/vite.config.ts`.
 
 ## Changing the database
 

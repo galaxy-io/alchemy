@@ -16,12 +16,12 @@ sends each piece two ways at once.
 
 <div className="gx-points">
   <div>
-    <div className="gx-point-label">to NATS</div>
-    <p>, on <code>logs.&lt;tenant&gt;.&lt;invocation&gt;</code> for the first attempt and <code>logs.&lt;tenant&gt;.&lt;invocation&gt;.&lt;attempt&gt;</code> for later ones, where the <code>LOGS</code> stream keeps the latest pieces for live and recent reads,</p>
+    <div className="gx-point-label">To NATS</div>
+    <p>On a subject for each invocation, with the attempt number added for later attempts. The <code>LOGS</code> stream keeps the latest pieces for live and recent reads.</p>
   </div>
   <div>
-    <div className="gx-point-label">to the logs bucket</div>
-    <p>, gzipped and uploaded in 5 MiB parts, completed when the attempt ends.</p>
+    <div className="gx-point-label">To the logs bucket</div>
+    <p>Gzipped and uploaded in 5 MiB parts, completed when the attempt ends.</p>
   </div>
 </div>
 
@@ -31,6 +31,8 @@ the upload. The function never sees an error.
 
 The last 4 KiB of stderr also go into the error message of an attempt that
 exited non-zero, so a crash explains itself in the invocation's record.
+
+<div className="shot-slot">Screenshot of an invocation with its log strip open</div>
 
 ## Live logs on NATS
 

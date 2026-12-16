@@ -56,13 +56,9 @@ A function with `network: EGRESS` reaches the internet and nothing else.
 A host that cannot set egress up, for lack of `ip` or `nft`, starts anyway and
 fails `EGRESS` invocations with the reason.
 
-Inside, the supervisor is PID 1. It overlays the layer drive on the root
-filesystem read-only, mounts `/proc`, `/sys`, and a tmpfs on `/tmp` and `/run`,
-and runs the function as one process per invocation, as the `alchemy` user
-(uid 10001), unable to regain root through setuid files. An invocation cannot
-tamper with the supervisor or the next invocation on a warm instance. Only an
-image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its
-own `USER`.
+Inside, the supervisor is PID 1. It overlays the layer drive on the root filesystem read-only, mounts `/proc`, `/sys`, and a tmpfs on `/tmp` and `/run`, and runs the function as one process per invocation, as the `alchemy` user (uid 10001), unable to regain root through setuid files.
+
+An invocation cannot tamper with the supervisor or the next invocation on a warm instance. Only an image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its own `USER`.
 
 ## The jailer
 
@@ -88,22 +84,18 @@ removes its cgroup, its jail and its uid.
 
 ## Snapshot restore
 
-After a version builds, the host boots it once, waits for the supervisor to
-start, pauses the microVM and writes a full snapshot of its memory and device
-state. Each new instance restores that snapshot instead of booting a kernel. The
-memory file is shared read-only between restores, and each restore maps it
-privately, so what one instance writes no other sees.
+After a version builds, the host boots it once, waits for the supervisor to start, pauses the microVM and writes a full snapshot of its memory and device state.
+
+Each new instance restores that snapshot instead of booting a kernel. The memory file is shared read-only between restores, and each restore maps it privately, so what one instance writes no other sees.
 
 A snapshot is only good for the Firecracker, kernel and supervisor it was taken
 with, so the cache is keyed by those three and older snapshots are dropped when
 a host starts. A restore that fails falls back to a cold boot. `SNAPSHOTS_ENABLED`
 turns snapshots off.
 
-Every instance restored from one snapshot wakes with the same kernel random
-state and the clock of the moment it was taken. Before each invocation the
-supervisor corrects the guest clock when it is more than a second off the
-host's, and reseeds the kernel's random generator from the virtio-rng device, so
-two instances never hand out the same random bytes.
+Every instance restored from one snapshot wakes with the same kernel random state and the clock of the moment it was taken.
+
+Before each invocation the supervisor corrects the guest clock when it is more than a second off the host's, and reseeds the kernel's random generator from the virtio-rng device, so two instances never hand out the same random bytes.
 
 ## Memory and vCPU budgeting
 

@@ -58,12 +58,9 @@ Recipes that run per module set `GOWORK=off`.
 | Server | `just server [mode]` | On the Mac with `go run ./cmd/server`, on `:8780` |
 | UI | `just ui` | Vite on `:5174`, proxying the API to `:8780` |
 
-`just host` cross-compiles the host and supervisor into `bin/linux-arm64/`
-first, then stops any running hosts and starts `count` new ones (1 by
-default) with `memory` MiB each (512). `warm` is how long an instance is kept
-for reuse (`5m`, and `0s` always cold boots) and `prewarm` how many to keep
-booted per function (0). `just dev` passes the same arguments after its mode
-and defaults to 3 hosts. The hosts reach Compose at `host.lima.internal`.
+`just host` cross-compiles the host and supervisor into `bin/linux-arm64/` first, then stops any running hosts and starts `count` new ones (1 by default) with `memory` MiB each (512).
+
+`warm` is how long an instance is kept for reuse (`5m`, and `0s` always cold boots) and `prewarm` how many to keep booted per function (0). `just dev` passes the same arguments after its mode and defaults to 3 hosts. The hosts reach Compose at `host.lima.internal`.
 
 The VM keeps the packages from the `lima.yaml` it was created with. When
 `lima.yaml` changes, or a host logs that it needs a tool such as `conntrack`,

@@ -49,12 +49,9 @@ counted from the moment the function receives its input.
 
 ## Concurrency
 
-A function's `max_concurrency` caps how many of its invocations run at once
-across every host. A host takes one of the function's seats before it runs an
-invocation and gives it back when the invocation ends. When every seat is held,
-the invocation goes back to the queue for 250 to 500 ms and waits its turn. A
-build holds no seat, and a seat a dead host held is free again within 30
-seconds.
+A function's `max_concurrency` caps how many of its invocations run at once across every host. A host takes one of the function's seats before it runs an invocation and gives it back when the invocation ends.
+
+When every seat is held, the invocation goes back to the queue for 250 to 500 ms and waits its turn. A build holds no seat, and a seat a dead host held is free again within 30 seconds.
 
 ## Retries
 
@@ -63,12 +60,9 @@ the platform could not run it. A function's `retries`, 2 by default and at most
 10, is how many more times that may happen. A call can set its own with the
 `Alchemy-Retries` header or the `retries` field.
 
-The wait before the next attempt starts at `RETRY_BACKOFF`, 1 second, and is
-five times longer after each failure, up to `RETRY_BACKOFF_MAX`, 5 minutes, give
-or take a fifth for jitter. So the defaults wait about 1s, 5s, 25s and so on. A
-retry happens only while the deadline leaves room for the backoff and one more
-full timeout. Between attempts the invocation is `PENDING` again, with the
-failed attempt's error on it.
+The wait before the next attempt starts at `RETRY_BACKOFF`, 1 second, and is five times longer after each failure, up to `RETRY_BACKOFF_MAX`, 5 minutes, give or take a fifth for jitter.
+
+So the defaults wait about 1s, 5s, 25s and so on. A retry happens only while the deadline leaves room for the backoff and one more full timeout. Between attempts the invocation is `PENDING` again, with the failed attempt's error on it.
 
 An input or output that breaks the contract never runs again. A host that has
 no room for an invocation hands it back to the queue for another host, and that

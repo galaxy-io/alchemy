@@ -31,7 +31,9 @@ flowchart LR
     host -->|result| server
 ```
 
-The server that accepts a call holds it in memory and waits for its result. Hosts publish each invocation's record to a JetStream stream when it ends, and the servers write records to PostgreSQL in batches, so nothing is written to the database while an invocation runs. A call only reads its function and version. A busy fleet makes calls wait in the queue rather than fail. See [Architecture](/pages/concepts/architecture).
+The server that accepts a call holds it in memory and waits for its result. Hosts publish each invocation's record to a JetStream stream when it ends, and the servers write records to PostgreSQL in batches, so nothing is written to the database while an invocation runs.
+
+A call only reads its function and version. A busy fleet makes calls wait in the queue rather than fail. See [Architecture](/pages/concepts/architecture).
 
 ## What scales how
 

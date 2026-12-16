@@ -20,11 +20,20 @@ A function runs once and goes away. A sandbox is a microVM that stays up and kee
 
 <Steps titleSize="h3">
   <Step title="Create it">
-    ```sh Terminal
-    alchemy sandbox create --name dev
-    ```
+    <Tabs>
+      <Tab title="CLI">
+        ```sh Terminal
+        alchemy sandbox create --name dev
+        ```
+      </Tab>
+      <Tab title="Web app">
+        Open **Sandboxes** and choose **Create**. Name it, pick an image or keep the default, set its resources and **Outbound access**, and create it.
 
-    The command returns once the sandbox is running. With no `--image` it boots the default sandbox image, an Ubuntu 24.04 with `git` and `curl`.
+        <div className="shot-slot">Screenshot of the Create sandbox dialog</div>
+      </Tab>
+    </Tabs>
+
+    It is ready once it shows as running. With no image it boots the default, an Ubuntu 24.04 with `git` and `curl`, on one vCPU with 512 MiB of memory and a 10 GiB disk.
   </Step>
 
   <Step title="Run a command">
@@ -37,11 +46,20 @@ A function runs once and goes away. A sandbox is a microVM that stays up and kee
   </Step>
 
   <Step title="Open a shell">
-    ```sh Terminal
-    alchemy sandbox shell dev
-    ```
+    <Tabs>
+      <Tab title="CLI">
+        ```sh Terminal
+        alchemy sandbox shell dev
+        ```
 
-    You get a login shell that follows your window's size. Add a command after `--` to run that in place of the shell.
+        You get a login shell that follows your window's size. Add a command after `--` to run that in place of the shell.
+      </Tab>
+      <Tab title="Web app">
+        Open the sandbox. Its page has a terminal on one side and its details and usage on the other.
+
+        <div className="shot-slot">Screenshot of a sandbox page with an open shell and the details panel</div>
+      </Tab>
+    </Tabs>
   </Step>
 
   <Step title="Stop, start and delete">
@@ -70,13 +88,13 @@ A function runs once and goes away. A sandbox is a microVM that stays up and kee
 
 Every command takes a sandbox's name or its ID. `alchemy sandbox ls` lists them, and the **Sandboxes** page in the web app shows the same list.
 
-<div className="shot-slot">Screenshot of the Sandboxes page in the web app</div>
+<div className="shot-slot">Screenshot of the Sandboxes page listing sandboxes with their status</div>
 
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Isolation" href="/pages/concepts/isolation">
-    What a microVM can and can't reach.
+  <Card title="Sandboxes" href="/pages/concepts/sandboxes">
+    Statuses, defaults and how a sandbox differs from a function.
   </Card>
   <Card title="CLI" href="/pages/usage/cli">
     Every command, context and flag.

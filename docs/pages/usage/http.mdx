@@ -48,7 +48,9 @@ A successful call answers `200` with the output in the same content type. These 
 | `Alchemy-Attempts` | How many runs the result took, when it was retried |
 | `Alchemy-Replayed` | `true` when the result is an earlier call's, replayed for its idempotency key |
 
-When every host is busy, the call waits in the queue. A call over plain HTTP waits for up to the server's `INVOKE_DEADLINE`, 5 minutes by default. A function's max concurrency also caps how many of its calls run at once, and the rest wait. To set a deadline per call, use `FunctionsService.Invoke` with a Connect or gRPC timeout instead. The server caps it at `INVOKE_MAX_DEADLINE`.
+When every host is busy, the call waits in the queue. A call over plain HTTP waits for up to the server's `INVOKE_DEADLINE`, 5 minutes by default.
+
+A function's max concurrency also caps how many of its calls run at once, and the rest wait. To set a deadline per call, use `FunctionsService.Invoke` with a Connect or gRPC timeout instead. The server caps it at `INVOKE_MAX_DEADLINE`.
 
 ## Pin a version
 
@@ -63,7 +65,9 @@ The version must be ready. A version that is still building or that failed answe
 
 ## Retry safely
 
-Add an `Idempotency-Key` header, up to 255 bytes, to make a call safe to retry. The first call with a key runs the function. A later call with the same key, within the server's idempotency window (24 hours by default), runs nothing and answers with the first call's result, with `Alchemy-Replayed: true`. If the first call is still running, the later one waits for it.
+Add an `Idempotency-Key` header, up to 255 bytes, to make a call safe to retry. The first call with a key runs the function.
+
+A later call with the same key, within the server's idempotency window (24 hours by default), runs nothing and answers with the first call's result, with `Alchemy-Replayed: true`. If the first call is still running, the later one waits for it.
 
 ```sh Terminal
 curl https://alchemy.example.com/functions/<function-id>/invoke \

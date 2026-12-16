@@ -264,10 +264,9 @@ and nothing is installed.
       </Tab>
     </Tabs>
 
-    `protocol` is required and `INVOCATION_PROTOCOL_EXEC` is the only one
-    implemented. Leave `timeoutMs`, `maxConcurrency`, `retries` and
-    `resources` out to take the defaults. A 30 s timeout, no concurrency
-    limit, 2 retries, 1 vCPU and 128 MiB.
+    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
+
+    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
   </Step>
   <Step title="Wait for the build">
     The version starts in `BUILDING` and turns `READY` once a host has built
@@ -329,6 +328,8 @@ In the web app, choose **Image** and enter the reference. The version runs the
 digest the tag resolved to when it was built. See
 [Deploy any OCI image](/pages/guides/image-function) for private registries.
 
+<div className="shot-slot">Screenshot of the Choose source step with Image selected</div>
+
 ## Call it
 
 POST the input to `/functions/<function-id>/invoke` with the contract's
@@ -366,6 +367,8 @@ that throws answers `500` with the error as JSON, and one past its timeout
 answers `504`. The function's **Invocations** tab shows each call with its
 stderr, and the **Workbench** tab invokes it from the browser. See
 [HTTP invoke](/pages/usage/http) for versions, retries and async calls.
+
+<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
 
 ## Next steps
 
