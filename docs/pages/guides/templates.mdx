@@ -190,7 +190,7 @@ A template is a working function you make your own. Each one takes a record, cal
     <div className="shot-slot">Screenshot of the New function wizard with the four template cards</div>
   </Step>
   <Step title="Shape the contract">
-    Pick JSON Schema or Arrow. Edit the sample input to the record you send and the output to the fields you want back.
+    Pick Arrow or JSON Schema. Edit the sample input to the record you send and the output to the fields you want back.
   </Step>
   <Step title="Edit the constants">
     Change the constants at the top of `handler.py` to match the contract. Leave the rest of the handler alone.
@@ -205,15 +205,15 @@ A template is a working function you make your own. Each one takes a record, cal
   </Step>
 </Steps>
 
-## JSON Schema or Arrow
+## Arrow or JSON Schema
 
 Every template has a handler for both contract kinds. Pick by how you will call it.
 
-| | JSON Schema | Arrow |
+| | Arrow | JSON Schema |
 | --- | --- | --- |
-| Takes | One record | A batch of rows |
-| Returns | The new fields | The same rows with the new columns added |
-| Use it for | Calls from your app or over HTTP | A step in a [Filament pipeline](/pages/guides/filament-step) |
+| Takes | A batch of rows | One record |
+| Returns | The same rows with the new columns added | The new fields |
+| Use it for | A step in a [Filament pipeline](/pages/guides/filament-step) | Calls from your app or over HTTP |
 
 An Arrow template returns every column it was sent, so it drops straight into a pipeline. [Build an enrichment table](/pages/guides/enrichment-table) walks through one end to end.
 

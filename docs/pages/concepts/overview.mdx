@@ -37,7 +37,7 @@ Alchemy has two building blocks, [functions](/pages/functions/overview) and [san
 | --- | --- |
 | **Function** | A named handle that callers invoke. It owns the timeout, concurrency, resources and retries every version runs with. |
 | **Version** | A numbered build of a function that never changes. The newest ready one is the current version. |
-| **Contract** | A version's typed input and output, as JSON Schema or Arrow. Every call is checked against it both ways. |
+| **Contract** | A version's typed input and output, as Arrow or JSON Schema. Every call is checked against it both ways. |
 | **Invocation** | One call with one input. It has an ID, a status and a record that outlives it. |
 | **Attempt** | One run of an invocation. A failed attempt that can be retried is followed by another. |
 | **Sandbox** | A microVM that stays up and keeps its disk, for work that spans many commands. |

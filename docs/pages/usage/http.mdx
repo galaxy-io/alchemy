@@ -18,21 +18,21 @@ Send the input with the content type the function's contract takes.
 
 | Contract | Content-Type |
 |---|---|
-| JSON Schema | `application/json` |
 | Arrow | `application/vnd.apache.arrow.stream` |
+| JSON Schema | `application/json` |
 
 <CodeGroup>
-
-```sh JSON
-curl https://alchemy.example.com/functions/<function-id>/invoke \
-  -H 'Content-Type: application/json' \
-  -d '{"id":"abc"}'
-```
 
 ```sh Arrow
 curl https://alchemy.example.com/functions/<function-id>/invoke \
   -H 'Content-Type: application/vnd.apache.arrow.stream' \
   --data-binary @input.arrows
+```
+
+```sh JSON
+curl https://alchemy.example.com/functions/<function-id>/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"abc"}'
 ```
 
 </CodeGroup>

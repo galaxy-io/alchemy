@@ -1,7 +1,7 @@
 ---
 title: "Write a Python function"
 sidebarTitle: "Python"
-description: "Write a Python handler for the python:3.13 runtime, deploy it from source or as an image with a JSON Schema or Arrow contract, and invoke it."
+description: "Write a Python handler for the python:3.13 runtime, deploy it from source or as an image with an Arrow or JSON Schema contract, and invoke it."
 ---
 
 A Python function is a handler that reads its input on stdin and writes its output on stdout. Alchemy runs it two ways.
@@ -25,20 +25,43 @@ A Python function is a handler that reads its input on stdin and writes its outp
 
 ## Write the handler
 
-This is the runtime's JSON Schema starter, which the web app also offers. It
-reads one value, returns it unchanged and lets any exception exit non-zero.
+Start from the runtime's starter for your contract kind. The web app offers the same two.
 
-```python handler.py
-import json
-import sys
+<Tabs>
+  <Tab title="Arrow">
+    An Arrow function receives one batch of rows and returns one or more batches. Use it for anything that runs in a pipeline.
+
+    ```python handler.py
+    import sys
+
+    import pyarrow as pa
 
 
-def handler(event):
-    return event
+    def handler(batch: pa.RecordBatch) -> pa.RecordBatch:
+        return batch
 
 
-json.dump(handler(json.load(sys.stdin)), sys.stdout)
-```
+    output = handler(pa.ipc.open_stream(sys.stdin.buffer).read_next_batch())
+    with pa.ipc.new_stream(sys.stdout.buffer, output.schema) as writer:
+        writer.write_batch(output)
+    ```
+  </Tab>
+  <Tab title="JSON Schema">
+    A JSON function reads one value and returns one. Use it for calls from your app.
+
+    ```python handler.py
+    import json
+    import sys
+
+
+    def handler(event):
+        return event
+
+
+    json.dump(handler(json.load(sys.stdin)), sys.stdout)
+    ```
+  </Tab>
+</Tabs>
 
 Replace `handler` with your logic. Print diagnostics with
 `print(..., file=sys.stderr)`. Anything printed to stdout becomes part of the
@@ -62,9 +85,23 @@ are limited to 64 per version and 1 MiB in total, and the runtime runs
   <Step title="Create the function">
     <Tabs>
       <Tab title="Web app">
-        Choose **New function**. Choose **Code** and pick Python 3.13 as the language. Define the contract as JSON Schema, or as Arrow with the fields from schemas.py. Replace the starter handler with your handler.py. Set resources and limits, name the function and choose **Create function**.
+        Choose **New function**. Choose **Code** and pick Python 3.13 as the language. Define the contract as Arrow with the fields from schemas.py, or as JSON Schema. Replace the starter handler with your handler.py. Set resources and limits, name the function and choose **Create function**.
 
         <div className="shot-slot">Screenshot of the New function wizard for a Python function</div>
+      </Tab>
+      <Tab title="API (Arrow)">
+        ```sh Terminal
+        jq -n --arg image "$IMAGE" --rawfile src handler.py --slurpfile arrow arrow.json '{
+          name: "embed-python",
+          spec: {
+            image: $image,
+            protocol: "INVOCATION_PROTOCOL_EXEC",
+            contract: {arrow: $arrow[0]},
+            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
+          }
+        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
+          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
+        ```
       </Tab>
       <Tab title="API (JSON Schema)">
         ```sh Terminal
@@ -78,20 +115,6 @@ are limited to 64 per version and 1 MiB in total, and the runtime runs
             image: $image,
             protocol: "INVOCATION_PROTOCOL_EXEC",
             contract: {jsonSchema: {input: {type: "object"}, output: {type: "object"}}},
-            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
-          }
-        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
-          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
-        ```
-      </Tab>
-      <Tab title="API (Arrow)">
-        ```sh Terminal
-        jq -n --arg image "$IMAGE" --rawfile src handler.py --slurpfile arrow arrow.json '{
-          name: "embed-python",
-          spec: {
-            image: $image,
-            protocol: "INVOCATION_PROTOCOL_EXEC",
-            contract: {arrow: $arrow[0]},
             source: {files: [{path: "handler.py", content: ($src | @base64)}]}
           }
         }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
@@ -131,11 +154,6 @@ POST the input to `/functions/<function-id>/invoke` with the contract's
 content type. The response body is the output.
 
 <CodeGroup>
-```sh JSON
-curl -i localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/json' -d '{"hello": "world"}'
-```
-
 ```sh Arrow
 python - <<'EOF'
 import pyarrow as pa
@@ -151,6 +169,11 @@ curl -s localhost:8780/functions/<function-id>/invoke \
   --data-binary @input.arrows -o output.arrows
 
 python -c 'import pyarrow as pa; print(pa.ipc.open_stream(open("output.arrows", "rb")).read_all())'
+```
+
+```sh JSON
+curl -i localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/json' -d '{"hello": "world"}'
 ```
 </CodeGroup>
 
@@ -176,7 +199,7 @@ Every call starts your entrypoint as a new process inside the microVM.
 <div className="gx-points">
   <div>
     <div className="gx-point-label">stdin</div>
-    <p>The input, then end of file. One JSON value for a JSON Schema contract, one Arrow IPC stream for an Arrow contract.</p>
+    <p>The input, then end of file. One Arrow IPC stream for an Arrow contract, one JSON value for a JSON Schema contract.</p>
   </div>
   <div>
     <div className="gx-point-label">stdout</div>
@@ -223,7 +246,7 @@ curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
 
   </Accordion>
 
-  <Accordion title="Write an Arrow handler, for pipelines">
+  <Accordion title="A complete Arrow handler and its schemas">
 
 An Arrow function receives one batch of rows and returns one or more batches
 with any number of rows.

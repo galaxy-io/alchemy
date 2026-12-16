@@ -82,7 +82,7 @@ current version. The response names the version that ran, in the
 | `env` | Variables added on top of the image's `Env`. They are part of the version and visible wherever it is, so they are not for secrets. |
 | `secrets` | Variable name to the name of a tenant secret. The host fetches the values at invocation. See [Secrets](/pages/concepts/secrets). |
 | `protocol` | How the supervisor talks to the function. `INVOCATION_PROTOCOL_EXEC` is required: one process per invocation, input on stdin, output on stdout. `INVOCATION_PROTOCOL_RUNTIME_API` is `UNIMPLEMENTED`. |
-| `contract` | The JSON Schema or Arrow contract. See [Contracts](/pages/concepts/contracts). |
+| `contract` | The Arrow or JSON Schema contract. See [Contracts](/pages/concepts/contracts). |
 | `source` | The files of a function built from source, laid over the image under `/app`. See [Runtimes and builds](/pages/concepts/runtimes-and-builds). |
 
 The server validates a spec before it accepts the version. The contract must

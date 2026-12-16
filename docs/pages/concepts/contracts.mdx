@@ -1,7 +1,7 @@
 ---
 title: "Contracts"
 sidebarTitle: "Contracts"
-description: "Every version has a JSON Schema or Arrow contract for its input and output, and Alchemy checks both sides of every invocation against it."
+description: "Every version has an Arrow or JSON Schema contract for its input and output, and Alchemy checks both sides of every invocation against it."
 ---
 
 A contract is the typed boundary of a version. Alchemy checks the input before
@@ -10,34 +10,6 @@ contract is part of the version, so it never changes under a caller that
 pinned one.
 
 A contract is one of two kinds.
-
-## JSON Schema
-
-A `json_schema` contract has an `input` and an `output` schema, both JSON Schema
-draft 2020-12. The input is one JSON value and so is the output, on the API and
-on the function's stdin and stdout alike. Over HTTP the content type is
-`application/json`.
-
-```json JSON
-{
-  "json_schema": {
-    "input": {
-      "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
-    },
-    "output": {
-      "type": "object",
-      "properties": { "name": { "type": "string" } },
-      "required": ["name"]
-    }
-  }
-}
-```
-
-Each schema must be self-contained. A `$ref` may point inside its own document,
-and one that points anywhere else fails the version instead of reading a file
-or a URL.
 
 ## Arrow
 
@@ -67,6 +39,34 @@ one output row returns them in the same order, and a caller that depends on
 that checks the row count itself.
 
 <div className="shot-slot">Screenshot of a function's Contract tab with its input and output signatures</div>
+
+## JSON Schema
+
+A `json_schema` contract has an `input` and an `output` schema, both JSON Schema
+draft 2020-12. The input is one JSON value and so is the output, on the API and
+on the function's stdin and stdout alike. Over HTTP the content type is
+`application/json`.
+
+```json JSON
+{
+  "json_schema": {
+    "input": {
+      "type": "object",
+      "properties": { "id": { "type": "string" } },
+      "required": ["id"]
+    },
+    "output": {
+      "type": "object",
+      "properties": { "name": { "type": "string" } },
+      "required": ["name"]
+    }
+  }
+}
+```
+
+Each schema must be self-contained. A `$ref` may point inside its own document,
+and one that points anywhere else fails the version instead of reading a file
+or a URL.
 
 ## Violations
 
