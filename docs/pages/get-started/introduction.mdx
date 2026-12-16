@@ -1,89 +1,60 @@
 ---
 title: "Run any code right beside your data with Alchemy"
 sidebarTitle: "Welcome"
-description: "Alchemy is an open source compute sandbox by Galaxy. Every call runs in its own Firecracker microVM, with typed input and output."
+description: "Alchemy is an open source compute sandbox by Galaxy with two building blocks, serverless functions and long-lived sandboxes, each in its own microVM."
 ---
 
-Alchemy runs your code in a sandbox that sits next to your data. You write a function or bring an image, and every call gets its own microVM.
+Alchemy runs code you don't have to trust, next to your data. It gives you two things, and everything in these docs sits under one of them.
 
-<div className="gx-flow" role="img" aria-label="Your code is checked against its contract, runs in its own microVM, and returns typed output that is recorded">
-  <div className="gx-flow-group">
-    <div className="gx-flow-label">You bring</div>
-    <div className="gx-flow-row">
-      <div className="gx-node"><div className="gx-node-title">Code or an image</div><div className="gx-node-sub">Python, TypeScript, Go, Rust</div></div>
-    </div>
-  </div>
-  <div className="gx-flow-arrow" />
-  <div className="gx-flow-group gx-flow-2">
-    <div className="gx-flow-label">Alchemy</div>
-    <div className="gx-flow-row">
-      <div className="gx-node"><div className="gx-node-title">Contract</div><div className="gx-node-sub">checks the input</div></div>
-      <div className="gx-flow-arrow" />
-      <div className="gx-node gx-node-accent"><div className="gx-node-title">MicroVM</div><div className="gx-node-sub">one per call</div></div>
-    </div>
-  </div>
-  <div className="gx-flow-arrow" />
-  <div className="gx-flow-group">
-    <div className="gx-flow-label">You get</div>
-    <div className="gx-flow-row">
-      <div className="gx-node"><div className="gx-node-title">Typed output</div><div className="gx-node-sub">with logs and a record</div></div>
-    </div>
-  </div>
-</div>
+<CardGroup cols={2}>
+  <Card href="/pages/functions/overview">
+    <span className="card-kicker">Run once, get an answer</span>
+    <span className="card-name">Functions</span>
+    Serverless functions with typed input and output. Each call gets a fresh microVM, then it's gone.
+  </Card>
+  <Card href="/pages/sandboxes/overview">
+    <span className="card-kicker">Stay up, keep working</span>
+    <span className="card-name">Sandboxes</span>
+    MicroVMs that stay up and keep their disk. Run commands in them or open a shell.
+  </Card>
+</CardGroup>
+
+## Which one do I need
+
+| | Functions | Sandboxes |
+| --- | --- | --- |
+| Lives for | One call | Until you stop or delete it |
+| You send | Typed input | Commands and terminal sessions |
+| You get | Typed output, a record and a log | Output streams and exit codes |
+| State | None between calls | A disk that survives a stop and a start |
+| Reach for it when | You want a step in a pipeline or an API-style call | An agent or a person needs a machine to work in |
+
+Both run in Firecracker microVMs, isolated from each other and from your cluster.
 
 ## Start here
 
 <CardGroup cols={2}>
   <Card href="/pages/get-started/quickstart">
-    <span className="card-kicker">Start here</span>
-    <span className="card-name">Quickstart</span>
-    Write a Python function, call it and see the call in the web app.
+    <span className="card-kicker">Functions</span>
+    <span className="card-name">Run your first function</span>
+    Write a Python handler, call it and see the call in the web app.
+  </Card>
+  <Card href="/pages/guides/sandbox">
+    <span className="card-kicker">Sandboxes</span>
+    <span className="card-name">Run your first sandbox</span>
+    Create a microVM, run a command in it and open a shell.
   </Card>
   <Card href="/pages/guides/filament-source">
-    <span className="card-kicker">Guides</span>
+    <span className="card-kicker">Functions</span>
     <span className="card-name">Feed a pipeline from a function</span>
     Turn any API, search or page into a table Filament loads into your warehouse.
   </Card>
-  <Card href="/pages/guides/templates">
-    <span className="card-kicker">Guides</span>
-    <span className="card-name">Start from a template</span>
-    Prompt a model, enrich with web search or generate embeddings without starting from a blank file.
-  </Card>
-  <Card href="/pages/concepts/overview">
-    <span className="card-kicker">Concepts</span>
-    <span className="card-name">How Alchemy works</span>
-    Functions, versions, contracts and invocations in five minutes.
+  <Card href="/pages/sandboxes/agents">
+    <span className="card-kicker">Sandboxes</span>
+    <span className="card-name">Give a coding agent a sandbox</span>
+    Let an agent clone, build and run code where it can't hurt anything.
   </Card>
 </CardGroup>
-
-## What you can do
-
-<div className="gx-points">
-  <div>
-    <div className="gx-point-label">Run functions</div>
-    <p>Write a handler in Python, TypeScript, Go or Rust, or bring any OCI image. Call it over HTTP.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">Run untrusted code safely</div>
-    <p>Every call runs in its own Firecracker microVM, so code from a model or a customer can't reach its neighbors.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">Give agents a sandbox</div>
-    <p>Start a microVM that stays up and keeps its disk. Run commands in it or open a shell.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">Keep pipelines from breaking</div>
-    <p>Each version has a typed contract. Bad input is rejected before any compute is used, and bad output never reaches the caller.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">Work with Filament</div>
-    <p>Use a function as a source or as a step inside a pipeline. Rows move as Arrow, with no conversion on the way.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">See every call</div>
-    <p>Each invocation is recorded with its status, attempts, timings and logs.</p>
-  </div>
-</div>
 
 ## Use it your way
 
@@ -91,12 +62,12 @@ Alchemy runs your code in a sandbox that sits next to your data. You write a fun
   <Card href="/pages/usage/web">
     <span className="card-kicker">Point and click</span>
     <span className="card-name">Web app</span>
-    Write a function in the browser and run it in the workbench.
+    Write functions in the browser and work in a sandbox's terminal.
   </Card>
   <Card href="/pages/usage/cli">
     <span className="card-kicker">Terminal</span>
     <span className="card-name">CLI</span>
-    Invoke functions, read logs and open a shell in a sandbox.
+    Call functions, read logs and run sandboxes.
   </Card>
   <Card href="/pages/sdks/python">
     <span className="card-kicker">Code</span>

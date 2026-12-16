@@ -39,3 +39,6 @@ html:root {
 @media (max-width: 767px) {
   #content table code, #content .gx-pivot code { overflow-wrap: anywhere !important; word-break: break-word !important; white-space: normal !important; }
 }
+
+/* Facts are followed by a paragraph on some pages. */
+#content .gx-facts { margin-bottom: 20px; }

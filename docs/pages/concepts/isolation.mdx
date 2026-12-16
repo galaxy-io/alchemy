@@ -51,6 +51,10 @@ A function with `network: EGRESS` reaches the internet and nothing else.
     <div className="gx-point-label">IPv6</div>
     <p>Dropped.</p>
   </div>
+  <div>
+    <div className="gx-point-label">Connections</div>
+    <p>A guest may have 4096 connections open, set by <code>VM_MAX_CONNECTIONS</code>. New ones past that are dropped, so one guest can't fill the node's connection table.</p>
+  </div>
 </div>
 
 A host that cannot set egress up, for lack of `ip` or `nft`, starts anyway and
@@ -71,16 +75,37 @@ Every microVM runs under Firecracker's jailer, which the host drives as root.
   </div>
   <div>
     <div className="gx-point-label">cgroup</div>
-    <p>Each microVM gets its own cgroup v2 under the host's, with <code>cpu.max</code> set to its vCPU count, so it cannot take more CPU time than it asked for.</p>
+    <p>Each microVM gets its own cgroup v2 under the host's. It is held to its vCPU count, to its memory plus 128 MiB for Firecracker and the page cache of its drives, and to its vCPUs plus 16 threads. The host needs the cpu, memory and pids controllers delegated to its cgroup, which a Kubernetes pod or a systemd scope with <code>Delegate=yes</code> gives it.</p>
   </div>
   <div>
     <div className="gx-point-label">uid</div>
     <p>Each microVM runs as its own unprivileged uid and gid, taken from a range of 65536 after <code>UID_BASE</code>, 10000000 by default. Hosts on one node each claim a range of their own. No two running microVMs on a node share a uid, so a process that escaped one guest cannot signal or read another.</p>
   </div>
+  <div>
+    <div className="gx-point-label">Network namespace</div>
+    <p>Every microVM runs in a network namespace of its own, so no Firecracker process shares the host's. One without egress gets an empty namespace.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Rate limits</div>
+    <p>Each microVM's network is held to 128 MiB a second in each direction, and each of its drives to 256 MiB and 8000 operations a second, so one guest can't starve the node's network or disk. The <code>VM_*_PER_SEC</code> settings change them.</p>
+  </div>
 </div>
 
 When an instance is released, the host kills the Firecracker process and
-removes its cgroup, its jail and its uid.
+removes its cgroup, its namespace, its jail and its uid. A stopped sandbox's
+disk is given back to root, so it never stays owned by a uid the next microVM
+may get.
+
+## Builds
+
+Images and layers are untrusted archives, so the host never parses them. A builder microVM with no network unpacks each one into a drive, behind the same jailer as any function. A hostile archive only ever reaches a guest kernel.
+
+| Limit | For each image layer | For a function's own files |
+| --- | --- | --- |
+| Size | 16 GiB | 2 GiB in all |
+| Files | One million | 262,144 in all |
+
+The builder also checks every archive against its digest.
 
 ## Snapshot restore
 
@@ -95,7 +120,7 @@ turns snapshots off.
 
 Every instance restored from one snapshot wakes with the same kernel random state and the clock of the moment it was taken.
 
-Before each invocation the supervisor corrects the guest clock when it is more than a second off the host's, and reseeds the kernel's random generator from the virtio-rng device, so two instances never hand out the same random bytes.
+Before each invocation the supervisor corrects the guest clock when it is more than a second off the host's, and reseeds the kernel's random generator from the virtio-rng device, so two instances never hand out the same random bytes. When the reseed fails, the invocation fails. It never runs with a generator its siblings share.
 
 ## Memory and vCPU budgeting
 
@@ -121,7 +146,7 @@ That makes the next call fast, and it decides what two invocations can share.
 | Kernel, memory | Separate | The same guest kernel |
 | Root and layer drives | Shared read-only | Shared read-only |
 | Processes | Separate | None. The supervisor kills every process after each invocation |
-| `/tmp` and `/run` | Separate | Kept from one invocation to the next |
+| `/tmp` and `/run` | Separate | None. The supervisor empties both after each invocation |
 | Secret values | Passed per invocation | Passed per invocation |
 
 An instance belongs to one artifact, which is one version of one function in

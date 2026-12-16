@@ -84,16 +84,20 @@ AWS and GCP providers for their own registries, and pull anonymously otherwise.
 
 A build turns a version into an **artifact** on one host.
 
-1. The host resolves the image to its digest and flattens it into a read-only
-   ext4 root filesystem with the supervisor inside. It is cached by image digest
-   and shared by every version on that image.
-2. When the version has layers, the host extracts them into a second read-only
-   ext4 drive, cached by the layers' digests. The guest overlays it on the root
-   filesystem at boot.
+1. The host resolves the image to its digest, and a builder microVM flattens it
+   into a read-only ext4 root filesystem with the supervisor inside. It is
+   cached by image digest and shared by every version on that image.
+2. When the version has layers, a builder microVM extracts them into a second
+   read-only ext4 drive, cached by the layers' digests. The guest overlays it on
+   the root filesystem at boot.
 3. The host boots the microVM once and snapshots it. See
    [Isolation](/pages/concepts/isolation).
 
 No container daemon is involved. Firecracker only sees the two ext4 files.
+
+The host never unpacks an image or a layer itself. It copies the archives into an input drive for a builder, a microVM with no network, 1 vCPU and 512 MiB.
+
+The builder checks each archive's digest, unpacks it within fixed limits on bytes and files, and writes the drive. See [Isolation](/pages/concepts/isolation#builds) for the limits.
 
 When a version is created, the server sends its build to the least busy live host, and the version is `READY` once that host is done.
 

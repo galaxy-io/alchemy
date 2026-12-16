@@ -1,0 +1,91 @@
+---
+title: "Sandboxes in Alchemy"
+sidebarTitle: "Overview"
+description: "An Alchemy sandbox is a microVM that stays up and keeps its disk. Run commands in it, open a shell and stop and start it, built for coding agents."
+---
+
+A sandbox is a machine you can hand to an agent. It is a microVM that stays up, keeps what's written to its disk, and takes commands until you stop it.
+
+<div className="gx-flow" role="img" aria-label="You create a sandbox, run commands and shells in it, stop it and start it again on the same disk">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Once</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Create</div><div className="gx-node-sub">an image, a size</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group gx-flow-2">
+    <div className="gx-flow-label">As often as you like</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Exec</div><div className="gx-node-sub">one command, an exit code</div></div>
+      <div className="gx-flow-arrow" />
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Shell</div><div className="gx-node-sub">a live terminal</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">When idle</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Stop and start</div><div className="gx-node-sub">the disk is kept</div></div>
+    </div>
+  </div>
+</div>
+
+## The path
+
+<Steps titleSize="h3">
+  <Step title="Create it">
+    Pick an image and a size, or take the defaults. See the [Quickstart](/pages/guides/sandbox).
+  </Step>
+  <Step title="Work in it">
+    Run [commands and shells](/pages/sandboxes/commands). Clone a repository, install packages, run a build.
+  </Step>
+  <Step title="Stop it when you're done for now">
+    The disk stays. Start it again and everything is where you left it.
+  </Step>
+  <Step title="Delete it when you're done for good">
+    That removes the disk too.
+  </Step>
+</Steps>
+
+## What you get
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Its own kernel</div>
+    <p>A sandbox is a Firecracker microVM, isolated the same way as every function call.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">A disk that lasts</div>
+    <p>10 GiB by default. What commands write is still there after a stop and a start.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Any image</div>
+    <p>Bring an OCI image with your tools in it, or use the default Ubuntu image.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">No network unless you say so</div>
+    <p>Outbound access is off by default. Turned on, it reaches the internet and never your cluster.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Three ways in</div>
+    <p>The CLI, the web app's terminal and the API.</p>
+  </div>
+</div>
+
+## Go deeper
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" href="/pages/guides/sandbox">
+    Create a sandbox, run a command and open a shell.
+  </Card>
+  <Card title="Give a coding agent a sandbox" href="/pages/sandboxes/agents">
+    A pattern for letting an agent work safely.
+  </Card>
+  <Card title="Images, size and network" href="/pages/sandboxes/configure">
+    Choose what a sandbox boots and what it can reach.
+  </Card>
+  <Card title="Lifecycle and limits" href="/pages/concepts/sandboxes">
+    Statuses, defaults and what happens when a host goes away.
+  </Card>
+</CardGroup>

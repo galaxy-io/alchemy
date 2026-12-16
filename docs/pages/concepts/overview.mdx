@@ -1,10 +1,10 @@
 ---
 title: "How Alchemy works"
-sidebarTitle: "Overview"
+sidebarTitle: "The big picture"
 description: "The handful of words Alchemy uses for functions, the versions they run, the calls you make and the machines that run them."
 ---
 
-Alchemy runs typed code in Firecracker microVMs. A few words cover almost everything in the API, the web app and these docs.
+Alchemy has two building blocks, [functions](/pages/functions/overview) and [sandboxes](/pages/sandboxes/overview). Both run in Firecracker microVMs on the same hosts. A few words cover almost everything else.
 
 <div className="gx-flow" role="img" aria-label="You create a function, Alchemy builds a version, a call becomes an invocation, and a host runs it in a microVM">
   <div className="gx-flow-group">
@@ -84,8 +84,8 @@ If the handler fails, the invocation runs again as a second attempt after a shor
   <Card title="Invocations" href="/pages/concepts/invocations">
     Sync and async calls, queueing, retries and statuses.
   </Card>
-  <Card title="Sandboxes" href="/pages/concepts/sandboxes">
-    Long-lived microVMs that keep their disk.
+  <Card title="How sandboxes work" href="/pages/concepts/sandboxes">
+    Statuses, defaults and limits of a long-lived microVM.
   </Card>
   <Card title="Runtimes and builds" href="/pages/concepts/runtimes-and-builds">
     How code or an image becomes something a host can boot.

@@ -140,18 +140,18 @@
                 "expanded": false,
                 "pages": [
                   "pages/get-started/introduction",
-                  "pages/get-started/quickstart",
                   "pages/get-started/installation"
                 ]
               },
               {
-                "group": "Guides",
+                "group": "Functions",
                 "icon": "/assets/icons/guides.svg",
                 "expanded": false,
                 "pages": [
+                  "pages/functions/overview",
+                  "pages/get-started/quickstart",
                   {
                     "group": "Write a function",
-                    "expanded": true,
                     "pages": [
                       "pages/guides/python-function",
                       "pages/guides/typescript-function",
@@ -159,53 +159,101 @@
                       "pages/guides/rust-function",
                       "pages/guides/templates",
                       "pages/guides/image-function"
-                    ]
+                    ],
+                    "expanded": true
                   },
                   {
-                    "group": "Run a sandbox",
-                    "expanded": true,
+                    "group": "Call a function",
                     "pages": [
-                      "pages/guides/sandbox"
-                    ]
+                      "pages/usage/http",
+                      "pages/concepts/invocations",
+                      "pages/concepts/logs",
+                      "pages/guides/troubleshooting"
+                    ],
+                    "expanded": true
                   },
                   {
                     "group": "Use it with Filament",
-                    "expanded": true,
                     "pages": [
                       "pages/guides/filament-source",
                       "pages/guides/filament-step",
                       "pages/guides/enrichment-table"
-                    ]
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Understand",
+                    "pages": [
+                      "pages/concepts/functions-and-versions",
+                      "pages/concepts/contracts",
+                      "pages/concepts/runtimes-and-builds",
+                      "pages/concepts/secrets"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "API",
+                    "pages": [
+                      "pages/api-reference/functions",
+                      "pages/api-reference/invocations",
+                      "pages/api-reference/secrets",
+                      "pages/api-reference/http"
+                    ],
+                    "expanded": true
                   }
                 ]
               },
               {
-                "group": "Concepts",
-                "icon": "/assets/icons/concepts.svg",
+                "group": "Sandboxes",
+                "icon": "/assets/icons/connectors.svg",
                 "expanded": false,
                 "pages": [
-                  "pages/concepts/overview",
-                  "pages/concepts/functions-and-versions",
-                  "pages/concepts/contracts",
-                  "pages/concepts/invocations",
-                  "pages/concepts/sandboxes",
-                  "pages/concepts/runtimes-and-builds",
-                  "pages/concepts/isolation",
-                  "pages/concepts/secrets",
-                  "pages/concepts/logs",
-                  "pages/concepts/architecture"
+                  "pages/sandboxes/overview",
+                  "pages/guides/sandbox",
+                  {
+                    "group": "Work in a sandbox",
+                    "pages": [
+                      "pages/sandboxes/commands",
+                      "pages/sandboxes/configure",
+                      "pages/sandboxes/agents"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Understand",
+                    "pages": [
+                      "pages/concepts/sandboxes"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "API",
+                    "pages": [
+                      "pages/api-reference/sandboxes"
+                    ],
+                    "expanded": true
+                  }
                 ]
               },
               {
-                "group": "Use Alchemy",
+                "group": "Tools",
                 "icon": "/assets/icons/use.svg",
                 "expanded": false,
                 "pages": [
                   "pages/usage/web",
                   "pages/usage/cli",
-                  "pages/usage/http",
                   "pages/sdks/python",
                   "pages/sdks/typescript"
+                ]
+              },
+              {
+                "group": "How it works",
+                "icon": "/assets/icons/concepts.svg",
+                "expanded": false,
+                "pages": [
+                  "pages/concepts/overview",
+                  "pages/concepts/isolation",
+                  "pages/concepts/architecture"
                 ]
               },
               {
@@ -229,13 +277,8 @@
                 "expanded": false,
                 "pages": [
                   "pages/api-reference/introduction",
-                  "pages/api-reference/functions",
-                  "pages/api-reference/invocations",
-                  "pages/api-reference/sandboxes",
-                  "pages/api-reference/secrets",
                   "pages/api-reference/hosts",
-                  "pages/api-reference/metrics",
-                  "pages/api-reference/http"
+                  "pages/api-reference/metrics"
                 ]
               },
               {
@@ -243,14 +286,14 @@
                 "icon": "/assets/icons/support.svg",
                 "expanded": false,
                 "pages": [
-                  "pages/guides/troubleshooting",
                   "pages/help/faq",
                   {
                     "group": "Contributing",
                     "pages": [
                       "pages/contributing/local-development",
                       "pages/contributing/style-and-testing"
-                    ]
+                    ],
+                    "expanded": true
                   }
                 ]
               }

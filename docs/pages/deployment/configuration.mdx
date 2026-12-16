@@ -47,6 +47,7 @@ See [Metrics](/pages/deployment/metrics) for what the `OTEL_*` variables turn on
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ADDR`<br /><span className="gx-cell-note">Chart `server.service.port`</span> | `:8780` | Address the API, invoke endpoint and UI listen on |
+| `INTERNAL_ADDR`<br /><span className="gx-cell-note">Chart `server.service.internalPort`</span> | `ADDR`'s host, port `8781` | Address `/scaling` and `/healthz` listen on, for the cluster only |
 | `PERSISTENCE_DSN`<br /><span className="gx-cell-note">Chart `persistence.postgresql.dsn` (Secret)</span> | local development DSN | PostgreSQL connection string. Migrations run with `server -migrate` |
 | `SERVER_NAME` | the hostname | Name the server is known by on the bus. Must be unique per server |
 
@@ -141,12 +142,16 @@ See [Authentication](/pages/deployment/authentication) for how the modes work.
 | `CONSOLE_ENABLED`<br /><span className="gx-cell-note">Chart `host.console.enabled`</span> | `false` | Keep the guest serial console on. Observable, slower boot |
 | `KEPT_VERSIONS`<br /><span className="gx-cell-note">Chart `host.eviction.keptVersions`</span> | `2` | Newest versions of each function a host keeps built whatever their use |
 | `VERSION_IDLE_TTL`<br /><span className="gx-cell-note">Chart `host.eviction.versionIdleTTL`</span> | `24h` | How long an older version goes without an invocation before the host drops its snapshot and drives. `0s` keeps every version |
+| `VM_NET_MIB_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.netMiBPerSec`</span> | `128` | Network each microVM may use in each direction, in MiB a second. `0` is no limit |
+| `VM_DISK_MIB_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.diskMiBPerSec`</span> | `256` | Disk bandwidth each of a microVM's drives may use, in MiB a second. `0` is no limit |
+| `VM_DISK_OPS_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.diskOpsPerSec`</span> | `8000` | Disk operations each of a microVM's drives may do a second. `0` is no limit |
+| `VM_MAX_CONNECTIONS`<br /><span className="gx-cell-note">Chart `host.vmLimits.maxConnections`</span> | `4096` | Connections a microVM with egress may have open. New ones past it are dropped. `0` is no limit |
 | `EGRESS_SUBNET`<br /><span className="gx-cell-note">Chart `host.egress.subnet`</span> | `169.254.200.0/21` | Host-local range each microVM with egress takes a /30 of |
 | `EGRESS_DENY`<br /><span className="gx-cell-note">Chart `host.egress.deny`</span> | empty | Comma-separated ranges guests can never reach, on top of the private, link-local and reserved ones |
 | `EGRESS_DNS`<br /><span className="gx-cell-note">Chart `host.egress.dns`</span> | `1.1.1.1,8.8.8.8` | One or two resolvers guests with egress use, outside the denied ranges |
 | `REGISTRY_ALLOW`<br /><span className="gx-cell-note">Chart `host.registryAllow`</span> | empty, any registry | Registries function images may come from, comma-separated hosts with optional `*` wildcards such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. An image from anywhere else fails its build |
 | `REGISTRY_TRUSTED`<br /><span className="gx-cell-note">Chart `runtimes.imagePrefix` and `host.registryTrusted`</span> | `ghcr.io/galaxy-io/alchemy/runtime` | Comma-separated repository prefixes you run, such as `ghcr.io/galaxy-io/alchemy/runtime`. Only their pulls use the host's registry credentials and may reach private addresses, and only their images run as their own `USER`. Every other pull is anonymous and can reach public addresses only, and its functions run as `alchemy` |
-| `SECRETS_REFRESH_INTERVAL`<br /><span className="gx-cell-note">Chart `host.secretsRefreshInterval`</span> | `5m` | How long a host uses a fetched secret value before asking a server again |
+| `SECRETS_REFRESH_INTERVAL`<br /><span className="gx-cell-note">Chart `host.secretsRefreshInterval`</span> | `5m` | How long a host uses a fetched secret value before asking a server again. When asking fails, it keeps the value for up to four of these |
 | `DATA_DIR` | `/var/lib/alchemy` | Kernel, root filesystem cache and microVM jails. Must be one filesystem |
 | `KERNEL_IMAGE` | newest `/var/lib/firecracker/vmlinux-*` | Guest kernel. The host image ships one |
 | `FIRECRACKER_BIN` | `/usr/local/bin/firecracker` | Firecracker binary |

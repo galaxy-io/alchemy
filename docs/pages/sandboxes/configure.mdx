@@ -1,0 +1,70 @@
+---
+title: "Choose a sandbox's image, size and network"
+sidebarTitle: "Images, size and network"
+description: "Set the OCI image an Alchemy sandbox boots, its vCPUs, memory and disk, whether it can reach the internet, and its environment variables."
+---
+
+Every setting has a default, so `alchemy sandbox create` on its own works. Change them when the work needs more.
+
+| Setting | Default | Flag |
+| --- | --- | --- |
+| Image | Ubuntu 24.04 with `git` and `curl` | `--image REF` |
+| vCPUs | 1 | `--vcpus N` |
+| Memory | 512 MiB | `--memory-mib N` |
+| Disk | 10 GiB | `--disk-mib N` |
+| Outbound access | Off | `--egress` |
+| Environment | None | `--env KEY=VALUE` |
+
+```sh Terminal
+alchemy sandbox create --name build \
+  --image python:3.13 \
+  --vcpus 2 --memory-mib 2048 --disk-mib 20480 \
+  --egress \
+  --env PIP_DISABLE_PIP_VERSION_CHECK=1
+```
+
+<div className="shot-slot">Screenshot of the Create sandbox dialog with an image, resources and outbound access set</div>
+
+## Image
+
+Any OCI image works, as long as it has the commands you want to run. Nothing in the image starts on boot, so its entrypoint doesn't matter.
+
+The tag is resolved to a digest on the first start. The disk holds your changes on top of that digest, so pushing the tag again doesn't change an existing sandbox.
+
+## Size
+
+vCPUs and memory are what the microVM gets. The disk size is the most the sandbox may write on top of its image.
+
+A sandbox takes one of its host's slots and counts against the host's memory and vCPU budgets, the same as a running function.
+
+## Network
+
+<CardGroup cols={2}>
+  <Card title="Off, the default">
+    No network device at all. Good for running code you don't trust on files you already put there.
+  </Card>
+  <Card title="Internet">
+    Reaches the public internet. Private, loopback and link-local addresses and your cluster stay unreachable.
+  </Card>
+</CardGroup>
+
+Turn it on when a sandbox needs to clone a repository or install packages. [Isolation](/pages/concepts/isolation#egress) has the full rules.
+
+## Environment
+
+Variables you set apply to every command and shell in the sandbox. A single `exec` or `shell` can add its own on top.
+
+<Warning>
+  Don't put secrets in a sandbox's environment. The values are visible wherever the sandbox is shown.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Commands and shells" href="/pages/sandboxes/commands">
+    Run work in the sandbox you just made.
+  </Card>
+  <Card title="Lifecycle and limits" href="/pages/concepts/sandboxes">
+    What stopping, starting and losing a host mean.
+  </Card>
+</CardGroup>
