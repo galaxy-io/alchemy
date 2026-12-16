@@ -1,0 +1,77 @@
+---
+title: "Use your own image in an Alchemy sandbox"
+sidebarTitle: "Use your own image"
+description: "Boot an Alchemy sandbox from any OCI image, so your tools, runtimes and packages are installed before the first command runs."
+---
+
+A sandbox boots any OCI image. Put your tools in the image and every sandbox starts ready, with no installing on the first command and no need for network access.
+
+<Steps titleSize="h3">
+  <Step title="Write a Dockerfile">
+    Start from any base and install what your work needs.
+
+    ```dockerfile Dockerfile
+    FROM python:3.13-slim
+    RUN apt-get update && apt-get install -y --no-install-recommends git \
+        && rm -rf /var/lib/apt/lists/*
+    RUN pip install --no-cache-dir pandas pyarrow requests
+    WORKDIR /root
+    ```
+  </Step>
+
+  <Step title="Build it for your hosts and push">
+    Build for the architecture your Alchemy hosts run on, and push to a registry they can pull from.
+
+    ```sh Terminal
+    docker build --platform linux/amd64 -t registry.example.com/agent-tools:1 .
+    docker push registry.example.com/agent-tools:1
+    ```
+  </Step>
+
+  <Step title="Create a sandbox from it">
+    ```sh Terminal
+    alchemy sandbox create --name tools --image registry.example.com/agent-tools:1
+    alchemy sandbox exec tools -- python3 -c "import pandas; print(pandas.__version__)"
+    ```
+  </Step>
+</Steps>
+
+## How an image is used
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Nothing starts on boot</div>
+    <p>The image's entrypoint and command are ignored. Only the commands you run are started.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Its settings still apply</div>
+    <p>Commands start in the image's working directory with the image's environment, plus any variables you add.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">The tag is pinned on first start</div>
+    <p>It resolves to a digest once. Pushing the tag again doesn't change a sandbox that already exists.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Your changes sit on top</div>
+    <p>The sandbox's disk holds what you write on top of the image, up to its disk size.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">The first start pulls</div>
+    <p>A host pulls the image the first time it starts a sandbox from it, so that start takes longer.</p>
+  </div>
+</div>
+
+## The default image
+
+With no `--image`, a sandbox boots Alchemy's default, an Ubuntu 24.04 with `git`, `curl`, `less` and the usual process tools. It has no language runtime, so bring an image for Python, Node or anything else.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Images, size and network" href="/pages/sandboxes/configure">
+    The other settings you choose at create time.
+  </Card>
+  <Card title="Build a code interpreter" href="/pages/sandboxes/code-interpreter">
+    Put a custom image to work.
+  </Card>
+</CardGroup>

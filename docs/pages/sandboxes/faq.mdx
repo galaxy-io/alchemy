@@ -1,0 +1,76 @@
+---
+title: "Alchemy sandbox frequently asked questions"
+sidebarTitle: "FAQ"
+description: "Short answers about Alchemy sandboxes, covering isolation, persistence, images, networking, limits and how to use them with AI agents."
+---
+
+## The basics
+
+<AccordionGroup>
+  <Accordion title="What is an Alchemy sandbox?">
+    A Firecracker microVM that stays up and keeps its disk. You run commands in it, open a shell, and stop and start it when you like.
+  </Accordion>
+  <Accordion title="How is it different from a container?">
+    A container shares the host's kernel. A sandbox has its own, so code inside it is separated from the host by a virtual machine. See [Sandboxes vs containers](/pages/sandboxes/compare).
+  </Accordion>
+  <Accordion title="How is it different from an Alchemy function?">
+    A function runs once for each call and keeps nothing. A sandbox stays up and keeps its files. Both run in microVMs.
+  </Accordion>
+  <Accordion title="Is it open source?">
+    Yes. Sandboxes are part of Alchemy, under Apache 2.0.
+  </Accordion>
+</AccordionGroup>
+
+## Using one
+
+<AccordionGroup>
+  <Accordion title="Can I use my own Docker image?">
+    Yes. A sandbox boots any OCI image. See [Use your own image](/pages/sandboxes/custom-image).
+  </Accordion>
+  <Accordion title="Do files persist?">
+    Yes. The disk survives a stop and a start. Deleting the sandbox deletes it.
+  </Accordion>
+  <Accordion title="Do running processes persist?">
+    While the sandbox runs, yes. A process left in the background keeps going. A stop ends them all.
+  </Accordion>
+  <Accordion title="How do I run a command?">
+    With `alchemy sandbox exec`, the terminal in the web app or the API. See [Commands and shells](/pages/sandboxes/commands).
+  </Accordion>
+  <Accordion title="Can several commands run at once?">
+    Yes. Commands and shells run side by side in one sandbox.
+  </Accordion>
+</AccordionGroup>
+
+## Safety and limits
+
+<AccordionGroup>
+  <Accordion title="Can a sandbox reach the internet?">
+    Only when you create it with outbound access. It is off by default.
+  </Accordion>
+  <Accordion title="Can a sandbox reach my cluster or cloud metadata?">
+    No. Even with outbound access, private, loopback and link-local addresses are blocked.
+  </Accordion>
+  <Accordion title="How big can a sandbox be?">
+    You set vCPUs, memory and disk when you create it. The defaults are one vCPU, 512 MiB and 10 GiB. The most is 8 vCPUs, 8 GiB of memory and a 100 GiB disk.
+  </Accordion>
+  <Accordion title="Where should secrets go?">
+    Not in the sandbox's environment, which is visible wherever the sandbox is shown. Pass a short-lived token to the one command that needs it.
+  </Accordion>
+  <Accordion title="What happens if a host fails?">
+    A sandbox's disk lives on one host. If that host is gone, the sandbox is marked lost and can't be started again.
+  </Accordion>
+</AccordionGroup>
+
+## For AI agents
+
+<AccordionGroup>
+  <Accordion title="Can I give a coding agent a sandbox?">
+    Yes, and it is what they are built for. See [Give a coding agent a sandbox](/pages/sandboxes/agents).
+  </Accordion>
+  <Accordion title="Can I build a code interpreter with it?">
+    Yes. Use one sandbox for each session and send the model's code on stdin. See [Build a code interpreter](/pages/sandboxes/code-interpreter).
+  </Accordion>
+  <Accordion title="Is it safe to run code a model wrote?">
+    That is the use case. Keep the network off, set a timeout and use a sandbox for each task. See [Run untrusted code](/pages/sandboxes/untrusted-code).
+  </Accordion>
+</AccordionGroup>

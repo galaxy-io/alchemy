@@ -204,14 +204,27 @@
                     "pages": [
                       "pages/sandboxes/commands",
                       "pages/sandboxes/configure",
-                      "pages/sandboxes/agents"
+                      "pages/sandboxes/custom-image",
+                      "pages/sandboxes/state",
+                      "pages/sandboxes/api"
+                    ]
+                  },
+                  {
+                    "group": "Build with sandboxes",
+                    "expanded": true,
+                    "pages": [
+                      "pages/sandboxes/agents",
+                      "pages/sandboxes/code-interpreter",
+                      "pages/sandboxes/untrusted-code"
                     ]
                   },
                   {
                     "group": "Understand",
                     "expanded": true,
                     "pages": [
-                      "pages/concepts/sandboxes"
+                      "pages/concepts/sandboxes",
+                      "pages/sandboxes/compare",
+                      "pages/sandboxes/faq"
                     ]
                   }
                 ]

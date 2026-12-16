@@ -1,0 +1,68 @@
+---
+title: "Stop, start and keep state in a sandbox"
+sidebarTitle: "Stop, start and keep state"
+description: "An Alchemy sandbox keeps its disk when you stop it. Learn what survives a stop and a start, what doesn't, and when a sandbox is lost."
+---
+
+A sandbox is persistent. Stop it and the microVM goes away, but the disk stays. Start it and your files are where you left them.
+
+```sh Terminal
+alchemy sandbox stop dev
+alchemy sandbox start dev
+```
+
+## What survives
+
+| | After a stop and a start | After a delete |
+| --- | --- | --- |
+| Files on the disk | Kept | Gone |
+| Installed packages | Kept | Gone |
+| The sandbox's settings and environment | Kept | Gone |
+| Running processes | Ended | Gone |
+| Anything held in memory | Gone | Gone |
+
+A sandbox restarts as a fresh boot on the same disk. Start any background process again after a start.
+
+## Statuses
+
+| Status | Meaning | What you can do |
+| --- | --- | --- |
+| `STARTING` | A host is pulling the image and booting the microVM | Wait |
+| `RUNNING` | It takes commands | Exec, shell, stop, delete |
+| `STOPPED` | No microVM. The disk is kept | Start, delete |
+| `FAILED` | A start didn't finish. The status message says why | Start again, delete |
+| `LOST` | The host that held the disk is gone | Delete |
+
+<div className="shot-slot">Screenshot of the Sandboxes page with running, stopped and failed sandboxes</div>
+
+## When to stop one
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Between sessions</div>
+    <p>A stopped sandbox has no microVM, so it holds none of its host's memory or vCPUs.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">To end everything in it</div>
+    <p>A stop ends every process, including ones left in the background.</p>
+  </div>
+</div>
+
+## Where the disk lives
+
+A sandbox's disk stays on one host, and the sandbox always starts there. If that host goes away, the sandbox becomes `LOST` and can't be started again.
+
+<Warning>
+  Don't keep the only copy of anything important in a sandbox. Push your work to a repository or a bucket before you stop.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Lifecycle and limits" href="/pages/concepts/sandboxes">
+    Defaults and how a sandbox differs from a function.
+  </Card>
+  <Card title="Commands and shells" href="/pages/sandboxes/commands">
+    Run work in a running sandbox.
+  </Card>
+</CardGroup>

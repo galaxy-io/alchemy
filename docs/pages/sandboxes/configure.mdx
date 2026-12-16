@@ -6,14 +6,14 @@ description: "Set the OCI image an Alchemy sandbox boots, its vCPUs, memory and 
 
 Every setting has a default, so `alchemy sandbox create` on its own works. Change them when the work needs more.
 
-| Setting | Default | Flag |
-| --- | --- | --- |
-| Image | Ubuntu 24.04 with `git` and `curl` | `--image REF` |
-| vCPUs | 1 | `--vcpus N` |
-| Memory | 512 MiB | `--memory-mib N` |
-| Disk | 10 GiB | `--disk-mib N` |
-| Outbound access | Off | `--egress` |
-| Environment | None | `--env KEY=VALUE` |
+| Setting | Default | Most | Flag |
+| --- | --- | --- | --- |
+| Image | Ubuntu 24.04 with `git` and `curl` | | `--image REF` |
+| vCPUs | 1 | 8 | `--vcpus N` |
+| Memory | 512 MiB | 8 GiB | `--memory-mib N` |
+| Disk | 10 GiB | 100 GiB | `--disk-mib N` |
+| Outbound access | Off | | `--egress` |
+| Environment | None | | `--env KEY=VALUE` |
 
 ```sh Terminal
 alchemy sandbox create --name build \
