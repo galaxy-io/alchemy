@@ -50,23 +50,6 @@ to at build time. The version always runs that digest, even when the tag moves
 later. Its contract is part of the version too, so a caller that pins a version
 always gets the contract it was written against.
 
-## The spec
-
-| Field | Meaning |
-|---|---|
-| `image` | An OCI reference. For a function built from source it is the runtime the files land on, such as `ghcr.io/galaxy-io/alchemy/runtime/python:3.13`. |
-| `command` | The process to run, as an argv. Empty runs the image's `Entrypoint` and `Cmd`. |
-| `env` | Variables added on top of the image's `Env`. They are part of the version and visible wherever it is, so they are not for secrets. |
-| `secrets` | Variable name to the name of a tenant secret. The host fetches the values at invocation. See [Secrets](/pages/concepts/secrets). |
-| `protocol` | How the supervisor talks to the function. `INVOCATION_PROTOCOL_EXEC` is required: one process per invocation, input on stdin, output on stdout. `INVOCATION_PROTOCOL_RUNTIME_API` is `UNIMPLEMENTED`. |
-| `contract` | The JSON Schema or Arrow contract. See [Contracts](/pages/concepts/contracts). |
-| `source` | The files of a function built from source, laid over the image under `/app`. See [Runtimes and builds](/pages/concepts/runtimes-and-builds). |
-
-The server validates a spec before it accepts the version. The contract must
-compile, every name in `secrets` must exist in the tenant, and a `source` needs
-the server to have an artifacts bucket. `GetFunctionVersion` returns the spec
-with the source files' content filled back in.
-
 ## Pinning a version
 
 An invocation runs the function's `current_version` unless it pins one. Over
@@ -87,7 +70,29 @@ current version. The response names the version that ran, in the
 | The version is not `READY` | `FAILED_PRECONDITION`, 400 |
 | No version pinned and none is `READY` yet | `FAILED_PRECONDITION`, 400 |
 
-## Runtimes
+## More detail
+
+<AccordionGroup>
+  <Accordion title="The spec">
+
+| Field | Meaning |
+|---|---|
+| `image` | An OCI reference. For a function built from source it is the runtime the files land on, such as `ghcr.io/galaxy-io/alchemy/runtime/python:3.13`. |
+| `command` | The process to run, as an argv. Empty runs the image's `Entrypoint` and `Cmd`. |
+| `env` | Variables added on top of the image's `Env`. They are part of the version and visible wherever it is, so they are not for secrets. |
+| `secrets` | Variable name to the name of a tenant secret. The host fetches the values at invocation. See [Secrets](/pages/concepts/secrets). |
+| `protocol` | How the supervisor talks to the function. `INVOCATION_PROTOCOL_EXEC` is required: one process per invocation, input on stdin, output on stdout. `INVOCATION_PROTOCOL_RUNTIME_API` is `UNIMPLEMENTED`. |
+| `contract` | The JSON Schema or Arrow contract. See [Contracts](/pages/concepts/contracts). |
+| `source` | The files of a function built from source, laid over the image under `/app`. See [Runtimes and builds](/pages/concepts/runtimes-and-builds). |
+
+The server validates a spec before it accepts the version. The contract must
+compile, every name in `secrets` must exist in the tenant, and a `source` needs
+the server to have an artifacts bucket. `GetFunctionVersion` returns the spec
+with the source files' content filled back in.
+
+  </Accordion>
+
+  <Accordion title="Runtimes">
 
 `ListRuntimes` returns the runtimes a function can be built from source on, each
 with its image, the handler file the image runs and a starter handler per
@@ -103,3 +108,6 @@ contract kind. It also returns the limits a source is held to.
 The images live under `RUNTIME_IMAGE_PREFIX`, `ghcr.io/galaxy-io/alchemy/runtime`
 by default. `runtime/static:13` is not in the list. It runs a binary built
 elsewhere, so it is used as the base of an image function.
+
+  </Accordion>
+</AccordionGroup>

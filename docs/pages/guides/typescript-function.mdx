@@ -23,33 +23,138 @@ A TypeScript function is a handler that reads its input on stdin and writes its 
   The examples call a server on `localhost:8780` with sign-in off, as in the [Quickstart](/pages/get-started/quickstart). With sign-in on, add `-H "Authorization: Bearer $TOKEN"` to every call.
 </Info>
 
-## The Node runtime
+## Write the handler
 
-| | |
-|---|---|
-| Image | `<imagePrefix>/node:24`, `ghcr.io/galaxy-io/alchemy/runtime/node:24` by default |
-| Base | `node:24-alpine` |
-| Entrypoint | `node /app/handler.ts` |
-| Libraries | Node's built-in modules and `apache-arrow` 21.0.0 |
+The runtime's JSON Schema starter reads one value and returns it.
 
-Node runs `handler.ts` directly with its built-in type stripping, so there is
-no compile step. Write TypeScript whose types can simply be erased, and import
-local files with their `.ts` extension. The runtime's `package.json` sets
-`"type": "module"`, so the handler is an ES module.
+```ts handler.ts
+import { readFileSync, writeSync } from "node:fs";
 
-Nothing is installed at build time. A function built from source can import
-Node's modules, `apache-arrow` and its own files under `/app`. A function that
-needs other packages ships as an [image](#deploy-as-an-image).
+const handler = (event: unknown) => event;
 
-`ListRuntimes` returns the exact runtime image for your server.
-
-```sh Terminal
-curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
-  -H 'Content-Type: application/json' -d '{}' \
-  | jq -r '.runtimes[] | select(.id == "node") | .image'
+const input: unknown = JSON.parse(readFileSync(0, "utf8"));
+writeSync(1, JSON.stringify(handler(input)));
 ```
 
-## How a function runs
+`readFileSync(0)` reads stdin to the end and `writeSync(1, ...)` writes stdout
+before the process exits.
+
+## Deploy it
+
+A function built from source names the runtime image and carries its files.
+The server keeps them in its artifacts bucket and hosts extract them over the
+image at `/app`, at most 64 files and 1 MiB in total. The runtime runs
+`handler.ts`. Do not send a `package.json`: it would replace the runtime's,
+and nothing is installed.
+
+<Steps titleSize="h3">
+  <Step title="Create the function">
+    <Tabs>
+      <Tab title="Web app">
+        Choose **New function**. Choose **Code** and pick Node 24 as the language. Define the contract as JSON Schema, or as Arrow with the fields from schemas.ts. Replace the starter handler with your handler.ts. Set resources and limits, name the function and choose **Create function**.
+
+        <div className="shot-slot">Screenshot of the New function wizard for a TypeScript function</div>
+      </Tab>
+      <Tab title="API (JSON Schema)">
+        ```sh Terminal
+        IMAGE=$(curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
+          -H 'Content-Type: application/json' -d '{}' \
+          | jq -r '.runtimes[] | select(.id == "node") | .image')
+
+        jq -n --arg image "$IMAGE" --rawfile src handler.ts '{
+          name: "echo-typescript",
+          spec: {
+            image: $image,
+            protocol: "INVOCATION_PROTOCOL_EXEC",
+            contract: {jsonSchema: {input: {type: "object"}, output: {type: "object"}}},
+            source: {files: [{path: "handler.ts", content: ($src | @base64)}]}
+          }
+        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
+          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
+        ```
+      </Tab>
+      <Tab title="API (Arrow)">
+        ```sh Terminal
+        jq -n --arg image "$IMAGE" --rawfile src handler.ts --slurpfile arrow arrow.json '{
+          name: "embed-typescript",
+          spec: {
+            image: $image,
+            protocol: "INVOCATION_PROTOCOL_EXEC",
+            contract: {arrow: $arrow[0]},
+            source: {files: [{path: "handler.ts", content: ($src | @base64)}]}
+          }
+        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
+          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
+        ```
+      </Tab>
+    </Tabs>
+
+    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
+
+    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
+  </Step>
+  <Step title="Wait for the build">
+    The version starts in `BUILDING` and turns `READY` once a host has built
+    and snapshotted it. Only a ready version can be invoked.
+
+    ```sh Terminal
+    curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
+      -H 'Content-Type: application/json' \
+      -d '{"functionId": "<function-id>", "version": 1}' \
+      | jq '.version | {status, statusMessage}'
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  Source builds need the server's `ARTIFACTS_BUCKET`. Without it,
+  `CreateFunction` refuses a spec with `source`.
+</Note>
+
+## Call it
+
+POST the input to `/functions/<function-id>/invoke` with the contract's
+content type.
+
+<CodeGroup>
+```sh JSON
+curl -i localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/json' -d '{"hello": "world"}'
+```
+
+```sh Arrow
+cat > input.ts <<'EOF'
+import { writeFileSync } from "node:fs";
+import { makeData, RecordBatch, Struct, Table, tableToIPC, Utf8, vectorFromArray } from "apache-arrow";
+import { INPUT } from "./schemas.ts";
+
+const children = [
+  vectorFromArray(["a", "b"], new Utf8()).data[0],
+  vectorFromArray(["Hello  World", null], new Utf8()).data[0],
+];
+const batch = new RecordBatch(INPUT, makeData({ type: new Struct(INPUT.fields), length: 2, nullCount: 0, children }));
+writeFileSync("input.arrows", tableToIPC(new Table(INPUT, [batch]), "stream"));
+EOF
+node input.ts
+
+curl -s localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/vnd.apache.arrow.stream' \
+  --data-binary @input.arrows -o output.arrows
+```
+</CodeGroup>
+
+The response carries `Alchemy-Invocation-Id` and `Alchemy-Version`. A handler
+that throws answers `500` with the error as JSON, and one past its timeout
+answers `504`. The function's **Invocations** tab shows each call with its
+stderr, and the **Workbench** tab invokes it from the browser. See
+[HTTP invoke](/pages/usage/http) for versions, retries and async calls.
+
+<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
+
+## More detail
+
+<AccordionGroup>
+  <Accordion title="How a function runs">
 
 Every call starts your entrypoint as a new process inside the microVM.
 
@@ -76,23 +181,37 @@ Alchemy checks the input before your code runs and the output before the caller 
 
 Each call starts a new process, so keep work at the top of the file small. Startup and imports are paid on every call.
 
-## Write a JSON handler
+  </Accordion>
 
-The runtime's JSON Schema starter reads one value and returns it.
+  <Accordion title="The Node runtime">
 
-```ts handler.ts
-import { readFileSync, writeSync } from "node:fs";
+| | |
+|---|---|
+| Image | `<imagePrefix>/node:24`, `ghcr.io/galaxy-io/alchemy/runtime/node:24` by default |
+| Base | `node:24-alpine` |
+| Entrypoint | `node /app/handler.ts` |
+| Libraries | Node's built-in modules and `apache-arrow` 21.0.0 |
 
-const handler = (event: unknown) => event;
+Node runs `handler.ts` directly with its built-in type stripping, so there is
+no compile step. Write TypeScript whose types can simply be erased, and import
+local files with their `.ts` extension. The runtime's `package.json` sets
+`"type": "module"`, so the handler is an ES module.
 
-const input: unknown = JSON.parse(readFileSync(0, "utf8"));
-writeSync(1, JSON.stringify(handler(input)));
+Nothing is installed at build time. A function built from source can import
+Node's modules, `apache-arrow` and its own files under `/app`. A function that
+needs other packages ships as an [image](#more-detail).
+
+`ListRuntimes` returns the exact runtime image for your server.
+
+```sh Terminal
+curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
+  -H 'Content-Type: application/json' -d '{}' \
+  | jq -r '.runtimes[] | select(.id == "node") | .image'
 ```
 
-`readFileSync(0)` reads stdin to the end and `writeSync(1, ...)` writes stdout
-before the process exits.
+  </Accordion>
 
-## Write an Arrow handler
+  <Accordion title="Write an Arrow handler, for pipelines">
 
 An Arrow function receives one batch of rows and returns one or more batches
 with any number of rows. The runtime's Arrow starter.
@@ -214,79 +333,9 @@ node contract.ts > arrow.json
 This is how the web app encodes the schemas from its field editor. Fields are
 matched by position, name, type and nullability.
 
-## Deploy from source
+  </Accordion>
 
-A function built from source names the runtime image and carries its files.
-The server keeps them in its artifacts bucket and hosts extract them over the
-image at `/app`, at most 64 files and 1 MiB in total. The runtime runs
-`handler.ts`. Do not send a `package.json`: it would replace the runtime's,
-and nothing is installed.
-
-<Steps titleSize="h3">
-  <Step title="Create the function">
-    <Tabs>
-      <Tab title="Web app">
-        Choose **New function**. Choose **Code** and pick Node 24 as the language. Define the contract as JSON Schema, or as Arrow with the fields from schemas.ts. Replace the starter handler with your handler.ts. Set resources and limits, name the function and choose **Create function**.
-
-        <div className="shot-slot">Screenshot of the New function wizard for a TypeScript function</div>
-      </Tab>
-      <Tab title="API (JSON Schema)">
-        ```sh Terminal
-        IMAGE=$(curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
-          -H 'Content-Type: application/json' -d '{}' \
-          | jq -r '.runtimes[] | select(.id == "node") | .image')
-
-        jq -n --arg image "$IMAGE" --rawfile src handler.ts '{
-          name: "echo-typescript",
-          spec: {
-            image: $image,
-            protocol: "INVOCATION_PROTOCOL_EXEC",
-            contract: {jsonSchema: {input: {type: "object"}, output: {type: "object"}}},
-            source: {files: [{path: "handler.ts", content: ($src | @base64)}]}
-          }
-        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
-          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
-        ```
-      </Tab>
-      <Tab title="API (Arrow)">
-        ```sh Terminal
-        jq -n --arg image "$IMAGE" --rawfile src handler.ts --slurpfile arrow arrow.json '{
-          name: "embed-typescript",
-          spec: {
-            image: $image,
-            protocol: "INVOCATION_PROTOCOL_EXEC",
-            contract: {arrow: $arrow[0]},
-            source: {files: [{path: "handler.ts", content: ($src | @base64)}]}
-          }
-        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
-          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
-        ```
-      </Tab>
-    </Tabs>
-
-    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
-
-    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
-  </Step>
-  <Step title="Wait for the build">
-    The version starts in `BUILDING` and turns `READY` once a host has built
-    and snapshotted it. Only a ready version can be invoked.
-
-    ```sh Terminal
-    curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
-      -H 'Content-Type: application/json' \
-      -d '{"functionId": "<function-id>", "version": 1}' \
-      | jq '.version | {status, statusMessage}'
-    ```
-  </Step>
-</Steps>
-
-<Note>
-  Source builds need the server's `ARTIFACTS_BUCKET`. Without it,
-  `CreateFunction` refuses a spec with `source`.
-</Note>
-
-## Deploy as an image
+  <Accordion title="Deploy as an image, to add packages">
 
 Ship an image when the function needs packages beyond `apache-arrow`. Build
 on the runtime so the entrypoint stays `node /app/handler.ts`. A Dockerfile
@@ -330,45 +379,8 @@ digest the tag resolved to when it was built. See
 
 <div className="shot-slot">Screenshot of the Choose source step with Image selected</div>
 
-## Call it
-
-POST the input to `/functions/<function-id>/invoke` with the contract's
-content type.
-
-<CodeGroup>
-```sh JSON
-curl -i localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/json' -d '{"hello": "world"}'
-```
-
-```sh Arrow
-cat > input.ts <<'EOF'
-import { writeFileSync } from "node:fs";
-import { makeData, RecordBatch, Struct, Table, tableToIPC, Utf8, vectorFromArray } from "apache-arrow";
-import { INPUT } from "./schemas.ts";
-
-const children = [
-  vectorFromArray(["a", "b"], new Utf8()).data[0],
-  vectorFromArray(["Hello  World", null], new Utf8()).data[0],
-];
-const batch = new RecordBatch(INPUT, makeData({ type: new Struct(INPUT.fields), length: 2, nullCount: 0, children }));
-writeFileSync("input.arrows", tableToIPC(new Table(INPUT, [batch]), "stream"));
-EOF
-node input.ts
-
-curl -s localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/vnd.apache.arrow.stream' \
-  --data-binary @input.arrows -o output.arrows
-```
-</CodeGroup>
-
-The response carries `Alchemy-Invocation-Id` and `Alchemy-Version`. A handler
-that throws answers `500` with the error as JSON, and one past its timeout
-answers `504`. The function's **Invocations** tab shows each call with its
-stderr, and the **Workbench** tab invokes it from the browser. See
-[HTTP invoke](/pages/usage/http) for versions, retries and async calls.
-
-<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
+  </Accordion>
+</AccordionGroup>
 
 ## Next steps
 

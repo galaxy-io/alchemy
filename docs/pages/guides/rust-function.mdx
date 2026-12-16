@@ -24,61 +24,7 @@ its output on stdout. Alchemy runs it two ways.
   The examples call a server on `localhost:8780` with sign-in off, as in the [Quickstart](/pages/get-started/quickstart). With sign-in on, add `-H "Authorization: Bearer $TOKEN"` to every call.
 </Info>
 
-## The Rust runtime
-
-| Image | What it is |
-|---|---|
-| `<imagePrefix>/rust:1.99` | Distroless static Debian 13 that runs `/app/handler` |
-| `<imagePrefix>/rust:1.99-build` | `rust:1.99-alpine` with the crate's dependencies compiled |
-| `<imagePrefix>/static:13` | The same distroless base, for binaries built elsewhere |
-
-The default prefix is `ghcr.io/galaxy-io/alchemy/runtime`, set by the server's
-`RUNTIME_IMAGE_PREFIX`. Ask the server for the exact image.
-
-```sh Terminal
-curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
-  -H 'Content-Type: application/json' -d '{}' \
-  | jq -r '.runtimes[] | select(.id == "rust") | .image'
-```
-
-Compiles run offline with `cargo build --release --offline`. Your files land
-in a crate named `handler`, edition 2024, whose binary is built from
-`main.rs`. Its dependencies are fixed.
-
-| Crate | Version | Features |
-|---|---|---|
-| `arrow` | 60 | `ipc` only |
-| `serde` | 1 | `derive` |
-| `serde_json` | 1 | default |
-
-A function that needs other crates ships as an [image](#deploy-as-an-image).
-
-## How a function runs
-
-Every call starts your entrypoint as a new process inside the microVM.
-
-<div className="gx-points">
-  <div>
-    <div className="gx-point-label">stdin</div>
-    <p>The input, then end of file. One JSON value for a JSON Schema contract, one Arrow IPC stream for an Arrow contract.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">stdout</div>
-    <p>The output, in the same encoding. Anything else you print here breaks the contract.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">stderr</div>
-    <p>Your log. It streams live and is kept with the invocation.</p>
-  </div>
-  <div>
-    <div className="gx-point-label">Exit code</div>
-    <p>Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.</p>
-  </div>
-</div>
-
-Alchemy checks the input before your code runs and the output before the caller sees it. See [Contracts](/pages/concepts/contracts).
-
-## Write a handler
+## Write the handler
 
 The runtime's JSON Schema starter.
 
@@ -250,7 +196,7 @@ The Arrow contract's schemas are serialized Arrow IPC. Build them as in the
 [Python guide](/pages/guides/python-function), which writes `arrow.json` for
 the same handler, or define the fields in the web app.
 
-## Deploy from source
+## Deploy it
 
 A source version names `rust:1.99` as its image and carries `main.rs`. When
 the version builds, the server compiles it first.
@@ -318,7 +264,90 @@ republished build image compiles afresh.
   every invocation crashes because `/app/handler` does not exist.
 </Warning>
 
-## Deploy as an image
+## Call it
+
+POST the input with the contract's content type.
+
+<CodeGroup>
+```sh JSON
+curl -i localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/json' -d '{"hello": "world"}'
+```
+
+```sh Arrow
+curl -s localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/vnd.apache.arrow.stream' \
+  --data-binary @input.arrows -o output.arrows
+```
+</CodeGroup>
+
+Write `input.arrows` as in the [Python guide](/pages/guides/python-function).
+The response carries `Alchemy-Invocation-Id` and `Alchemy-Version`. A handler
+that panics or exits non-zero answers `500`, and one past its timeout `504`.
+See [HTTP invoke](/pages/usage/http).
+
+## More detail
+
+<AccordionGroup>
+  <Accordion title="How a function runs">
+
+Every call starts your entrypoint as a new process inside the microVM.
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">stdin</div>
+    <p>The input, then end of file. One JSON value for a JSON Schema contract, one Arrow IPC stream for an Arrow contract.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">stdout</div>
+    <p>The output, in the same encoding. Anything else you print here breaks the contract.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">stderr</div>
+    <p>Your log. It streams live and is kept with the invocation.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Exit code</div>
+    <p>Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.</p>
+  </div>
+</div>
+
+Alchemy checks the input before your code runs and the output before the caller sees it. See [Contracts](/pages/concepts/contracts).
+
+  </Accordion>
+
+  <Accordion title="The Rust runtime">
+
+| Image | What it is |
+|---|---|
+| `<imagePrefix>/rust:1.99` | Distroless static Debian 13 that runs `/app/handler` |
+| `<imagePrefix>/rust:1.99-build` | `rust:1.99-alpine` with the crate's dependencies compiled |
+| `<imagePrefix>/static:13` | The same distroless base, for binaries built elsewhere |
+
+The default prefix is `ghcr.io/galaxy-io/alchemy/runtime`, set by the server's
+`RUNTIME_IMAGE_PREFIX`. Ask the server for the exact image.
+
+```sh Terminal
+curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
+  -H 'Content-Type: application/json' -d '{}' \
+  | jq -r '.runtimes[] | select(.id == "rust") | .image'
+```
+
+Compiles run offline with `cargo build --release --offline`. Your files land
+in a crate named `handler`, edition 2024, whose binary is built from
+`main.rs`. Its dependencies are fixed.
+
+| Crate | Version | Features |
+|---|---|---|
+| `arrow` | 60 | `ipc` only |
+| `serde` | 1 | `derive` |
+| `serde_json` | 1 | default |
+
+A function that needs other crates ships as an [image](#more-detail).
+
+  </Accordion>
+
+  <Accordion title="Deploy a binary you built yourself">
 
 Build the binary yourself for other crates or build settings. This
 Dockerfile builds a crate named `embed`, with `main.rs` under `src/`, against
@@ -365,27 +394,8 @@ jq -n --slurpfile arrow arrow.json '{
 See [Deploy any OCI image](/pages/guides/image-function) for private
 registries.
 
-## Call it
-
-POST the input with the contract's content type.
-
-<CodeGroup>
-```sh JSON
-curl -i localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/json' -d '{"hello": "world"}'
-```
-
-```sh Arrow
-curl -s localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/vnd.apache.arrow.stream' \
-  --data-binary @input.arrows -o output.arrows
-```
-</CodeGroup>
-
-Write `input.arrows` as in the [Python guide](/pages/guides/python-function).
-The response carries `Alchemy-Invocation-Id` and `Alchemy-Version`. A handler
-that panics or exits non-zero answers `500`, and one past its timeout `504`.
-See [HTTP invoke](/pages/usage/http).
+  </Accordion>
+</AccordionGroup>
 
 ## Next steps
 

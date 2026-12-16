@@ -52,7 +52,10 @@ When every host is busy, the call waits in the queue. A call over plain HTTP wai
 
 A function's max concurrency also caps how many of its calls run at once, and the rest wait. To set a deadline per call, use `FunctionsService.Invoke` with a Connect or gRPC timeout instead. The server caps it at `INVOKE_MAX_DEADLINE`.
 
-## Pin a version
+## More ways to call
+
+<AccordionGroup>
+  <Accordion title="Pin a version">
 
 Without a version, or with `?version=latest`, a call runs the function's current version. Add `?version=` with a number to run a specific one.
 
@@ -63,7 +66,9 @@ curl 'https://alchemy.example.com/functions/<function-id>/invoke?version=3' \
 
 The version must be ready. A version that is still building or that failed answers `400` with `failed_precondition`.
 
-## Retry safely
+  </Accordion>
+
+  <Accordion title="Retry safely">
 
 Add an `Idempotency-Key` header, up to 255 bytes, to make a call safe to retry. The first call with a key runs the function.
 
@@ -78,7 +83,9 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
 
 A synchronous call with a key needs a function logs bucket, where hosts keep the output to replay. Without one it answers `400` with `failed_precondition`. Two calls that race for the same key may see `409` with `aborted`. Retry it and it replays.
 
-## Set retries
+  </Accordion>
+
+  <Accordion title="Set retries">
 
 A call whose function raises, crashes or times out, or that the platform cannot run, runs again up to the function's retries, with a wait that grows five times longer after each failure. `Alchemy-Retries` sets a call's own, from 0 to 10:
 
@@ -91,7 +98,9 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
 
 A call whose input breaks the contract never runs again. See [Invocations](/pages/concepts/invocations) for how retries fit in the deadline.
 
-## Queue an async call
+  </Accordion>
+
+  <Accordion title="Queue an async call">
 
 Add `Prefer: respond-async` and the call returns at once with `202`. Nothing waits for the function, and its output is dropped. Its status, error, attempts and logs are still recorded.
 
@@ -119,6 +128,24 @@ To follow the invocation, `GET` the `Location`. It answers the invocation as JSO
 ```sh Terminal
 curl https://alchemy.example.com/invocations/<invocation-id>
 ```
+
+  </Accordion>
+
+  <Accordion title="Authenticate">
+
+With [authentication](/pages/deployment/authentication) enabled, send a bearer token.
+
+```sh Terminal
+curl https://alchemy.example.com/functions/<function-id>/invoke \
+  -H "Authorization: Bearer $ALCHEMY_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"abc"}'
+```
+
+Behind a gateway with the `proxy` provider, the gateway sets the identity headers instead. Because the request must carry the contract's content type, a browser on another site cannot invoke with a session cookie alone.
+
+  </Accordion>
+</AccordionGroup>
 
 ## Handle errors
 
@@ -153,16 +180,3 @@ There are two kinds of failure, and they answer differently.
 | `415` | `invalid_argument` | Wrong content type for the contract |
 | `503` | `unavailable` | No host could run it |
 | `504` | `deadline_exceeded` | No result came before the call's deadline |
-
-## Authenticate
-
-With [authentication](/pages/deployment/authentication) enabled, send a bearer token.
-
-```sh Terminal
-curl https://alchemy.example.com/functions/<function-id>/invoke \
-  -H "Authorization: Bearer $ALCHEMY_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"id":"abc"}'
-```
-
-Behind a gateway with the `proxy` provider, the gateway sets the identity headers instead. Because the request must carry the contract's content type, a browser on another site cannot invoke with a session cookie alone.

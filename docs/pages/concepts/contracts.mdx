@@ -68,19 +68,6 @@ that checks the row count itself.
 
 <div className="shot-slot">Screenshot of a function's Contract tab with its input and output signatures</div>
 
-## Where checks happen
-
-The server compiles the contract when a version is created, and a contract that
-does not compile is `INVALID_ARGUMENT`. Hosts check every invocation, in
-`internal/contract`, and keep each compiled contract in memory.
-
-1. The host takes the invocation from the queue and checks the input. An input
-   that breaks the contract ends the invocation here. No microVM is acquired and
-   the function never runs.
-2. The function runs and writes its output to stdout.
-3. The host checks the output against the contract and the size limit. What
-   passes is what the caller receives, byte for byte.
-
 ## Violations
 
 Each violation names where it is. `instancePath` is a JSON Pointer into the
@@ -113,7 +100,25 @@ functions that raised, crashed or timed out, and to attempts the platform could
 not run. See [Invocations](/pages/concepts/invocations).
 </Warning>
 
-## Content types and size limits
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Where checks happen">
+
+The server compiles the contract when a version is created, and a contract that
+does not compile is `INVALID_ARGUMENT`. Hosts check every invocation, in
+`internal/contract`, and keep each compiled contract in memory.
+
+1. The host takes the invocation from the queue and checks the input. An input
+   that breaks the contract ends the invocation here. No microVM is acquired and
+   the function never runs.
+2. The function runs and writes its output to stdout.
+3. The host checks the output against the contract and the size limit. What
+   passes is what the caller receives, byte for byte.
+
+  </Accordion>
+
+  <Accordion title="Content types and size limits">
 
 A call over HTTP must carry the content type its version's contract takes. Any
 other is a 415.
@@ -125,3 +130,6 @@ other is a 415.
 
 Inputs and outputs over 8 MiB still work. They travel between servers and hosts
 through a NATS object store instead of inside the queue message.
+
+  </Accordion>
+</AccordionGroup>

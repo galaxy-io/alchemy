@@ -53,27 +53,6 @@ A unit in braces, such as `{invocation}`, only names what is counted and adds
 nothing. Attribute keys get the same treatment: `alchemy.function.id` is the
 label `alchemy_function_id`.
 
-## Attributes
-
-| Attribute | Values |
-|---|---|
-| `alchemy.function.id` | The function's id |
-| `alchemy.invocation.status` | `succeeded`, `failed`, `errored`, `rejected` or `canceled` |
-| `alchemy.invocation.mode` | `sync` or `async` |
-| `alchemy.start.kind` | `cold_boot`, `snapshot_restore` or `warm`, and `none` when no microVM was used |
-| `alchemy.build.status` | `ready` or `failed` |
-| `alchemy.runtime.name` | `python`, `node`, `go` or `rust`, and `image` for a function that brings its own |
-| `alchemy.handback.reason` | `no_room` or `concurrency_limit` |
-| `alchemy.instance.purpose` | `invocation` or `prewarm` |
-| `alchemy.instance.state` | `booting`, `ready`, `busy` or `releasing` |
-| `alchemy.eviction.reason` | `memory`, `idle` or `version` |
-| `alchemy.firecracker.version` | The host's Firecracker version |
-| `alchemy.guest.kernel` | The guest kernel the host boots microVMs with |
-| `error.type` | What kind of failure it was, set only on failures |
-
-No metric carries a tenant, a version, an invocation id or error text. Set the
-tenant as a resource attribute, such as `io.getgalaxy.tenant.id`.
-
 ## Invocations
 
 Each invocation is counted once in `alchemy.invocations`. The host that ended it
@@ -168,7 +147,33 @@ not `sum`.
 Count the `alchemy.host.slots` series for the number of hosts, and sum them for
 the fleet's slots.
 
-## Counting with `increase`
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Attributes">
+
+| Attribute | Values |
+|---|---|
+| `alchemy.function.id` | The function's id |
+| `alchemy.invocation.status` | `succeeded`, `failed`, `errored`, `rejected` or `canceled` |
+| `alchemy.invocation.mode` | `sync` or `async` |
+| `alchemy.start.kind` | `cold_boot`, `snapshot_restore` or `warm`, and `none` when no microVM was used |
+| `alchemy.build.status` | `ready` or `failed` |
+| `alchemy.runtime.name` | `python`, `node`, `go` or `rust`, and `image` for a function that brings its own |
+| `alchemy.handback.reason` | `no_room` or `concurrency_limit` |
+| `alchemy.instance.purpose` | `invocation` or `prewarm` |
+| `alchemy.instance.state` | `booting`, `ready`, `busy` or `releasing` |
+| `alchemy.eviction.reason` | `memory`, `idle` or `version` |
+| `alchemy.firecracker.version` | The host's Firecracker version |
+| `alchemy.guest.kernel` | The guest kernel the host boots microVMs with |
+| `error.type` | What kind of failure it was, set only on failures |
+
+No metric carries a tenant, a version, an invocation id or error text. Set the
+tenant as a resource attribute, such as `io.getgalaxy.tenant.id`.
+
+  </Accordion>
+
+  <Accordion title="Counting with `increase`">
 
 A counter is first exported when it is first added to, and Prometheus's `increase` and `rate` cannot see the first value of a new series.
 
@@ -188,8 +193,14 @@ sum(last_over_time(alchemy_function_builds_total{alchemy_build_status="failed"}[
     unless alchemy_function_builds_total offset 1h)
 ```
 
-## Cost of the per-function series
+  </Accordion>
+
+  <Accordion title="Cost of the per-function series">
 
 The three histograms with `alchemy.function.id` are the expensive part. Every host and every server exports its own series, so the two host histograms cost 40 to 100 series for each function on each host that runs it, and the server one 20 to 60 more on each server.
 
 That is small at tens of functions and a few hosts, and worth watching at thousands of functions or many hosts.
+
+  </Accordion>
+
+</AccordionGroup>

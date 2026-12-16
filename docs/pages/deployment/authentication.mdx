@@ -27,7 +27,10 @@ The providers also carry roles, admin, creator and viewer, which govern AuthServ
 
 Alchemy is meant to run one tenant per deployment. See [Overview](/pages/deployment/overview#one-tenant-per-cluster).
 
-## Keycloak
+## Set up a provider
+
+<AccordionGroup>
+  <Accordion title="Keycloak">
 
 Alchemy is Keycloak's only client. People sign in through Alchemy's own `Login` RPC with a password, which the server checks against the realm with the direct access grant, and the browser gets an HttpOnly session cookie, `alchemy_sid`. Nothing redirects to Keycloak, so Keycloak features beyond a password, such as MFA or federated login, are not reachable. Keycloak 26 or newer.
 
@@ -48,7 +51,9 @@ With `keycloak.adminUser` and `keycloak.adminPassword`, the master-realm admin, 
 
 A bearer token must carry exactly one organization. Request the `organization` scope, or `organization:<alias>` for a user in more than one.
 
-## Zitadel
+  </Accordion>
+
+  <Accordion title="Zitadel">
 
 Alchemy is Zitadel's only client too. People sign in through Alchemy's `Login` RPC and the browser holds a session cookie.
 
@@ -64,7 +69,9 @@ auth:
 
 `issuer` is the Zitadel base URL and must equal the issuer Zitadel advertises. `pat` is a machine user's personal access token with instance rights. The server provisions its project in Zitadel on boot. A bearer token must carry the user's organization, which Zitadel adds when the client requests the `resourceowner` scope.
 
-## Proxy
+  </Accordion>
+
+  <Accordion title="Proxy">
 
 With `proxy`, a gateway in front of Alchemy signs people in and tells Alchemy who they are. Alchemy verifies nothing itself. It reads three headers.
 
@@ -82,6 +89,10 @@ Set `auth.proxy.tenant` (`AUTH_PROXY_TENANT`) to pin the one tenant this deploym
 
 In proxy mode, AuthService has no sign-in of its own. `GetAuthConfig` answers with an empty issuer and the other AuthService RPCs are unimplemented.
 
+  </Accordion>
+
+</AccordionGroup>
+
 ## Bootstrap a tenant
 
 A fresh deployment has no one in it. The bootstrap values create a tenant on every boot and let someone in.
@@ -96,13 +107,18 @@ A fresh deployment has no one in it. The bootstrap values create a tenant on eve
 
 A bootstrap admin closes sign-up. `Register` is refused and everyone else joins by invitation.
 
-## Credentials and secrets
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Credentials and secrets">
 
 Passwords, client secrets and the PAT go in the runtime Secret, never the ConfigMap. Without `existingSecret`, the chart puts `AUTH_CLIENT_SECRET`, `AUTH_ADMIN_PASSWORD`, `AUTH_BOOTSTRAP_CLIENT_SECRET`, `AUTH_PAT` and `AUTH_BOOTSTRAP_ADMIN_PASSWORD` there from their values. With `existingSecret`, add the ones your provider uses to that Secret yourself.
 
 `auth.uiOrigin` (`AUTH_UI_ORIGIN`) is the origin the UI is served from, normally the ingress host. An https origin marks the session cookie Secure.
 
-## Tokens for code
+  </Accordion>
+
+  <Accordion title="Tokens for code">
 
 Code calls Alchemy with a bearer token. A service account exchanges its client id and secret for one through the server, so clients need no route to the provider.
 
@@ -127,6 +143,12 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
 
 Tenant admins create service accounts with `CreateServiceAccount` and rotate them with `RotateServiceAccountSecret`. A secret is returned only by those two calls and cannot be read later.
 
-## The web app
+  </Accordion>
+
+  <Accordion title="The web app">
 
 The web app that ships in the server has no sign-in page yet. With authentication on, its requests carry only a session cookie that some other page set, so it works behind a `proxy` gateway and not yet on its own with Keycloak or Zitadel.
+
+  </Accordion>
+
+</AccordionGroup>

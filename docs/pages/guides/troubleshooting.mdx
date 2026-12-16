@@ -4,9 +4,17 @@ sidebarTitle: "Troubleshooting"
 description: "Find the cause of failed builds, rejected inputs, crashes, timeouts, queue waits and host start failures from the errors Alchemy returns."
 ---
 
-Every failure Alchemy reports carries a code and a message. This page lists
-the ones you are likely to meet, where they show up and what to change. The
-messages are quoted as the code writes them. Parts in angle brackets vary.
+Find what you see, then open the matching entry below. Messages are quoted as Alchemy writes them, and parts in angle brackets vary.
+
+| You see | Look under |
+| --- | --- |
+| A version stuck in `BUILDING` or marked `FAILED` | [Build problems](#build-problems) |
+| An image that can't be pulled | [Build problems](#build-problems) |
+| `invalid_argument` with violations | [Call problems](#call-problems) |
+| A `500` with a crash, or a `504` | [Call problems](#call-problems) |
+| A call that waits, then `deadline_exceeded` | [Call problems](#call-problems) |
+| `aborted` or `failed_precondition` with an idempotency key | [Call problems](#call-problems) |
+| Hosts that never come up | [Platform problems](#platform-problems) |
 
 ## Read an error
 
@@ -36,7 +44,10 @@ same codes.
 
 <div className="shot-slot">Screenshot of an open invocation showing its failure reason and attempts</div>
 
-## The version fails to build
+## Build problems
+
+<AccordionGroup>
+  <Accordion title="The version fails to build">
 
 `CreateFunction` returns while the version is `BUILDING`. A build that fails
 turns the version `FAILED` with the reason in `statusMessage` and the tail of
@@ -51,8 +62,8 @@ curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
 
 | `statusMessage` | Cause |
 |---|---|
-| `no host is available` | No host heartbeated within the last 10 seconds. Start one, or see [Hosts do not start](#hosts-do-not-start) |
-| `resolve <reference>: ...` | The image could not be pulled. See [Image pull failures](#image-pull-failures) |
+| `no host is available` | No host heartbeated within the last 10 seconds. Start one, or see [Hosts do not start](#platform-problems) |
+| `resolve <reference>: ...` | The image could not be pulled. See [Image pull failures](#build-problems) |
 | `image has no Entrypoint or Cmd and spec.command is empty` | Set `spec.command` or give the image an entrypoint |
 | `compile failed: function exited with status <n>: ...` | A Go or Rust source did not compile. `buildLog` has the compiler's output |
 | `compile exceeded 3m0s` | The compile ran past its 3 minutes |
@@ -80,7 +91,9 @@ with messages such as these.
 
 </div>
 
-## The function is not ready
+  </Accordion>
+
+  <Accordion title="The function is not ready">
 
 | Status | Message |
 |---|---|
@@ -90,7 +103,37 @@ with messages such as these.
 The function has no `READY` version yet, or the pinned one is still
 building or failed. Wait for the build, or check its `statusMessage`.
 
-## The input is rejected
+  </Accordion>
+
+  <Accordion title="Image pull failures">
+
+Hosts pull images themselves. A pull that fails turns the version `FAILED`
+with a `statusMessage` such as this one.
+
+```text Output
+resolve registry.example.com/team/enrich:1.4.0: GET https://registry.example.com/...: UNAUTHORIZED: ...
+```
+
+| Registry error | Fix |
+|---|---|
+| `UNAUTHORIZED` or `DENIED` | Give the hosts credentials. See [Private registries](/pages/guides/image-function#more-detail) |
+| `MANIFEST_UNKNOWN` or `NAME_UNKNOWN` | The tag or repository does not exist |
+
+An image with no build for the hosts' architecture also fails here. Hosts
+resolve `linux` and their own CPU architecture.
+
+A version that built on one host can still fail to build on another, such as
+one without the same registry credentials. Its invocations there fail with
+`version <n> can no longer be built: <reason>; create a new version`. Give
+every host the same access, then create a new version.
+
+  </Accordion>
+</AccordionGroup>
+
+## Call problems
+
+<AccordionGroup>
+  <Accordion title="The input is rejected">
 
 The host checks the input before it spends a microVM on it. Nothing runs, the
 invocation is `REJECTED` and it is never retried.
@@ -107,7 +150,9 @@ type int64, want utf8` or `field "id" is nullable, but the contract does not
 allow nulls`. Fields are compared by position, so a column in the wrong place
 is reported as a wrong name.
 
-## The output is rejected
+  </Accordion>
+
+  <Accordion title="The output is rejected">
 
 The function ran but its output broke the contract. The call answers `500`
 with kind `FUNCTION_ERROR_KIND_OUTPUT_INVALID`, and it is not retried because
@@ -121,7 +166,9 @@ it would fail the same way.
 
 Write diagnostics to stderr. Everything on stdout is the output.
 
-## The function crashes
+  </Accordion>
+
+  <Accordion title="The function crashes">
 
 A process that exits non-zero answers `500` with kind
 `FUNCTION_ERROR_KIND_CRASHED`. The message holds the exit status and the last
@@ -142,7 +189,7 @@ A crash is retried up to the function's `retries`, 2 by default, after about
 1 s, then 5 s, then 25 s, up to 5 minutes. The response's `Alchemy-Attempts`
 says how many runs the result took, and each attempt keeps its own log.
 
-### Out of memory
+**Out of memory**
 
 Alchemy has no error of its own for memory. When the function outgrows the
 microVM, the guest kernel kills it and the call reports a crash with status
@@ -163,7 +210,9 @@ curl -s localhost:8780/functions.v1.FunctionsService/UpdateFunction \
 current ones. Send both resource fields. A zero one takes the server default
 again. Memory defaults to 128 MiB and goes up to 8192 MiB.
 
-## The function times out
+  </Accordion>
+
+  <Accordion title="The function times out">
 
 A function that runs past its `timeoutMs`, 30 s by default, is killed with
 everything it started. The call answers `504` with kind
@@ -178,7 +227,9 @@ its <n>ms timeout and the instance stopped responding`. A timeout is retried
 like a crash. Raise `timeoutMs` with `UpdateFunction`, up to 5 minutes, or
 make the work smaller per call.
 
-## The call waits, then fails with a deadline
+  </Accordion>
+
+  <Accordion title="The call waits, then fails with a deadline">
 
 ```json JSON
 {"code": "deadline_exceeded", "message": "no result for invocation <id> by its deadline: context deadline exceeded"}
@@ -221,29 +272,9 @@ by default. One that no host took in time ends `CANCELED` with
 `expired in the queue before it could run`. Follow an async call by
 reading the `Location` header, `/invocations/<id>`, or with `GetInvocation`.
 
-## Image pull failures
+  </Accordion>
 
-Hosts pull images themselves. A pull that fails turns the version `FAILED`
-with a `statusMessage` such as this one.
-
-```text Output
-resolve registry.example.com/team/enrich:1.4.0: GET https://registry.example.com/...: UNAUTHORIZED: ...
-```
-
-| Registry error | Fix |
-|---|---|
-| `UNAUTHORIZED` or `DENIED` | Give the hosts credentials. See [Private registries](/pages/guides/image-function#private-registries) |
-| `MANIFEST_UNKNOWN` or `NAME_UNKNOWN` | The tag or repository does not exist |
-
-An image with no build for the hosts' architecture also fails here. Hosts
-resolve `linux` and their own CPU architecture.
-
-A version that built on one host can still fail to build on another, such as
-one without the same registry credentials. Its invocations there fail with
-`version <n> can no longer be built: <reason>; create a new version`. Give
-every host the same access, then create a new version.
-
-## Secrets are not available
+  <Accordion title="Secrets are not available">
 
 A version whose `spec.secrets` names a secret a host cannot fetch fails each
 attempt with `unavailable`.
@@ -256,7 +287,25 @@ The attempt is retried, and the call answers `503` once retries run out.
 Check that the secret exists for the tenant and that the server has a secret
 provider. See [Secrets](/pages/concepts/secrets).
 
-## Hosts do not start
+  </Accordion>
+
+  <Accordion title="Idempotency keys">
+
+| Status | Message |
+|---|---|
+| `409 aborted` | `idempotency key claimed by another call; retry` |
+| `409 aborted` | `invocation <id> was sent to host <host> and its outcome is unknown; the key is held, use a new key to run again` |
+| `400 failed_precondition` | `idempotency keys need a function logs bucket to keep outputs in` |
+
+See [HTTP invoke](/pages/usage/http) for how keys work.
+
+  </Accordion>
+</AccordionGroup>
+
+## Platform problems
+
+<AccordionGroup>
+  <Accordion title="Hosts do not start">
 
 A host checks its machine before it joins. On failure it logs the reason and
 exits with status 1:
@@ -276,12 +325,5 @@ On Kubernetes, a host pod that stays `Pending` usually has no node with the
 `alchemy.getgalaxy.io/kvm=true` label. See
 [KVM nodes](/pages/deployment/kvm-nodes).
 
-## Idempotency keys
-
-| Status | Message |
-|---|---|
-| `409 aborted` | `idempotency key claimed by another call; retry` |
-| `409 aborted` | `invocation <id> was sent to host <host> and its outcome is unknown; the key is held, use a new key to run again` |
-| `400 failed_precondition` | `idempotency keys need a function logs bucket to keep outputs in` |
-
-See [HTTP invoke](/pages/usage/http) for how keys work.
+  </Accordion>
+</AccordionGroup>

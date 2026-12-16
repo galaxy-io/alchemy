@@ -152,6 +152,7 @@
                   "pages/get-started/quickstart",
                   {
                     "group": "Write a function",
+                    "expanded": true,
                     "pages": [
                       "pages/guides/python-function",
                       "pages/guides/typescript-function",
@@ -159,47 +160,34 @@
                       "pages/guides/rust-function",
                       "pages/guides/templates",
                       "pages/guides/image-function"
-                    ],
-                    "expanded": true
+                    ]
                   },
                   {
                     "group": "Call a function",
+                    "expanded": true,
                     "pages": [
                       "pages/usage/http",
-                      "pages/concepts/invocations",
-                      "pages/concepts/logs",
                       "pages/guides/troubleshooting"
-                    ],
-                    "expanded": true
+                    ]
                   },
                   {
                     "group": "Use it with Filament",
+                    "expanded": true,
                     "pages": [
                       "pages/guides/filament-source",
                       "pages/guides/filament-step",
                       "pages/guides/enrichment-table"
-                    ],
-                    "expanded": true
+                    ]
                   },
                   {
                     "group": "Understand",
+                    "expanded": true,
                     "pages": [
                       "pages/concepts/functions-and-versions",
                       "pages/concepts/contracts",
-                      "pages/concepts/runtimes-and-builds",
+                      "pages/concepts/invocations",
                       "pages/concepts/secrets"
-                    ],
-                    "expanded": true
-                  },
-                  {
-                    "group": "API",
-                    "pages": [
-                      "pages/api-reference/functions",
-                      "pages/api-reference/invocations",
-                      "pages/api-reference/secrets",
-                      "pages/api-reference/http"
-                    ],
-                    "expanded": true
+                    ]
                   }
                 ]
               },
@@ -212,26 +200,19 @@
                   "pages/guides/sandbox",
                   {
                     "group": "Work in a sandbox",
+                    "expanded": true,
                     "pages": [
                       "pages/sandboxes/commands",
                       "pages/sandboxes/configure",
                       "pages/sandboxes/agents"
-                    ],
-                    "expanded": true
+                    ]
                   },
                   {
                     "group": "Understand",
+                    "expanded": true,
                     "pages": [
                       "pages/concepts/sandboxes"
-                    ],
-                    "expanded": true
-                  },
-                  {
-                    "group": "API",
-                    "pages": [
-                      "pages/api-reference/sandboxes"
-                    ],
-                    "expanded": true
+                    ]
                   }
                 ]
               },
@@ -253,6 +234,8 @@
                 "pages": [
                   "pages/concepts/overview",
                   "pages/concepts/isolation",
+                  "pages/concepts/runtimes-and-builds",
+                  "pages/concepts/logs",
                   "pages/concepts/architecture"
                 ]
               },
@@ -277,8 +260,13 @@
                 "expanded": false,
                 "pages": [
                   "pages/api-reference/introduction",
+                  "pages/api-reference/functions",
+                  "pages/api-reference/invocations",
+                  "pages/api-reference/sandboxes",
+                  "pages/api-reference/secrets",
                   "pages/api-reference/hosts",
-                  "pages/api-reference/metrics"
+                  "pages/api-reference/metrics",
+                  "pages/api-reference/http"
                 ]
               },
               {

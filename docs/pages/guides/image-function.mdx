@@ -85,7 +85,10 @@ curl -i localhost:8780/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' -d '{"id": "abc"}'
 ```
 
-## Private registries
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Private registries">
 
 Hosts pull images themselves, in process, without a container daemon. For
 each registry they look for credentials in this order.
@@ -107,14 +110,16 @@ the host Deployment yourself.
 A pull that fails, such as an image that does not exist or credentials the
 registry refuses, fails the version's build. Its `statusMessage` starts with
 `resolve <reference>:` and carries the registry's error. See
-[Troubleshooting](/pages/guides/troubleshooting#image-pull-failures).
+[Troubleshooting](/pages/guides/troubleshooting#build-problems).
 
 <Note>
   Function images are pulled by hosts, not by Kubernetes, so
   `imagePullSecrets` on the host pod do not apply to them.
 </Note>
 
-## Image size and start time
+  </Accordion>
+
+  <Accordion title="Image size and start time">
 
 A host turns the image into a root filesystem once per image digest.
 
@@ -136,6 +141,9 @@ To keep images small, start from a slim base such as the Alchemy runtimes or
 `static:13`, and leave build tools in a separate build stage as the
 [Go](/pages/guides/go-function) and [Rust](/pages/guides/rust-function)
 guides do.
+
+  </Accordion>
+</AccordionGroup>
 
 ## Next steps
 

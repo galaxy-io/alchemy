@@ -64,7 +64,10 @@ Inside, the supervisor is PID 1. It overlays the layer drive on the root filesys
 
 An invocation cannot tamper with the supervisor or the next invocation on a warm instance. Only an image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its own `USER`.
 
-## The jailer
+## Under the hood
+
+<AccordionGroup>
+  <Accordion title="The jailer">
 
 Every microVM runs under Firecracker's jailer, which the host drives as root.
 
@@ -96,7 +99,9 @@ removes its cgroup, its namespace, its jail and its uid. A stopped sandbox's
 disk is given back to root, so it never stays owned by a uid the next microVM
 may get.
 
-## Builds
+  </Accordion>
+
+  <Accordion title="Builds">
 
 Images and layers are untrusted archives, so the host never parses them. A builder microVM with no network unpacks each one into a drive, behind the same jailer as any function. A hostile archive only ever reaches a guest kernel.
 
@@ -107,7 +112,9 @@ Images and layers are untrusted archives, so the host never parses them. A build
 
 The builder also checks every archive against its digest.
 
-## Snapshot restore
+  </Accordion>
+
+  <Accordion title="Snapshot restore">
 
 After a version builds, the host boots it once, waits for the supervisor to start, pauses the microVM and writes a full snapshot of its memory and device state.
 
@@ -122,7 +129,9 @@ Every instance restored from one snapshot wakes with the same kernel random stat
 
 Before each invocation the supervisor corrects the guest clock when it is more than a second off the host's, and reseeds the kernel's random generator from the virtio-rng device, so two instances never hand out the same random bytes. When the reseed fails, the invocation fails. It never runs with a generator its siblings share.
 
-## Memory and vCPU budgeting
+  </Accordion>
+
+  <Accordion title="Memory and vCPU budgeting">
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -134,6 +143,10 @@ A host counts each instance at its full `memory_mib` and `vcpus`. When a new
 instance would go over either budget, the host evicts warm instances of other artifacts, least
 recently used first. When there is nothing left to evict, it hands the
 invocation back to the queue for another host.
+
+  </Accordion>
+
+</AccordionGroup>
 
 ## What is shared between invocations
 

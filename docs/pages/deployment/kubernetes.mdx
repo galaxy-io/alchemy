@@ -44,85 +44,6 @@ Keep `ENCRYPTION_KEY` safe and stable. Changing it makes every stored secret unr
 
 To keep tenant secrets in AWS Secrets Manager or GCP Secret Manager instead, set `secrets.type`. The server then uses the SDK's default credentials, such as its IRSA role or workload identity, and needs no `ENCRYPTION_KEY`. See [Configuration](/pages/deployment/configuration#secrets).
 
-## Test clusters
-
-For a local or test cluster, the chart vendors the Bitnami PostgreSQL and NATS charts.
-
-```sh Terminal
-helm dependency build charts/alchemy
-PG_PASSWORD="$(openssl rand -hex 24)"
-
-helm upgrade --install alchemy charts/alchemy \
-  --set postgresql.enabled=true \
-  --set nats.enabled=true \
-  --set-string postgresql.auth.password="$PG_PASSWORD" \
-  --set-string persistence.postgresql.dsn="postgresql://alchemy:${PG_PASSWORD}@alchemy-postgresql:5432/alchemy?sslmode=disable" \
-  --set-string eventBus.nats.url='nats://alchemy-nats:4222'
-```
-
-The vendored NATS is already set to `max_payload: 64MB`, which covers the 8 MiB messages Alchemy sends, with JetStream file storage on a 10Gi volume for the queue and records and 1Gi of memory storage for function logs. The password must match the one in the DSN.
-
-## What the chart creates
-
-| Resource | Notes |
-|---|---|
-| Server Deployment and Service | Port `server.service.port` (8780). `server.replicas` pods, or a HorizontalPodAutoscaler with `server.autoscaling.enabled` |
-| Server Ingress | With `server.ingress.enabled` |
-| Server PodDisruptionBudget | With `server.podDisruptionBudget.enabled` (the default), once there is more than one replica or autoscaling is on |
-| Host Deployment | `host.replicas` pods of `host.resources` each, on nodes matching `host.nodeSelector`. A KEDA `ScaledObject` sizes it instead with `host.autoscaling.enabled` |
-| ConfigMaps | One each for the server and hosts, rendered from chart values. See [Configuration](/pages/deployment/configuration) |
-| Secret | The runtime Secret, unless `existingSecret` is set |
-| ServiceAccounts | One each for the server and hosts, unless `server.serviceAccount.name` or `host.serviceAccount.name` names an existing one |
-
-The server runs as a non-root user with a read-only root filesystem and no capabilities. It needs no KVM and can run on any node. Hosts run privileged, with the node's `/dev/kvm` and an `emptyDir` for the kernel, the root filesystem cache and microVM jails. `host.data.sizeLimit` caps that volume.
-
-### Server
-
-Every server applies database migrations before it listens, one at a time under a PostgreSQL lock. There is no separate migration Job. The startup probe allows two minutes for a slow first install.
-
-The server answers `/healthz` with `204` once it listens. The startup, readiness and liveness probes all use it.
-
-To expose the API and UI, enable the Ingress and set its hosts, class and TLS:
-
-```yaml YAML
-server:
-  ingress:
-    enabled: true
-    className: nginx
-    hosts:
-      - alchemy.example.com
-    tls:
-      - hosts: [alchemy.example.com]
-        secretName: alchemy-tls
-```
-
-A sync call holds its connection open until its result, for up to `server.invoke.deadline` (5 minutes by default), and the UI follows live logs over open streams. Set the load balancer's idle timeout above that deadline.
-
-### Hosts
-
-Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.podAntiAffinityPreset` spreads them instead: `soft` when there is room, `hard` at most one per node.
-
-Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.podAntiAffinityPreset: hard`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
-
-Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#resources-and-the-memory-budget).
-
-## Cloud identity
-
-The server and hosts reach the buckets, and hosts reach ECR, Artifact Registry and GCR, through their ServiceAccounts' cloud identity. Annotate each one.
-
-```yaml YAML
-server:
-  serviceAccount:
-    annotations:
-      eks.amazonaws.com/role-arn: arn:aws:iam::<account>:role/alchemy-server
-host:
-  serviceAccount:
-    annotations:
-      eks.amazonaws.com/role-arn: arn:aws:iam::<account>:role/alchemy-host
-```
-
-On GKE use `iam.gke.io/gcp-service-account` instead. See [Storage](/pages/deployment/storage) for which identity needs which access.
-
 ## Upgrade
 
 Upgrade in place with the same command and a new `--version`.
@@ -148,7 +69,95 @@ The release workflows attach build provenance attestations to the chart and the 
 gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/charts/alchemy:<version>
 ```
 
-## Values
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Test clusters">
+
+For a local or test cluster, the chart vendors the Bitnami PostgreSQL and NATS charts.
+
+```sh Terminal
+helm dependency build charts/alchemy
+PG_PASSWORD="$(openssl rand -hex 24)"
+
+helm upgrade --install alchemy charts/alchemy \
+  --set postgresql.enabled=true \
+  --set nats.enabled=true \
+  --set-string postgresql.auth.password="$PG_PASSWORD" \
+  --set-string persistence.postgresql.dsn="postgresql://alchemy:${PG_PASSWORD}@alchemy-postgresql:5432/alchemy?sslmode=disable" \
+  --set-string eventBus.nats.url='nats://alchemy-nats:4222'
+```
+
+The vendored NATS is already set to `max_payload: 64MB`, which covers the 8 MiB messages Alchemy sends, with JetStream file storage on a 10Gi volume for the queue and records and 1Gi of memory storage for function logs. The password must match the one in the DSN.
+
+  </Accordion>
+
+  <Accordion title="What the chart creates">
+
+| Resource | Notes |
+|---|---|
+| Server Deployment and Service | Port `server.service.port` (8780). `server.replicas` pods, or a HorizontalPodAutoscaler with `server.autoscaling.enabled` |
+| Server Ingress | With `server.ingress.enabled` |
+| Server PodDisruptionBudget | With `server.podDisruptionBudget.enabled` (the default), once there is more than one replica or autoscaling is on |
+| Host Deployment | `host.replicas` pods of `host.resources` each, on nodes matching `host.nodeSelector`. A KEDA `ScaledObject` sizes it instead with `host.autoscaling.enabled` |
+| ConfigMaps | One each for the server and hosts, rendered from chart values. See [Configuration](/pages/deployment/configuration) |
+| Secret | The runtime Secret, unless `existingSecret` is set |
+| ServiceAccounts | One each for the server and hosts, unless `server.serviceAccount.name` or `host.serviceAccount.name` names an existing one |
+
+The server runs as a non-root user with a read-only root filesystem and no capabilities. It needs no KVM and can run on any node. Hosts run privileged, with the node's `/dev/kvm` and an `emptyDir` for the kernel, the root filesystem cache and microVM jails. `host.data.sizeLimit` caps that volume.
+
+**Server**
+
+Every server applies database migrations before it listens, one at a time under a PostgreSQL lock. There is no separate migration Job. The startup probe allows two minutes for a slow first install.
+
+The server answers `/healthz` with `204` once it listens. The startup, readiness and liveness probes all use it.
+
+To expose the API and UI, enable the Ingress and set its hosts, class and TLS:
+
+```yaml YAML
+server:
+  ingress:
+    enabled: true
+    className: nginx
+    hosts:
+      - alchemy.example.com
+    tls:
+      - hosts: [alchemy.example.com]
+        secretName: alchemy-tls
+```
+
+A sync call holds its connection open until its result, for up to `server.invoke.deadline` (5 minutes by default), and the UI follows live logs over open streams. Set the load balancer's idle timeout above that deadline.
+
+**Hosts**
+
+Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.podAntiAffinityPreset` spreads them instead: `soft` when there is room, `hard` at most one per node.
+
+Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.podAntiAffinityPreset: hard`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
+
+Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#more-detail).
+
+  </Accordion>
+
+  <Accordion title="Cloud identity">
+
+The server and hosts reach the buckets, and hosts reach ECR, Artifact Registry and GCR, through their ServiceAccounts' cloud identity. Annotate each one.
+
+```yaml YAML
+server:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::<account>:role/alchemy-server
+host:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::<account>:role/alchemy-host
+```
+
+On GKE use `iam.gke.io/gcp-service-account` instead. See [Storage](/pages/deployment/storage) for which identity needs which access.
+
+  </Accordion>
+
+  <Accordion title="Values">
 
 Every value is documented in `charts/alchemy/values.yaml`. Most deployments set these.
 
@@ -168,3 +177,7 @@ Every value is documented in `charts/alchemy/values.yaml`. Most deployments set 
 | `auth.enabled` | `false` | Turn on authentication |
 
 [Configuration](/pages/deployment/configuration) maps every value to the environment variable it sets.
+
+  </Accordion>
+
+</AccordionGroup>

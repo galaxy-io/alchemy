@@ -23,30 +23,153 @@ A Python function is a handler that reads its input on stdin and writes its outp
   The examples call a server on `localhost:8780` with sign-in off, as in the [Quickstart](/pages/get-started/quickstart). With sign-in on, add `-H "Authorization: Bearer $TOKEN"` to every call.
 </Info>
 
-## The Python runtime
+## Write the handler
 
-| | |
-|---|---|
-| Image | `<imagePrefix>/python:3.13`, `ghcr.io/galaxy-io/alchemy/runtime/python:3.13` by default |
-| Base | `python:3.13-slim` |
-| Entrypoint | `python /app/handler.py` |
-| Libraries | The standard library and `pyarrow` 21.0.0 |
+This is the runtime's JSON Schema starter, which the web app also offers. It
+reads one value, returns it unchanged and lets any exception exit non-zero.
 
-Nothing is installed at build time. A function built from source can import
-the standard library, `pyarrow` and its own files under `/app`. A function
-that needs other packages ships as an [image](#deploy-as-an-image).
+```python handler.py
+import json
+import sys
 
-The image prefix is the server's `RUNTIME_IMAGE_PREFIX` (`runtimes.imagePrefix`
-in the Helm chart). `ListRuntimes` returns the exact image for your server, so
-ask it rather than typing the reference.
 
-```sh Terminal
-curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
-  -H 'Content-Type: application/json' -d '{}' \
-  | jq -r '.runtimes[] | select(.id == "python") | .image'
+def handler(event):
+    return event
+
+
+json.dump(handler(json.load(sys.stdin)), sys.stdout)
 ```
 
-## How a function runs
+Replace `handler` with your logic. Print diagnostics with
+`print(..., file=sys.stderr)`. Anything printed to stdout becomes part of the
+output and will likely break the contract.
+
+## Deploy it
+
+A function built from source has no image of its own. Its spec names the
+runtime image and carries the files. The server stores them as an archive in
+its artifacts bucket and hosts extract it over the image at `/app`. The files
+are limited to 64 per version and 1 MiB in total, and the runtime runs
+`handler.py`.
+
+<Note>
+  Source builds need the server's `ARTIFACTS_BUCKET` and the hosts' access to
+  it. Without one, `CreateFunction` answers `failed_precondition`: `the server
+  has no artifacts bucket, so functions are built from images only`.
+</Note>
+
+<Steps titleSize="h3">
+  <Step title="Create the function">
+    <Tabs>
+      <Tab title="Web app">
+        Choose **New function**. Choose **Code** and pick Python 3.13 as the language. Define the contract as JSON Schema, or as Arrow with the fields from schemas.py. Replace the starter handler with your handler.py. Set resources and limits, name the function and choose **Create function**.
+
+        <div className="shot-slot">Screenshot of the New function wizard for a Python function</div>
+      </Tab>
+      <Tab title="API (JSON Schema)">
+        ```sh Terminal
+        IMAGE=$(curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
+          -H 'Content-Type: application/json' -d '{}' \
+          | jq -r '.runtimes[] | select(.id == "python") | .image')
+
+        jq -n --arg image "$IMAGE" --rawfile src handler.py '{
+          name: "echo-python",
+          spec: {
+            image: $image,
+            protocol: "INVOCATION_PROTOCOL_EXEC",
+            contract: {jsonSchema: {input: {type: "object"}, output: {type: "object"}}},
+            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
+          }
+        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
+          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
+        ```
+      </Tab>
+      <Tab title="API (Arrow)">
+        ```sh Terminal
+        jq -n --arg image "$IMAGE" --rawfile src handler.py --slurpfile arrow arrow.json '{
+          name: "embed-python",
+          spec: {
+            image: $image,
+            protocol: "INVOCATION_PROTOCOL_EXEC",
+            contract: {arrow: $arrow[0]},
+            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
+          }
+        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
+          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
+        ```
+      </Tab>
+    </Tabs>
+
+    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
+
+    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
+  </Step>
+  <Step title="Wait for the build">
+    The first version starts in `BUILDING`. A host pulls the runtime, lays
+    the files over it, boots the microVM and snapshots it. Only a `READY`
+    version can be invoked.
+
+    ```sh Terminal
+    curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
+      -H 'Content-Type: application/json' \
+      -d '{"functionId": "<function-id>", "version": 1}' \
+      | jq '.version | {status, statusMessage}'
+    ```
+
+    A `FAILED` version carries the reason in `statusMessage` and the tail of
+    the build output in `buildLog`.
+  </Step>
+</Steps>
+
+To change the code, send a new spec with `CreateFunctionVersion`, or click
+**New version** on the function. The new version becomes current once it is
+`READY`, and the previous one keeps serving until then.
+
+## Call it
+
+POST the input to `/functions/<function-id>/invoke` with the contract's
+content type. The response body is the output.
+
+<CodeGroup>
+```sh JSON
+curl -i localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/json' -d '{"hello": "world"}'
+```
+
+```sh Arrow
+python - <<'EOF'
+import pyarrow as pa
+from schemas import INPUT
+
+batch = pa.record_batch([pa.array(["a", "b"]), pa.array(["Hello  World", None])], schema=INPUT)
+with pa.OSFile("input.arrows", "wb") as sink, pa.ipc.new_stream(sink, INPUT) as writer:
+    writer.write_batch(batch)
+EOF
+
+curl -s localhost:8780/functions/<function-id>/invoke \
+  -H 'Content-Type: application/vnd.apache.arrow.stream' \
+  --data-binary @input.arrows -o output.arrows
+
+python -c 'import pyarrow as pa; print(pa.ipc.open_stream(open("output.arrows", "rb")).read_all())'
+```
+</CodeGroup>
+
+The response names the invocation in `Alchemy-Invocation-Id` and the version
+that ran in `Alchemy-Version`. A function that exits non-zero answers `500`
+with its error as JSON, and one that runs past its timeout answers `504`. Open
+the function's **Invocations** tab to read the call's stderr, or use the
+**Workbench** tab to invoke it from the browser.
+
+<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
+
+The same call is `FunctionsService.Invoke` on the API, with the input as
+bytes. See [HTTP invoke](/pages/usage/http) for pinning versions,
+retries, idempotency keys and async calls.
+
+## More detail
+
+<AccordionGroup>
+  <Accordion title="How a function runs">
 
 Every call starts your entrypoint as a new process inside the microVM.
 
@@ -73,28 +196,34 @@ Alchemy checks the input before your code runs and the output before the caller 
 
 Each call starts a new process, so keep work at the top of the file small. Startup and imports are paid on every call.
 
-## Write a JSON handler
+  </Accordion>
 
-This is the runtime's JSON Schema starter, which the web app also offers. It
-reads one value, returns it unchanged and lets any exception exit non-zero.
+  <Accordion title="The Python runtime">
 
-```python handler.py
-import json
-import sys
+| | |
+|---|---|
+| Image | `<imagePrefix>/python:3.13`, `ghcr.io/galaxy-io/alchemy/runtime/python:3.13` by default |
+| Base | `python:3.13-slim` |
+| Entrypoint | `python /app/handler.py` |
+| Libraries | The standard library and `pyarrow` 21.0.0 |
 
+Nothing is installed at build time. A function built from source can import
+the standard library, `pyarrow` and its own files under `/app`. A function
+that needs other packages ships as an [image](#more-detail).
 
-def handler(event):
-    return event
+The image prefix is the server's `RUNTIME_IMAGE_PREFIX` (`runtimes.imagePrefix`
+in the Helm chart). `ListRuntimes` returns the exact image for your server, so
+ask it rather than typing the reference.
 
-
-json.dump(handler(json.load(sys.stdin)), sys.stdout)
+```sh Terminal
+curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
+  -H 'Content-Type: application/json' -d '{}' \
+  | jq -r '.runtimes[] | select(.id == "python") | .image'
 ```
 
-Replace `handler` with your logic. Print diagnostics with
-`print(..., file=sys.stderr)`. Anything printed to stdout becomes part of the
-output and will likely break the contract.
+  </Accordion>
 
-## Write an Arrow handler
+  <Accordion title="Write an Arrow handler, for pipelines">
 
 An Arrow function receives one batch of rows and returns one or more batches
 with any number of rows.
@@ -215,88 +344,9 @@ Fields are matched by position, name, type and nullability. A column the
 contract marks nullable accepts a non-nullable one, not the other way round.
 The web app builds the same schemas from its field editor.
 
-## Deploy from source
+  </Accordion>
 
-A function built from source has no image of its own. Its spec names the
-runtime image and carries the files. The server stores them as an archive in
-its artifacts bucket and hosts extract it over the image at `/app`. The files
-are limited to 64 per version and 1 MiB in total, and the runtime runs
-`handler.py`.
-
-<Note>
-  Source builds need the server's `ARTIFACTS_BUCKET` and the hosts' access to
-  it. Without one, `CreateFunction` answers `failed_precondition`: `the server
-  has no artifacts bucket, so functions are built from images only`.
-</Note>
-
-<Steps titleSize="h3">
-  <Step title="Create the function">
-    <Tabs>
-      <Tab title="Web app">
-        Choose **New function**. Choose **Code** and pick Python 3.13 as the language. Define the contract as JSON Schema, or as Arrow with the fields from schemas.py. Replace the starter handler with your handler.py. Set resources and limits, name the function and choose **Create function**.
-
-        <div className="shot-slot">Screenshot of the New function wizard for a Python function</div>
-      </Tab>
-      <Tab title="API (JSON Schema)">
-        ```sh Terminal
-        IMAGE=$(curl -s localhost:8780/functions.v1.FunctionsService/ListRuntimes \
-          -H 'Content-Type: application/json' -d '{}' \
-          | jq -r '.runtimes[] | select(.id == "python") | .image')
-
-        jq -n --arg image "$IMAGE" --rawfile src handler.py '{
-          name: "echo-python",
-          spec: {
-            image: $image,
-            protocol: "INVOCATION_PROTOCOL_EXEC",
-            contract: {jsonSchema: {input: {type: "object"}, output: {type: "object"}}},
-            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
-          }
-        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
-          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
-        ```
-      </Tab>
-      <Tab title="API (Arrow)">
-        ```sh Terminal
-        jq -n --arg image "$IMAGE" --rawfile src handler.py --slurpfile arrow arrow.json '{
-          name: "embed-python",
-          spec: {
-            image: $image,
-            protocol: "INVOCATION_PROTOCOL_EXEC",
-            contract: {arrow: $arrow[0]},
-            source: {files: [{path: "handler.py", content: ($src | @base64)}]}
-          }
-        }' | curl -s localhost:8780/functions.v1.FunctionsService/CreateFunction \
-          -H 'Content-Type: application/json' -d @- | jq '{id: .function.id, status: .version.status}'
-        ```
-      </Tab>
-    </Tabs>
-
-    `protocol` is required, and `INVOCATION_PROTOCOL_EXEC` is the only one.
-
-    `timeoutMs`, `maxConcurrency`, `retries` and `resources` are optional. Left out, a function gets a 30 second timeout, no concurrency limit, 1 vCPU, 128 MiB and 2 retries.
-  </Step>
-  <Step title="Wait for the build">
-    The first version starts in `BUILDING`. A host pulls the runtime, lays
-    the files over it, boots the microVM and snapshots it. Only a `READY`
-    version can be invoked.
-
-    ```sh Terminal
-    curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
-      -H 'Content-Type: application/json' \
-      -d '{"functionId": "<function-id>", "version": 1}' \
-      | jq '.version | {status, statusMessage}'
-    ```
-
-    A `FAILED` version carries the reason in `statusMessage` and the tail of
-    the build output in `buildLog`.
-  </Step>
-</Steps>
-
-To change the code, send a new spec with `CreateFunctionVersion`, or click
-**New version** on the function. The new version becomes current once it is
-`READY`, and the previous one keeps serving until then.
-
-## Deploy as an image
+  <Accordion title="Deploy as an image, to add packages">
 
 Ship an image when the function needs packages the runtime does not have.
 Build on the runtime so the entrypoint stays `python /app/handler.py`. A
@@ -347,46 +397,8 @@ registries.
   Lima VM reach the compose registry by.
 </Note>
 
-## Call it
-
-POST the input to `/functions/<function-id>/invoke` with the contract's
-content type. The response body is the output.
-
-<CodeGroup>
-```sh JSON
-curl -i localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/json' -d '{"hello": "world"}'
-```
-
-```sh Arrow
-python - <<'EOF'
-import pyarrow as pa
-from schemas import INPUT
-
-batch = pa.record_batch([pa.array(["a", "b"]), pa.array(["Hello  World", None])], schema=INPUT)
-with pa.OSFile("input.arrows", "wb") as sink, pa.ipc.new_stream(sink, INPUT) as writer:
-    writer.write_batch(batch)
-EOF
-
-curl -s localhost:8780/functions/<function-id>/invoke \
-  -H 'Content-Type: application/vnd.apache.arrow.stream' \
-  --data-binary @input.arrows -o output.arrows
-
-python -c 'import pyarrow as pa; print(pa.ipc.open_stream(open("output.arrows", "rb")).read_all())'
-```
-</CodeGroup>
-
-The response names the invocation in `Alchemy-Invocation-Id` and the version
-that ran in `Alchemy-Version`. A function that exits non-zero answers `500`
-with its error as JSON, and one that runs past its timeout answers `504`. Open
-the function's **Invocations** tab to read the call's stderr, or use the
-**Workbench** tab to invoke it from the browser.
-
-<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
-
-The same call is `FunctionsService.Invoke` on the API, with the input as
-bytes. See [HTTP invoke](/pages/usage/http) for pinning versions,
-retries, idempotency keys and async calls.
+  </Accordion>
+</AccordionGroup>
 
 ## Next steps
 

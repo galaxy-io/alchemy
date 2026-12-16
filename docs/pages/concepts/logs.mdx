@@ -34,7 +34,10 @@ exited non-zero, so a crash explains itself in the invocation's record.
 
 <div className="shot-slot">Screenshot of an invocation with its log strip open</div>
 
-## Live logs on NATS
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Live logs on NATS">
 
 The `LOGS` stream lives in memory. The bucket is what keeps logs, so a NATS
 restart loses nothing a finished invocation needs.
@@ -48,7 +51,9 @@ restart loses nothing a finished invocation needs.
 Without a logs bucket (`LOGS_BUCKET` unset), the stream is the only copy, and a
 log is gone once the stream drops it.
 
-## The logs bucket
+  </Accordion>
+
+  <Accordion title="The logs bucket">
 
 `LOGS_BUCKET` is a bucket URL: `s3://`, `gs://` or `file://`. Each attempt's log
 is one gzipped object, keyed by tenant, function and the UTC day the invocation
@@ -65,6 +70,10 @@ a later call with the key can replay it. Only keyed calls write one.
 
 Alchemy never deletes from the bucket. Use the bucket's own lifecycle rules to
 move old logs to colder storage or expire them.
+
+  </Accordion>
+
+</AccordionGroup>
 
 ## Reading logs
 

@@ -53,24 +53,6 @@ The server packs the files into a tar under `app/`, sorted by path with fixed ti
 
 It keeps the archive in the artifacts bucket (`ARTIFACTS_BUCKET`) at `<tenant>/layers/<sha256>.tar` and leaves the spec naming the archive, with each file's path and size but not its content. A server without an artifacts bucket refuses a `source` with `FAILED_PRECONDITION`.
 
-## Compiled runtimes
-
-When `spec.image` is the Go or Rust runtime, the server compiles the source
-first, once for every host that will run the version.
-
-1. It asks the least busy live host to run the build image over the source, in
-   a microVM of its own with 2 vCPUs, 2048 MiB and a 3 minute timeout.
-2. The build image writes a tar of the compiled files to stdout, and everything
-   else to stderr, which becomes the build log.
-3. The host keeps the tar in the artifacts bucket at
-   `<tenant>/compiled/<key>.tar`, where the key is a digest of the build image's
-   digest and the source's. If the tar is already there, the host reuses it
-   and runs no compile.
-4. The version gets the compiled layer in place of its source.
-
-The same files on the same build image compile once per tenant. A compile that fails fails
-the version, with the compiler's output in `build_log`.
-
 ## Image functions
 
 Any OCI image works. `command` replaces the image's `Entrypoint` and `Cmd`, and
@@ -97,7 +79,7 @@ No container daemon is involved. Firecracker only sees the two ext4 files.
 
 The host never unpacks an image or a layer itself. It copies the archives into an input drive for a builder, a microVM with no network, 1 vCPU and 512 MiB.
 
-The builder checks each archive's digest, unpacks it within fixed limits on bytes and files, and writes the drive. See [Isolation](/pages/concepts/isolation#builds) for the limits.
+The builder checks each archive's digest, unpacks it within fixed limits on bytes and files, and writes the drive. See [Isolation](/pages/concepts/isolation#under-the-hood) for the limits.
 
 When a version is created, the server sends its build to the least busy live host, and the version is `READY` once that host is done.
 
@@ -111,7 +93,30 @@ Hosts keep the newest 2 versions of each function built (`KEPT_VERSIONS`). An
 older version that goes 24 hours without an invocation (`VERSION_IDLE_TTL`) is
 dropped with its snapshot and drives, and the next invocation builds it again.
 
-## How runtime images are published
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Compiled runtimes">
+
+When `spec.image` is the Go or Rust runtime, the server compiles the source
+first, once for every host that will run the version.
+
+1. It asks the least busy live host to run the build image over the source, in
+   a microVM of its own with 2 vCPUs, 2048 MiB and a 3 minute timeout.
+2. The build image writes a tar of the compiled files to stdout, and everything
+   else to stderr, which becomes the build log.
+3. The host keeps the tar in the artifacts bucket at
+   `<tenant>/compiled/<key>.tar`, where the key is a digest of the build image's
+   digest and the source's. If the tar is already there, the host reuses it
+   and runs no compile.
+4. The version gets the compiled layer in place of its source.
+
+The same files on the same build image compile once per tenant. A compile that fails fails
+the version, with the compiler's output in `build_log`.
+
+  </Accordion>
+
+  <Accordion title="How runtime images are published">
 
 `.github/workflows/runtimes.yaml` runs on every push to `main` that touches
 `runtimes/`. For each runtime it computes a tag of the version and the git tree
@@ -126,3 +131,7 @@ A manual run with `force` rebuilds every runtime. A function that needs a
 runtime to stay fixed can name the `<version>-<treehash>` tag, while
 `<version>` follows the latest build. Either way a version runs the digest it
 resolved at build time.
+
+  </Accordion>
+
+</AccordionGroup>
