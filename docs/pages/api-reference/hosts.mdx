@@ -5,7 +5,7 @@ description: "List the live KVM hosts and the microVM instances they are running
 ---
 
 Hosts are the KVM processes that build artifacts and run microVMs. Nothing
-here is persisted: the server answers from the heartbeats hosts publish over
+here is persisted. The server answers from the heartbeats hosts publish over
 NATS and from asking every host directly. These RPCs are on
 `functions.v1.FunctionsService`, with messages in
 `protos/functions/v1/host.proto`. See

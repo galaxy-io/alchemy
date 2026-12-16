@@ -14,9 +14,9 @@ Hosts boot Firecracker microVMs, so they need KVM. Every node a host runs on mus
 | cgroup v2 at `/sys/fs/cgroup` | Each microVM runs in its own cgroup, capped at its vCPUs. The host refuses to start without cgroup v2 |
 | Privileged pods allowed | The jailer chroots each microVM, makes its device nodes, manages its cgroup and drops it to its own uid |
 
-Bare-metal nodes have KVM. Cloud VMs have it only when the instance type and hypervisor offer nested virtualization and it is enabled. Check from a shell on the node:
+Bare-metal nodes have KVM. Cloud VMs have it only when the instance type and hypervisor offer nested virtualization and it is enabled. Check from a shell on the node.
 
-```sh
+```sh Terminal
 ls -l /dev/kvm
 stat -fc %T /sys/fs/cgroup   # cgroup2fs on cgroup v2
 ```
@@ -29,16 +29,16 @@ To move a cluster to the other architecture, replace every host, then create a n
 
 ## Label and taint the nodes
 
-Label the KVM nodes so hosts schedule there, and taint them so nothing else does:
+Label the KVM nodes so hosts schedule there, and taint them so nothing else does.
 
-```sh
+```sh Terminal
 kubectl label node <node> alchemy.getgalaxy.io/kvm=true
 kubectl taint node <node> alchemy.getgalaxy.io/kvm=true:NoSchedule
 ```
 
-The chart's defaults match:
+The chart's defaults match.
 
-```yaml
+```yaml YAML
 host:
   nodeSelector:
     alchemy.getgalaxy.io/kvm: "true"
@@ -55,7 +55,7 @@ Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by t
 
 ## How the host isolates microVMs
 
-The host container runs as root with every capability. That privilege is what isolates the microVMs. Each one runs under Firecracker's jailer:
+The host container runs as root with every capability. That privilege is what isolates the microVMs. Each one runs under Firecracker's jailer.
 
 - chrooted into its own directory under the host's data volume,
 - in its own cgroup, with `cpu.max` capped at its vCPUs,
@@ -69,7 +69,7 @@ An escaped guest lands in a process that sees only its own kernel and root files
 
 Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default limits are 8 CPUs and 16 GiB. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
 
-Three settings bound what a host commits:
+Three settings bound what a host commits.
 
 | Value | Variable | Default | Effect |
 |---|---|---|---|
@@ -81,9 +81,9 @@ A host stops its oldest warm instances to make room for a new one, and hands the
 
 The default budget comes from the pod's limits. With no memory limit on the pod, it is the node's memory, which other pods share, so keep limits on hosts that share a node.
 
-To run larger hosts, raise both requests and limits:
+To run larger hosts, raise both requests and limits.
 
-```yaml
+```yaml YAML
 host:
   resources:
     requests:

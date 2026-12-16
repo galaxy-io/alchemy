@@ -1,5 +1,157 @@
 ---
-title: "Placeholder"
+title: "Feed a Filament pipeline from an Alchemy function"
+sidebarTitle: "Function as a source"
+description: "Write a function that fetches rows from any API, search or page, and load what it returns into any Filament sink as a table."
 ---
 
-Coming soon.
+If code can reach it, Filament can load it. Your function fetches the rows, and Filament writes them to your warehouse or lake on a schedule.
+
+<div className="gx-flow" role="img" aria-label="Filament calls your Alchemy function with the pipeline's parameters, the function fetches rows from an API, and Filament writes them to a sink">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Anything code can reach</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">An API, a search, a page</div><div className="gx-node-sub">no connector needed</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Your function</div><div className="gx-node-sub">returns rows as Arrow</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Filament</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Any sink</div><div className="gx-node-sub">one table per function</div></div>
+    </div>
+  </div>
+</div>
+
+<Info>
+  **Before you start**
+
+  - A Filament that is [connected to Alchemy](https://filament.getgalaxy.io/pages/connectors/sources/alchemy#setup). In Galaxy Cloud it already is.
+  - A sink in Filament to write to.
+</Info>
+
+This guide loads a GitHub repository's releases into a table.
+
+<Steps titleSize="h3">
+  <Step title="Write the function">
+    A source function has an Arrow contract. It gets one row holding the pipeline's parameters and returns any number of rows.
+
+    ```python handler.py
+    import json
+    import sys
+    import urllib.request
+
+    import pyarrow as pa
+
+    OUTPUT = pa.schema([
+        pa.field("id", pa.int64(), nullable=False),
+        pa.field("tag", pa.string()),
+        pa.field("name", pa.string()),
+        pa.field("published_at", pa.string()),
+    ])
+
+
+    def handler(params: dict) -> pa.RecordBatch:
+        repo = params.get("repo") or "galaxy-io/filament"
+        url = f"https://api.github.com/repos/{repo}/releases?per_page=50"
+        print(f"fetching {url}", file=sys.stderr)
+        with urllib.request.urlopen(url, timeout=30) as response:
+            releases = json.load(response)
+        rows = [
+            {
+                "id": r["id"],
+                "tag": r["tag_name"],
+                "name": r["name"],
+                "published_at": r["published_at"],
+            }
+            for r in releases
+        ]
+        return pa.RecordBatch.from_pylist(rows, schema=OUTPUT)
+
+
+    params = pa.ipc.open_stream(sys.stdin.buffer).read_next_batch().to_pylist()[0]
+    output = handler(params)
+    with pa.ipc.new_stream(sys.stdout.buffer, OUTPUT) as writer:
+        writer.write_batch(output)
+    ```
+
+    Build the output against an explicit schema. The `id` column is not nullable, so Filament can use it as the primary key.
+  </Step>
+
+  <Step title="Create it in Alchemy">
+    Choose **New function**, then **Code** and **Python 3.13**. Pick an **Arrow** contract.
+
+    | Side | Fields |
+    | --- | --- |
+    | Input | `repo` as `utf8`, nullable |
+    | Output | `id` as `int64`, then `tag`, `name` and `published_at` as `utf8`, nullable |
+
+    Set **Outbound access** to **Internet** so the function can reach GitHub. Paste in the handler, name the function `github-releases` and choose **Create function**.
+
+    <div className="shot-slot">Screenshot of the New function wizard with the Arrow contract for github-releases</div>
+  </Step>
+
+  <Step title="Try it in the workbench">
+    Open the **Workbench** tab, enter a `repo` such as `galaxy-io/filament` and run it. You should see one row per release.
+
+    <div className="shot-slot">Screenshot of the Workbench with the returned release rows</div>
+  </Step>
+
+  <Step title="Connect it in Filament">
+    In Filament, choose **New source**. Alchemy is the first card. Select **Connect**, pick `github-releases` in **Function**, then **Validate** and **Create connection**.
+
+    <div className="shot-slot">Screenshot of Filament's New source catalog with the Alchemy card first</div>
+  </Step>
+
+  <Step title="Build the pipeline">
+    Create a pipeline from that source to your sink. Set **Parameters** to the repository you want and **Primary key** to `id`. Run it, or put it on a schedule.
+
+    ```json Parameters
+    {"repo": "galaxy-io/filament"}
+    ```
+  </Step>
+</Steps>
+
+## Rules for a source function
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Scalar inputs only</div>
+    <p>Strings, numbers, booleans, dates and timestamps. A list or struct input fails the connection test.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">At least one input</div>
+    <p>A function with no parameters still declares one. Make it nullable and leave it out.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">At least one batch out</div>
+    <p>Return an empty batch when there are no rows.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Log to stderr</div>
+    <p>Stdout carries the rows, so a plain <code>print()</code> corrupts them.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Supported column types</div>
+    <p>Booleans, signed integers, floats, decimals, strings, bytes, dates, times and microsecond timestamps. Send JSON and UUIDs as strings.</p>
+  </div>
+</div>
+
+Each run calls the function once and reads everything it returns. There is no incremental mode. The [Alchemy source page](https://filament.getgalaxy.io/pages/connectors/sources/alchemy) in the Filament docs has the full type table and settings.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Add a function to a pipeline" href="/pages/guides/filament-step">
+    Compute new columns on rows another source already reads.
+  </Card>
+  <Card title="Build an enrichment table" href="/pages/guides/enrichment-table">
+    Enrich a list of companies with web search, end to end.
+  </Card>
+</CardGroup>

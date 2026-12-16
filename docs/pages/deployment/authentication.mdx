@@ -17,11 +17,11 @@ Every Functions and Metrics RPC and `POST /functions/<id>/invoke` require creden
 
 ## How callers map to tenants
 
-The provider resolves each request to a caller and the caller's tenant: a Keycloak organization, a Zitadel organization or the gateway's tenant header. The first time the server sees a tenant, it creates a tenant row for it, and the same for each user within it. Functions, versions, invocations and secrets all belong to a tenant, and a caller sees only their own tenant's.
+The provider resolves each request to a caller and the caller's tenant. A Keycloak organization, a Zitadel organization or the gateway's tenant header. The first time the server sees a tenant, it creates a tenant row for it, and the same for each user within it. Functions, versions, invocations and secrets all belong to a tenant, and a caller sees only their own tenant's.
 
 A caller is a person or a service account. A service account acts on its own behalf and gets no user row.
 
-The providers also carry roles, admin, creator and viewer, which govern AuthService itself: members and service accounts. Alchemy does not check them on its own RPCs yet. Any authenticated caller in a tenant can use every Functions and Metrics RPC.
+The providers also carry roles, admin, creator and viewer, which govern AuthService itself. Members and service accounts. Alchemy does not check them on its own RPCs yet. Any authenticated caller in a tenant can use every Functions and Metrics RPC.
 
 Alchemy is meant to run one tenant per deployment. See [Overview](/pages/deployment/overview#one-tenant-per-cluster).
 
@@ -29,7 +29,7 @@ Alchemy is meant to run one tenant per deployment. See [Overview](/pages/deploym
 
 Alchemy is Keycloak's only client. People sign in through Alchemy's own `Login` RPC with a password, which the server checks against the realm with the direct access grant, and the browser gets an HttpOnly session cookie, `alchemy_sid`. Nothing redirects to Keycloak, so Keycloak features beyond a password, such as MFA or federated login, are not reachable. Keycloak 26 or newer.
 
-```yaml
+```yaml YAML
 auth:
   enabled: true
   type: keycloak
@@ -50,7 +50,7 @@ A bearer token must carry exactly one organization. Request the `organization` s
 
 Alchemy is Zitadel's only client too. People sign in through Alchemy's `Login` RPC and the browser holds a session cookie.
 
-```yaml
+```yaml YAML
 auth:
   enabled: true
   type: zitadel
@@ -64,7 +64,7 @@ auth:
 
 ## Proxy
 
-With `proxy`, a gateway in front of Alchemy signs people in and tells Alchemy who they are. Alchemy verifies nothing itself. It reads three headers:
+With `proxy`, a gateway in front of Alchemy signs people in and tells Alchemy who they are. Alchemy verifies nothing itself. It reads three headers.
 
 | Header | Meaning |
 |---|---|
@@ -82,7 +82,7 @@ In proxy mode, AuthService has no sign-in of its own. `GetAuthConfig` answers wi
 
 ## Bootstrap a tenant
 
-A fresh deployment has no one in it. The bootstrap values create a tenant on every boot and let someone in:
+A fresh deployment has no one in it. The bootstrap values create a tenant on every boot and let someone in.
 
 | Value | Variable | Effect |
 |---|---|---|
@@ -102,21 +102,21 @@ Passwords, client secrets and the PAT go in the runtime Secret, never the Config
 
 ## Tokens for code
 
-Code calls Alchemy with a bearer token. A service account exchanges its client id and secret for one through the server, so clients need no route to the provider:
+Code calls Alchemy with a bearer token. A service account exchanges its client id and secret for one through the server, so clients need no route to the provider.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/auth.v1.AuthService/GetToken \
   -H 'Content-Type: application/json' \
   -d '{"clientId":"<client id>","clientSecret":"<client secret>"}'
 ```
 
-```json
+```json JSON
 {"accessToken":"<token>","expiresIn":<seconds>}
 ```
 
-Send it on every call, and mint a new one as it nears `expiresIn` seconds:
+Send it on every call, and mint a new one as it nears `expiresIn` seconds.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/functions/<function-id>/invoke \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
@@ -125,6 +125,6 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
 
 Tenant admins create service accounts with `CreateServiceAccount` and rotate them with `RotateServiceAccountSecret`. A secret is returned only by those two calls and cannot be read later.
 
-## The web UI
+## The web app
 
-The web UI that ships in the server has no sign-in page yet. With authentication on, its requests carry only a session cookie that some other page set, so it works behind a `proxy` gateway and not yet on its own with Keycloak or Zitadel.
+The web app that ships in the server has no sign-in page yet. With authentication on, its requests carry only a session cookie that some other page set, so it works behind a `proxy` gateway and not yet on its own with Keycloak or Zitadel.

@@ -13,17 +13,17 @@ messages are quoted as the code writes them. Parts in angle brackets vary.
 A call to `/functions/<id>/invoke` fails in one of two shapes.
 
 **The platform refused or could not run it.** The status is the Connect code's
-HTTP status and the body names the code:
+HTTP status and the body names the code.
 
-```json
+```json JSON
 {"code": "invalid_argument", "message": "input violates the version's input schema",
  "violations": [{"instancePath": "<pointer>", "schemaPath": "<pointer>", "message": "<reason>"}]}
 ```
 
 **The function ran and failed.** The status is `500`, or `504` when it timed
-out, and the body is the function's error:
+out, and the body is the function's error.
 
-```json
+```json JSON
 {"kind": "FUNCTION_ERROR_KIND_CRASHED", "message": "function exited with status 1: <stderr tail>"}
 ```
 
@@ -38,9 +38,9 @@ same codes.
 
 `CreateFunction` returns while the version is `BUILDING`. A build that fails
 turns the version `FAILED` with the reason in `statusMessage` and the tail of
-the build output in `buildLog`:
+the build output in `buildLog`.
 
-```sh
+```sh Terminal
 curl -s localhost:8780/functions.v1.FunctionsService/GetFunctionVersion \
   -H 'Content-Type: application/json' \
   -d '{"functionId": "<function-id>", "version": <n>}' \
@@ -61,7 +61,7 @@ function keeps running its last ready version meanwhile.
 
 Some specs are refused before anything builds. `CreateFunction` and
 `CreateFunctionVersion` answer `invalid_argument` or `failed_precondition`
-with messages such as:
+with messages such as these.
 
 | Message | Fix |
 |---|---|
@@ -119,9 +119,9 @@ Write diagnostics to stderr. Everything on stdout is the output.
 
 A process that exits non-zero answers `500` with kind
 `FUNCTION_ERROR_KIND_CRASHED`. The message holds the exit status and the last
-4 KiB of stderr:
+4 KiB of stderr.
 
-```text
+```text Output
 function exited with status 1: Traceback (most recent call last): ...
 ```
 
@@ -145,25 +145,25 @@ or an `aborted` platform error (`409`). Files in `/tmp` and `/run` live in memor
 count against the same limit.
 
 Raise the function's memory with `UpdateFunction`, which applies to the next
-invocation of every version:
+invocation of every version.
 
-```sh
+```sh Terminal
 curl -s localhost:8780/functions.v1.FunctionsService/UpdateFunction \
   -H 'Content-Type: application/json' \
   -d '{"functionId": "<function-id>", "name": "<name>", "resources": {"vcpus": 1, "memoryMib": 512}}'
 ```
 
 `UpdateFunction` sets `name` and `description` on every call, so send the
-current ones. Send both resource fields: a zero one takes the server default
+current ones. Send both resource fields. A zero one takes the server default
 again. Memory defaults to 128 MiB and goes up to 8192 MiB.
 
 ## The function times out
 
 A function that runs past its `timeoutMs`, 30 s by default, is killed with
 everything it started. The call answers `504` with kind
-`FUNCTION_ERROR_KIND_TIMEOUT`:
+`FUNCTION_ERROR_KIND_TIMEOUT`.
 
-```text
+```text Output
 function exceeded its 30000ms timeout
 ```
 
@@ -174,7 +174,7 @@ make the work smaller per call.
 
 ## The call waits, then fails with a deadline
 
-```json
+```json JSON
 {"code": "deadline_exceeded", "message": "no result for invocation <id> by its deadline: context deadline exceeded"}
 ```
 
@@ -189,19 +189,26 @@ the build on a new host and every attempt.
 | `POST /functions/<id>/invoke` | Always the server's `INVOKE_DEADLINE`, 5 minutes by default |
 | `Invoke` over Connect or gRPC | The caller's own timeout, such as `Connect-Timeout-Ms`, capped at `INVOKE_MAX_DEADLINE`, 1 hour by default. Without one, `INVOKE_DEADLINE` |
 
-Common causes:
+Common causes.
 
-- **No hosts take work.** Calls queue even with no hosts running. Check the
-  **Hosts** page and [Hosts do not start](#hosts-do-not-start).
-- **Every slot is busy.** Each host runs up to `MAX_INSTANCES` invocations at
-  once, its vCPU budget by default, within its `MEMORY_BUDGET_MIB` and `VCPU_BUDGET`. A host without room
-  hands the invocation back to the queue for another host. Add hosts.
-- **The function is at `max_concurrency`.** Invocations past the limit wait in
-  the queue, `PENDING`, until a running one finishes. There is no error for
-  this. Raise or clear the limit with `UpdateFunction` (`maxConcurrency: 0`
-  means no limit).
-- **Retries filled the deadline.** A retry runs only while the deadline leaves
-  room for its backoff and another full timeout.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">No hosts take work</div>
+    <p>Calls queue even with no hosts running. Check the <strong>Hosts</strong> page and <a href="#hosts-do-not-start">Hosts do not start</a>.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Every slot is busy</div>
+    <p>Each host runs up to <code>MAX_INSTANCES</code> invocations at once, its vCPU budget by default, within its <code>MEMORY_BUDGET_MIB</code> and <code>VCPU_BUDGET</code>. A host without room hands the invocation back to the queue for another host. Add hosts.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">The function is at `max_concurrency`</div>
+    <p>Invocations past the limit wait in the queue, <code>PENDING</code>, until a running one finishes. There is no error for this. Raise or clear the limit with <code>UpdateFunction</code> (<code>maxConcurrency: 0</code> means no limit).</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Retries filled the deadline</div>
+    <p>A retry runs only while the deadline leaves room for its backoff and another full timeout.</p>
+  </div>
+</div>
 
 An async call (`Prefer: respond-async`) waits up to `ASYNC_MAX_AGE`, 24 hours
 by default. One that no host took in time ends `CANCELED` with
@@ -211,9 +218,9 @@ reading the `Location` header, `/invocations/<id>`, or with `GetInvocation`.
 ## Image pull failures
 
 Hosts pull images themselves. A pull that fails turns the version `FAILED`
-with a `statusMessage` such as:
+with a `statusMessage` such as this one.
 
-```text
+```text Output
 resolve registry.example.com/team/enrich:1.4.0: GET https://registry.example.com/...: UNAUTHORIZED: ...
 ```
 
@@ -233,9 +240,9 @@ every host the same access, then create a new version.
 ## Secrets are not available
 
 A version whose `spec.secrets` names a secret a host cannot fetch fails each
-attempt with `unavailable`:
+attempt with `unavailable`.
 
-```text
+```text Output
 secrets: secret "<name>" is not available
 ```
 

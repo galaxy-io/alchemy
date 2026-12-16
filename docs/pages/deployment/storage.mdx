@@ -15,19 +15,19 @@ Alchemy keeps state in four places. PostgreSQL holds what must last. NATS JetStr
 
 ## PostgreSQL
 
-Give the server a database and a user that owns it, and pass the DSN as `PERSISTENCE_DSN`:
+Give the server a database and a user that owns it, and pass the DSN as `PERSISTENCE_DSN`.
 
-```text
+```text Output
 postgresql://USER:PASSWORD@HOST:5432/alchemy?sslmode=require
 ```
 
-Migrations run as a separate step, `server -migrate`, which the chart runs as a hook Job once per install or upgrade. With `existingSecret` set and the bundled PostgreSQL off, the Job runs before the new servers start; otherwise it runs after the release is applied. Migrations take a PostgreSQL session lock, so two runs never apply them at once. The user needs the rights to create and alter tables in its schema.
+Migrations run as a separate step, `server -migrate`, which the chart runs as a hook Job once per install or upgrade. With `existingSecret` set and the bundled PostgreSQL off, the Job runs before the new servers start. Otherwise it runs after the release is applied. Migrations take a PostgreSQL session lock, so two runs never apply them at once. The user needs the rights to create and alter tables in its schema.
 
 Nothing is written to PostgreSQL while an invocation runs. A call reads its function and version, hosts publish each invocation's record to NATS when it ends, and servers write records in batches. The one write a call makes is the claim on its idempotency key, and only keyed calls make it. Hosts never connect to PostgreSQL.
 
 ## NATS
 
-Alchemy needs a NATS server or cluster with JetStream enabled. Two settings are required:
+Alchemy needs a NATS server or cluster with JetStream enabled. Two settings are required.
 
 | Setting | Why |
 |---|---|
@@ -57,7 +57,7 @@ The function logs stream is in memory on purpose. The bucket is the lasting copy
 
 In production, enable TLS and client authentication on NATS so unrelated pods in the cluster cannot join the bus, and give servers and hosts separate NATS identities with least-privilege subject permissions.
 
-Both binaries accept credentials through environment variables (choose at most one auth method):
+Both binaries accept credentials through environment variables (choose at most one auth method).
 
 | Method | Environment variables | Helm (`eventBus.nats.auth`) |
 |---|---|---|
@@ -70,9 +70,9 @@ Credentials embedded in `NATS_URL` also work when no auth variable is set, and a
 
 For private CAs or mTLS, set `NATS_TLS_CA` and optionally `NATS_TLS_CERT` with `NATS_TLS_KEY`, and use a `tls://` NATS URL.
 
-When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build, compile, describe and sandbox requests:
+When configuring per-role NATS permissions, servers own stream management and control subjects while hosts only pull invocations, report progress, request secrets and answer build, compile, describe and sandbox requests.
 
-```text
+```text Output
 authorization {
   users = [
     {
@@ -157,9 +157,9 @@ With these permissions, a host cannot subscribe to `server.secrets` to impersona
 
 ## Buckets
 
-Both buckets take a URL. Use an S3 or GCS bucket:
+Both buckets take a URL. Use an S3 or GCS bucket.
 
-```text
+```text Output
 s3://BUCKET?region=REGION
 gs://BUCKET
 ```
@@ -172,9 +172,9 @@ The server and hosts reach the buckets through their ServiceAccounts' cloud iden
 
 Set `functionLogs.bucket` (`LOGS_BUCKET`) on the server and hosts. Hosts need write access and the server read access.
 
-While an invocation runs, its host sends the log to NATS so the UI can follow it live, and uploads the whole log to the bucket as one gzipped object:
+While an invocation runs, its host sends the log to NATS so the UI can follow it live, and uploads the whole log to the bucket as one gzipped object.
 
-```text
+```text Output
 <tenant>/<function>/<YYYY>/<MM>/<DD>/<invocation>.log.gz
 ```
 
@@ -182,7 +182,7 @@ The date is the day the invocation was created, in UTC. Each retried attempt aft
 
 The same bucket keeps the output of every call with an idempotency key, as `<invocation>.out`, so a retry can replay it. Without a bucket, logs last only as long as NATS keeps them and sync calls with an idempotency key are refused.
 
-Older logs move to colder storage through the bucket's own lifecycle rules. Add two:
+Older logs move to colder storage through the bucket's own lifecycle rules. Add two.
 
 - Transition objects to Glacier (S3) or Archive (GCS) after as long as you want logs to stay quick to read. Keep it past `server.idempotencyWindow` (24 hours), so replayed outputs stay readable.
 - Abort incomplete multipart uploads after a day. A host that dies mid-invocation leaves its upload incomplete, and S3 charges for the parts until it is aborted.
@@ -191,7 +191,7 @@ Older logs move to colder storage through the bucket's own lifecycle rules. Add 
 
 Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. The server needs write access and hosts read access.
 
-A build can extract layers over a function's image: tar archives kept in this bucket, each checked against its digest. They are how a function built from source reaches its root filesystem. The server writes the function's files as one archive, and the hosts that build the version read it. Without a bucket, functions are built from images only.
+A build can extract layers over a function's image. Tar archives kept in this bucket, each checked against its digest. They are how a function built from source reaches its root filesystem. The server writes the function's files as one archive, and the hosts that build the version read it. Without a bucket, functions are built from images only.
 
 <Warning>
 Give the artifacts bucket no expiry rule. A version uses its layers for as long as it exists. Keep it separate from the function logs bucket, whose lifecycle rules do expire objects.

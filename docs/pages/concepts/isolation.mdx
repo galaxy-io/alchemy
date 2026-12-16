@@ -11,7 +11,7 @@ between a function and anything else on the machine.
 ## The microVM
 
 A microVM gets exactly what its function's `resources` ask for: `vcpus` and
-`memory_mib`. Its devices are:
+`memory_mib`. It has these devices.
 
 - a read-only root drive, the function's image flattened into ext4,
 - a read-only layer drive, when the version has source files or a compiled
@@ -24,23 +24,34 @@ where the supervisor serves the host.
 
 ## Egress
 
-A function with `network: EGRESS` reaches the internet and nothing else:
+A function with `network: EGRESS` reaches the internet and nothing else.
 
-- **Namespace**: each microVM runs in a network namespace of its own. The
-  guest sits at `172.16.0.2` behind a tap device, the same in every namespace,
-  so snapshots restore unchanged. A veth pair with an address from
-  `EGRESS_SUBNET` links the namespace to the host.
-- **Deny list**: the host drops traffic from guests to private, shared,
-  loopback, link-local and reserved ranges, so cloud metadata at
-  `169.254.169.254`, other pods, NATS and PostgreSQL stay unreachable.
-  `EGRESS_DENY` adds ranges, such as cluster ranges outside the private ones.
-- **Host and peers**: a guest cannot reach the host itself or another
-  microVM.
-- **NAT**: the rest leaves masqueraded as the host pod.
-- **DNS**: the guest uses the resolvers in `EGRESS_DNS`, 1.1.1.1 and 8.8.8.8
-  by default. They must be outside the denied ranges, so cluster DNS is not
-  one of them.
-- **IPv6**: dropped.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Namespace</div>
+    <p>Each microVM runs in a network namespace of its own. The guest sits at <code>172.16.0.2</code> behind a tap device, the same in every namespace, so snapshots restore unchanged. A veth pair with an address from <code>EGRESS_SUBNET</code> links the namespace to the host.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Deny list</div>
+    <p>The host drops traffic from guests to private, shared, loopback, link-local and reserved ranges, so cloud metadata at <code>169.254.169.254</code>, other pods, NATS and PostgreSQL stay unreachable. <code>EGRESS_DENY</code> adds ranges, such as cluster ranges outside the private ones.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Host and peers</div>
+    <p>A guest cannot reach the host itself or another microVM.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">NAT</div>
+    <p>The rest leaves masqueraded as the host pod.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">DNS</div>
+    <p>The guest uses the resolvers in <code>EGRESS_DNS</code>, 1.1.1.1 and 8.8.8.8 by default. They must be outside the denied ranges, so cluster DNS is not one of them.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">IPv6</div>
+    <p>Dropped.</p>
+  </div>
+</div>
 
 A host that cannot set egress up, for lack of `ip` or `nft`, starts anyway and
 fails `EGRESS` invocations with the reason.
@@ -55,18 +66,22 @@ own `USER`.
 
 ## The jailer
 
-Every microVM runs under Firecracker's jailer, which the host drives as root:
+Every microVM runs under Firecracker's jailer, which the host drives as root.
 
-- **chroot**: Firecracker runs inside its own directory under
-  `<DATA_DIR>/jail/firecracker/<id>/root`, holding hard links to the kernel and
-  the drives and nothing else. Its log stays outside the chroot.
-- **cgroup**: each microVM gets its own cgroup v2 under the host's, with
-  `cpu.max` set to its vCPU count, so it cannot take more CPU time than it asked
-  for.
-- **uid**: each microVM runs as its own unprivileged uid and gid, taken from a
-  range of 65536 after `UID_BASE`, 10000000 by default. Hosts on one node
-  each claim a range of their own. No two running microVMs on a node share a
-  uid, so a process that escaped one guest cannot signal or read another.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">chroot</div>
+    <p>Firecracker runs inside its own directory under <code>&lt;DATA_DIR&gt;/jail/firecracker/&lt;id&gt;/root</code>, holding hard links to the kernel and the drives and nothing else. Its log stays outside the chroot.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">cgroup</div>
+    <p>Each microVM gets its own cgroup v2 under the host's, with <code>cpu.max</code> set to its vCPU count, so it cannot take more CPU time than it asked for.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">uid</div>
+    <p>Each microVM runs as its own unprivileged uid and gid, taken from a range of 65536 after <code>UID_BASE</code>, 10000000 by default. Hosts on one node each claim a range of their own. No two running microVMs on a node share a uid, so a process that escaped one guest cannot signal or read another.</p>
+  </div>
+</div>
 
 When an instance is released, the host kills the Firecracker process and
 removes its cgroup, its jail and its uid.

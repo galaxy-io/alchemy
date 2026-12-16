@@ -4,9 +4,9 @@ sidebarTitle: "Web UI"
 description: "Create functions, ship versions, run them in the workbench, triage invocations and watch hosts from Alchemy's web UI."
 ---
 
-The web UI is served by the server at `/` on the same port as the API, 8780 by default. Release images of the server embed it. In local development, `just dev` runs it on [localhost:5174](http://localhost:5174) and proxies the API to the server.
+The web app is served by the server at `/` on the same port as the API, 8780 by default. Release images of the server embed it. In local development, `just dev` runs it on [localhost:5174](http://localhost:5174) and proxies the API to the server.
 
-The sidebar has four sections: Observability, Functions, Hosts and Invocations. `/` opens Observability. Every view keeps its state in the URL, so a link to a filtered list, a selected version or an open invocation reopens exactly that view.
+The sidebar has four sections. Observability, Functions, Hosts and Invocations. `/` opens Observability. Every view keeps its state in the URL, so a link to a filtered list, a selected version or an open invocation reopens exactly that view.
 
 ## Functions
 
@@ -14,9 +14,9 @@ The sidebar has four sections: Observability, Functions, Hosts and Invocations. 
 
 ### Create a function
 
-**New function** opens a wizard with these steps:
+**New function** opens a wizard with these steps.
 
-<Steps>
+<Steps titleSize="h3">
   <Step title="Choose source">
     Pick **Code** and a language to write the handler in the browser, or **Image** and an OCI image reference. Under the source, the Environment section holds Variables, which go to the version's `spec.env`, and Secrets, which are stored apart from the spec. Advanced holds the Command.
   </Step>
@@ -59,11 +59,18 @@ The file tree lists the version's source files first, then `input.json`, `contra
 
 ### Versions
 
-Expand a row to see the image digest, contract, files with their runtime, command, timeout and root filesystem size. Each row's menu has:
+Expand a row to see the image digest, contract, files with their runtime, command, timeout and root filesystem size. Each row's menu has these actions.
 
-- **Open in workbench**, for a ready version.
-- **View contract**.
-- **Retry build**, for a failed version.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Open in workbench</div>
+    <p>, for a ready version.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">View contract</div>
+    <p>- <strong>Retry build</strong>, for a failed version.</p>
+  </div>
+</div>
 
 See [Functions and versions](/pages/concepts/functions-and-versions) for what a version is and how it builds.
 
@@ -80,19 +87,19 @@ See [Functions and versions](/pages/concepts/functions-and-versions) for what a 
 
 **Invocations** lists every invocation in the tenant, newest first. Filter by status and by timeframe (1 hour, 24 hours or 7 days). Both are kept in the URL.
 
-Click a row to open the invocation drawer, which `?invocationId=` keeps open across reloads. It shows:
+Click a row to open the invocation drawer, which `?invocationId=` keeps open across reloads. It shows these.
 
 - The outcome, with the failure reason and contract violations when there are any, and a phase bar of where the time went.
-- Facts: function, version, call (sync or async), attempts, start kind, instance and creation time.
+- Facts. Function, version, call (sync or async), attempts, start kind, instance and creation time.
 - The logs, as a resizable strip at the bottom. For an invocation that retried, an attempt select switches between each attempt's log (`?invocationAttempt=`).
 
 Statuses are Queued, Starting, Running, Succeeded, Failed, Errored, Canceled and Rejected. See [Invocations](/pages/concepts/invocations) for what each means and [Logs](/pages/concepts/logs) for where logs are kept.
 
 ## Observability
 
-**Observability** is the dashboard. From the top:
+**Observability** is the dashboard. From the top.
 
-- A KPI row: invocations running now, a count per final status, average duration, average acquire time and the share of warm starts.
+- A KPI row. Invocations running now, a count per final status, average duration, average acquire time and the share of warm starts.
 - Invocations by status over the timeframe.
 - Mean latency by start kind, cold boot or snapshot restore.
 - A weekday by hour traffic heatmap, filled by volume or by cold boots.
@@ -102,11 +109,11 @@ Click a bucket or a status in the invocations chart to filter History to it. The
 
 ## Hosts
 
-**Hosts** shows one card per live host:
+**Hosts** shows one card per live host.
 
 - A slot map. A busy slot opens the invocation it runs.
-- Capacity: instances, committed memory, cached images and root filesystem cache size.
-- Runtime: uptime, Firecracker version and kernel.
+- Capacity. Instances, committed memory, cached images and root filesystem cache size.
+- Runtime. Uptime, Firecracker version and kernel.
 
 Below the cards, the Instances table lists every microVM with its status, function, version, start kind, vCPUs, memory and age.
 

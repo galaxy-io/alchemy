@@ -15,7 +15,7 @@ Set the endpoint in the chart. The server and the hosts get the same settings,
 each with its own service name. Prometheus accepts OTLP only when it runs with
 `--web.enable-otlp-receiver`.
 
-```yaml
+```yaml YAML
 observability:
   otel:
     endpoint: http://prometheus.monitoring:9090/api/v1/otlp
@@ -38,10 +38,10 @@ Metrics are reported under the instrumentation scope
 
 ## Names in Prometheus
 
-Metric names and units follow OpenTelemetry's conventions: lowercase,
+Metric names and units follow OpenTelemetry's conventions. Lowercase,
 dot-separated, with the unit in the metric's metadata rather than its name.
 Prometheus's default OTLP translation turns dots into underscores, adds the unit
-and adds `_total` to counters, so a metric is queried as:
+and adds `_total` to counters, so a metric is queried like this.
 
 | OpenTelemetry | Unit | Prometheus |
 |---|---|---|
@@ -183,7 +183,7 @@ A counter with `alchemy.function.id` starts a series the first time something
 happens to that function, so `increase` misses the first event of each series.
 For something rare, such as a failed build, that is most of them. To count over
 a window, add the increase of the series that existed before it to the last
-value of the series created inside it:
+value of the series created inside it.
 
 ```promql
 sum(increase(alchemy_function_builds_total{alchemy_build_status="failed"}[1h])

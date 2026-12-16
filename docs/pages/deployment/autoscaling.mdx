@@ -8,9 +8,9 @@ Servers and hosts scale on different signals. Servers are CPU-bound request hand
 
 ## Servers
 
-Any server replica serves any request, so servers scale freely. Enable the HorizontalPodAutoscaler and give the server a CPU request, which the target is a percent of:
+Any server replica serves any request, so servers scale freely. Enable the HorizontalPodAutoscaler and give the server a CPU request, which the target is a percent of.
 
-```yaml
+```yaml YAML
 server:
   resources:
     requests:
@@ -30,7 +30,7 @@ A server holds the sync calls it accepted in memory until their results arrive. 
 
 With `host.autoscaling.enabled`, a KEDA `ScaledObject` sizes the host Deployment instead of `host.replicas`. [KEDA](https://keda.sh) must already be installed in the cluster.
 
-```yaml
+```yaml YAML
 host:
   autoscaling:
     enabled: true
@@ -43,9 +43,9 @@ host:
 
 ### The demand signal
 
-KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `pollingInterval` seconds:
+KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `pollingInterval` seconds.
 
-```json
+```json JSON
 {"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "demand": 290, "keep": 3}
 ```
 
@@ -65,9 +65,9 @@ Every server gives the same answer, since the queue's depth is read from NATS. T
 
 ### The math
 
-KEDA sets hosts to `demand` divided by `targetUtilization`, between `minReplicas` and `maxReplicas`:
+KEDA sets hosts to `demand` divided by `targetUtilization`, between `minReplicas` and `maxReplicas`.
 
-```text
+```text Output
 used(host) = max(slotsInUse / slots, busy memory / memory budget, busy vCPUs / vCPU budget)
 need(f)    = max(1 / slots, memory of f / memory budget, vCPUs of f / vCPU budget)   of an average host
 demand     = 100 × (Σ used(host) + waiting × mean need of what is waiting)
@@ -88,4 +88,4 @@ Keep `minReplicas` at 1 or more. A new KVM node takes minutes to come up, and wi
 
 A new host starts in seconds on a KVM node with room for its `host.resources`, and waits for a new node otherwise. Run a node autoscaler such as Karpenter or Cluster Autoscaler on the KVM node pool, or pending hosts wait for a node indefinitely.
 
-The chart runs hosts as a Deployment rather than a DaemonSet for this reason: a pending host pod is what asks the node autoscaler for another node. Give the pool the `alchemy.getgalaxy.io/kvm=true` label and taint, an instance type with KVM, and a maximum size that holds `host.autoscaling.maxReplicas` hosts. See [KVM nodes](/pages/deployment/kvm-nodes).
+The chart runs hosts as a Deployment rather than a DaemonSet for this reason. A pending host pod is what asks the node autoscaler for another node. Give the pool the `alchemy.getgalaxy.io/kvm=true` label and taint, an instance type with KVM, and a maximum size that holds `host.autoscaling.maxReplicas` hosts. See [KVM nodes](/pages/deployment/kvm-nodes).

@@ -1,5 +1,107 @@
 ---
-title: "Placeholder"
+title: "Build an enrichment table with Alchemy and Filament"
+sidebarTitle: "Build an enrichment table"
+description: "Take a list of companies, research each one on the web with an Alchemy function, and land the enriched table in your warehouse with Filament."
 ---
 
-Coming soon.
+Start with a table of company names. End with the same table plus what each company does, how big it is and where the answers came from, refreshed on a schedule in your own warehouse.
+
+<div className="gx-flow" role="img" aria-label="A companies table is read by Filament, each row is researched by an Alchemy function, and the enriched rows land in your warehouse">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Your database</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">companies</div><div className="gx-node-sub">name and domain</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Enrich with web search</div><div className="gx-node-sub">researches each row</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Your warehouse</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">companies</div><div className="gx-node-sub">plus the new fields</div></div>
+    </div>
+  </div>
+</div>
+
+<Info>
+  **Before you start**
+
+  - A Filament [connected to Alchemy](https://filament.getgalaxy.io/pages/connectors/sources/alchemy#setup), with a source that holds your companies and a sink to write to.
+  - An [OpenRouter](https://openrouter.ai) API key. Web search is billed per request on top of the model.
+</Info>
+
+<Steps titleSize="h3">
+  <Step title="Create the pipeline">
+    In Filament, create a pipeline from your source to your sink and select the `companies` table. It needs a primary key, such as `id`.
+  </Step>
+
+  <Step title="Add an Alchemy step">
+    Select the table on the canvas, add a transformation, add a step and choose **Alchemy**. Choose **New function**. The wizard opens with the table's columns as the input.
+  </Step>
+
+  <Step title="Pick the web search template">
+    Choose **Template**, then **Enrich with web search**. Keep the **Arrow** contract. The output is your columns followed by the fields the template adds.
+
+    <div className="shot-slot">Screenshot of the template cards with Enrich with web search selected</div>
+  </Step>
+
+  <Step title="Say what you want back">
+    Edit the constants at the top of `handler.py`. Describe each field the way you would brief a researcher.
+
+    ```python handler.py
+    INPUT_FIELDS = ("name", "domain")
+    FIELDS = {
+        "description": "One sentence on what the company sells",
+        "industry": "The company's industry, in two or three words",
+        "employee_range": "Roughly how many people work there, such as 51 to 200",
+        "headquarters": "The city and country of its head office",
+    }
+    ```
+
+    Make the output contract match. Add each field as a nullable `utf8`, and keep `sources`.
+  </Step>
+
+  <Step title="Create it and try one row">
+    Enter your OpenRouter key as the secret and choose **Create function**. In the **Workbench**, run it on a single company and check the answers.
+
+    <div className="shot-slot">Screenshot of the Workbench with one enriched company</div>
+  </Step>
+
+  <Step title="Run the pipeline">
+    Back in Filament, the step now points at your function and its version. Run the pipeline. Start with a few rows, since every row is a paid search.
+  </Step>
+</Steps>
+
+## Keep the cost down
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Read incrementally</div>
+    <p>Give the pipeline an incremental read on a column such as <code>updated_at</code>, so only new and changed companies are researched.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Watch the batch size</div>
+    <p>The template refuses a batch over <code>MAX_ROWS</code> rows. Raise it and the timeout together.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Pick the engine</div>
+    <p><code>ENGINE</code> chooses the search provider. Try a few on the same rows before a full run.</p>
+  </div>
+</div>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Templates" href="/pages/guides/templates">
+    The other three templates and their settings.
+  </Card>
+  <Card title="Add a function to a pipeline" href="/pages/guides/filament-step">
+    The rules a step follows.
+  </Card>
+</CardGroup>

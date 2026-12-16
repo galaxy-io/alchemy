@@ -32,7 +32,7 @@ bun add @galaxy-io/alchemy-ts
 
 ## Connect
 
-```ts
+```ts TypeScript
 import { AlchemyClient } from "@galaxy-io/alchemy-ts";
 
 const alchemy = new AlchemyClient({
@@ -62,7 +62,7 @@ client id and a client secret, and the secret is shown once.
 Pass them to the client. It mints an access token through the server and mints
 again as the token nears expiry.
 
-```ts
+```ts TypeScript
 const alchemy = new AlchemyClient({
   baseUrl: process.env.ALCHEMY_URL ?? "http://localhost:8780",
   clientId: process.env.ALCHEMY_CLIENT_ID!,
@@ -80,7 +80,7 @@ without one of the three.
 input as JSON and resolves to the output with no envelope, so it fits functions
 with a JSON Schema contract.
 
-```ts
+```ts TypeScript
 const output = await alchemy.function.invoke({
   function: "<function-id>",
   body: { id: "abc" },

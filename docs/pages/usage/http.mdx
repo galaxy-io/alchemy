@@ -6,7 +6,7 @@ description: "Invoke a function with a plain HTTP POST, pin versions, retry safe
 
 Every function can be called with a plain `POST` to the server. The request body is the function's input and the response body is its output, in the encoding its contract takes, with no envelope. No client library is needed.
 
-```text
+```text Output
 POST /functions/<function-id>/invoke
 ```
 
@@ -14,7 +14,7 @@ The same call is `FunctionsService.Invoke` on the API. This page covers the comm
 
 ## Make a call
 
-Send the input with the content type the function's contract takes:
+Send the input with the content type the function's contract takes.
 
 | Contract | Content-Type |
 |---|---|
@@ -39,7 +39,7 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
 
 Any other content type answers `415`. The input may be up to 64 MiB, and a larger one answers `413`.
 
-A successful call answers `200` with the output in the same content type. These headers say what ran:
+A successful call answers `200` with the output in the same content type. These headers say what ran.
 
 | Header | Value |
 |---|---|
@@ -52,9 +52,9 @@ When every host is busy, the call waits in the queue. A call over plain HTTP wai
 
 ## Pin a version
 
-Without a version, or with `?version=latest`, a call runs the function's current version. Add `?version=` with a number to run a specific one:
+Without a version, or with `?version=latest`, a call runs the function's current version. Add `?version=` with a number to run a specific one.
 
-```sh
+```sh Terminal
 curl 'https://alchemy.example.com/functions/<function-id>/invoke?version=3' \
   -H 'Content-Type: application/json' -d '{"id":"abc"}'
 ```
@@ -65,7 +65,7 @@ The version must be ready. A version that is still building or that failed answe
 
 Add an `Idempotency-Key` header, up to 255 bytes, to make a call safe to retry. The first call with a key runs the function. A later call with the same key, within the server's idempotency window (24 hours by default), runs nothing and answers with the first call's result, with `Alchemy-Replayed: true`. If the first call is still running, the later one waits for it.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: order-1234' \
@@ -78,7 +78,7 @@ A synchronous call with a key needs a function logs bucket, where hosts keep the
 
 A call whose function raises, crashes or times out, or that the platform cannot run, runs again up to the function's retries, with a wait that grows five times longer after each failure. `Alchemy-Retries` sets a call's own, from 0 to 10:
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' \
   -H 'Alchemy-Retries: 0' \
@@ -91,14 +91,14 @@ A call whose input breaks the contract never runs again. See [Invocations](/page
 
 Add `Prefer: respond-async` and the call returns at once with `202`. Nothing waits for the function, and its output is dropped. Its status, error, attempts and logs are still recorded.
 
-```sh
+```sh Terminal
 curl -i https://alchemy.example.com/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' \
   -H 'Prefer: respond-async' \
   -d '{"id":"abc"}'
 ```
 
-```http
+```http Response
 HTTP/1.1 202 Accepted
 Preference-Applied: respond-async
 Location: /invocations/<invocation-id>
@@ -110,9 +110,9 @@ Content-Type: application/json
 
 An async call may wait in the queue, retries included, for up to the server's `ASYNC_MAX_AGE`, 24 hours by default. With an `Idempotency-Key` seen before, it returns the invocation that key queued, with `"replayed": true`, and queues nothing.
 
-To follow the invocation, `GET` the `Location`. It answers the invocation as JSON, the same message `GetInvocation` returns:
+To follow the invocation, `GET` the `Location`. It answers the invocation as JSON, the same message `GetInvocation` returns.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/invocations/<invocation-id>
 ```
 
@@ -122,15 +122,15 @@ There are two kinds of failure, and they answer differently.
 
 **The function ran and failed.** The response carries the function's error as JSON with `500`, or `504` when it timed out. The `Alchemy-*` headers are still set.
 
-```json
+```json JSON
 {"kind":"FUNCTION_ERROR_KIND_RAISED","message":"order not found","type":"KeyError"}
 ```
 
 `kind` is `FUNCTION_ERROR_KIND_RAISED`, `FUNCTION_ERROR_KIND_CRASHED`, `FUNCTION_ERROR_KIND_TIMEOUT` or `FUNCTION_ERROR_KIND_OUTPUT_INVALID`. An output that broke the contract also lists its `violations`.
 
-**The call was refused or the platform failed.** The response is a JSON body with a `code` and a `message`, under the HTTP status the Connect protocol gives that code. Input that breaks the contract answers `400` with each violation:
+**The call was refused or the platform failed.** The response is a JSON body with a `code` and a `message`, under the HTTP status the Connect protocol gives that code. Input that breaks the contract answers `400` with each violation.
 
-```json
+```json JSON
 {
   "code": "invalid_argument",
   "message": "input violates the version's input schema",
@@ -152,9 +152,9 @@ There are two kinds of failure, and they answer differently.
 
 ## Authenticate
 
-With [authentication](/pages/deployment/authentication) enabled, send a bearer token:
+With [authentication](/pages/deployment/authentication) enabled, send a bearer token.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/functions/<function-id>/invoke \
   -H "Authorization: Bearer $ALCHEMY_TOKEN" \
   -H 'Content-Type: application/json' \

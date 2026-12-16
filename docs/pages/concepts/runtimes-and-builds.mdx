@@ -4,14 +4,22 @@ sidebarTitle: "Runtimes and builds"
 description: "How an OCI image or a set of source files becomes a root filesystem and a snapshot a host can boot, and how the runtime images are published."
 ---
 
-Every version runs an OCI image. There are three ways to give it one:
+Every version runs an OCI image. There are three ways to give it one.
 
-- **An image function** names any image whose entrypoint reads its input on
-  stdin and writes its output on stdout.
-- **A source function on an interpreted runtime** sends its files, and Alchemy
-  lays them over the Python or Node runtime image.
-- **A source function on a compiled runtime** sends its Go or Rust files, and
-  Alchemy compiles them once before laying the result over the runtime image.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">An image function</div>
+    <p>Names any image whose entrypoint reads its input on stdin and writes its output on stdout.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">A source function on an interpreted runtime</div>
+    <p>Sends its files, and Alchemy lays them over the Python or Node runtime image.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">A source function on a compiled runtime</div>
+    <p>Sends its Go or Rust files, and Alchemy compiles them once before laying the result over the runtime image.</p>
+  </div>
+</div>
 
 ## Runtime images
 
@@ -51,7 +59,7 @@ refuses a `source` with `FAILED_PRECONDITION`.
 ## Compiled runtimes
 
 When `spec.image` is the Go or Rust runtime, the server compiles the source
-first, once for every host that will run the version:
+first, once for every host that will run the version.
 
 1. It asks the least busy live host to run the build image over the source, in
    a microVM of its own with 2 vCPUs, 2048 MiB and a 3 minute timeout.
@@ -77,7 +85,7 @@ AWS and GCP providers for their own registries, and pull anonymously otherwise.
 
 ## What a build makes
 
-A build turns a version into an **artifact** on one host:
+A build turns a version into an **artifact** on one host.
 
 1. The host resolves the image to its digest and flattens it into a read-only
    ext4 root filesystem with the supervisor inside. It is cached by image digest
@@ -96,7 +104,7 @@ the artifact itself the first time it takes one of the version's invocations,
 from the image pinned to its digest, so a tag that moved since never changes
 what runs. Invocations that arrive during that build wait for it.
 
-The artifact's id hashes the version and everything that went into it: the
+The artifact's id hashes the version and everything that went into it. The
 image digest, the command, `env`, the layers, the resources and the secret names.
 A change of the function's resources is a new artifact.
 

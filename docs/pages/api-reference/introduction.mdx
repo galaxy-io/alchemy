@@ -6,7 +6,7 @@ description: "Call the Alchemy API over ConnectRPC, with its protocols, authenti
 
 Alchemy's API is [ConnectRPC](https://connectrpc.com), generated from the
 protobuf definitions in `protos/functions/v1/` and `protos/metrics/v1/`.
-The server mounts three services on one listener:
+The server mounts three services on one listener.
 
 | Service | What it covers |
 |---|---|
@@ -14,10 +14,10 @@ The server mounts three services on one listener:
 | `metrics.v1.MetricsService` | Read-only aggregations over invocations, and the live queue |
 | `auth.v1.AuthService` | Sign-in, members and service accounts, from `github.com/galaxy-io/modules/identity` |
 
-The built-in web UI, the `@galaxy-io/alchemy-ui` module, the CLI and the SDKs
+The built-in web app, the `@galaxy-io/alchemy-ui` module, the CLI and the SDKs
 call this same API.
 
-Every RPC has a Connect HTTP POST route at `/<package.Service>/<Method>`:
+Every RPC has a Connect HTTP POST route at `/<package.Service>/<Method>`.
 
 ```
 POST /functions.v1.FunctionsService/CreateFunction
@@ -25,7 +25,7 @@ POST /metrics.v1.MetricsService/QueryTimeseries
 ```
 
 The `server` binary listens on `ADDR` (default `:8780`). The same listener also
-serves the plain HTTP invoke endpoint, `/healthz`, `/scaling` and the web UI,
+serves the plain HTTP invoke endpoint, `/healthz`, `/scaling` and the web app,
 described in [HTTP endpoints](/pages/api-reference/http).
 
 ## Protocols
@@ -46,7 +46,7 @@ The Connect protocol is JSON over POST, so any HTTP client works for unary
 RPCs. Field names are lowerCamelCase in JSON, and `bytes` fields such as
 `input` are base64:
 
-```sh
+```sh Terminal
 curl -X POST http://localhost:8780/functions.v1.FunctionsService/Invoke \
   -H "Content-Type: application/json" \
   -H "Connect-Protocol-Version: 1" \
@@ -66,7 +66,7 @@ minutes) when the call sets none.
 
 ## OpenAPI
 
-`just proto` regenerates the Go bindings and two OpenAPI 3.1 specifications:
+`just proto` regenerates the Go bindings and two OpenAPI 3.1 specifications.
 `api/openapi.json` for `FunctionsService` and `MetricsService`, and
 `api/auth.openapi.json` for `AuthService`. The pinned
 [protoc-gen-connect-openapi](https://github.com/sudorandom/protoc-gen-connect-openapi)
@@ -93,7 +93,7 @@ network layer.
 With a provider configured, every RPC requires a caller except the
 `AuthService` session procedures: `GetAuthConfig`, `Login`, `GetToken`,
 `Logout`, `Register` and `AcceptInvite`. How the caller is read depends on the
-provider:
+provider.
 
 | `AUTH_PROVIDER` | Credentials |
 |---|---|
@@ -148,7 +148,7 @@ These are the codes the server returns.
 | `unimplemented` | `INVOCATION_PROTOCOL_RUNTIME_API`, or an `AuthService` RPC the provider does not serve |
 | `internal` | A database or storage failure |
 
-Some specifics worth knowing:
+Some specifics worth knowing.
 
 - An input that violates its contract is `invalid_argument` with one
   `functions.v1.ContractViolation` error detail per failure.

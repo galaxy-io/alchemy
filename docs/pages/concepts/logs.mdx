@@ -12,13 +12,18 @@ runs and afterwards for as long as the logs bucket keeps it.
 
 The supervisor streams the function's stderr to the host over vsock as the
 function writes it. A write blocks while the host is not reading. The host
-sends each piece two ways at once:
+sends each piece two ways at once.
 
-- **to NATS**, on `logs.<tenant>.<invocation>` for the first attempt and
-  `logs.<tenant>.<invocation>.<attempt>` for later ones, where the `LOGS` stream
-  keeps the latest pieces for live and recent reads,
-- **to the logs bucket**, gzipped and uploaded in 5 MiB parts, completed when
-  the attempt ends.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">to NATS</div>
+    <p>, on <code>logs.&lt;tenant&gt;.&lt;invocation&gt;</code> for the first attempt and <code>logs.&lt;tenant&gt;.&lt;invocation&gt;.&lt;attempt&gt;</code> for later ones, where the <code>LOGS</code> stream keeps the latest pieces for live and recent reads,</p>
+  </div>
+  <div>
+    <div className="gx-point-label">to the logs bucket</div>
+    <p>, gzipped and uploaded in 5 MiB parts, completed when the attempt ends.</p>
+  </div>
+</div>
 
 The end of each attempt's log is marked on its subject, so a reader following
 it knows when to stop. A failing upload is logged by the host and stops only
@@ -45,9 +50,9 @@ log is gone once the stream drops it.
 
 `LOGS_BUCKET` is a bucket URL: `s3://`, `gs://` or `file://`. Each attempt's log
 is one gzipped object, keyed by tenant, function and the UTC day the invocation
-was created, so one prefix lists a function's logs for a day:
+was created, so one prefix lists a function's logs for a day.
 
-```text
+```text Output
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.log.gz      first attempt
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.2.log.gz    second attempt
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.out         output of a keyed call
@@ -71,5 +76,5 @@ line boundaries.
 - With `follow`, the call stays open while the attempt runs and ends when it
   does.
 
-The web UI shows the same logs on each invocation. See
-[the web UI](/pages/usage/web).
+The web app shows the same logs on each invocation. See
+[the web app](/pages/usage/web).

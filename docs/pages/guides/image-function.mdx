@@ -25,7 +25,7 @@ Each invocation starts the command as a new process in the image's working
 directory, as the `alchemy` user (uid 10001) whatever the image's `USER`,
 with the image's `Env` plus `spec.env`. Files the function reads must be
 readable by it. The guest is not a normal
-container host:
+container host.
 
 - The root filesystem is read-only. `/tmp` is a writable in-memory
   filesystem, and `/run` is writable by root only, so what you write there counts against the microVM's memory.
@@ -38,7 +38,7 @@ container host:
 
 ## The spec
 
-An image function's spec has no `source`:
+An image function's spec has no `source`.
 
 | Field | Purpose |
 |---|---|
@@ -49,10 +49,10 @@ An image function's spec has no `source`:
 | `protocol` | Required. `INVOCATION_PROTOCOL_EXEC` is the only protocol implemented |
 | `contract` | A `jsonSchema` or an `arrow` contract. See [Contracts](/pages/concepts/contracts) |
 
-Create the function with the API or the web UI, where you choose **Image** and
-enter the reference:
+Create the function with the API or the web app, where you choose **Image** and
+enter the reference.
 
-```sh
+```sh Terminal
 jq -n '{
   name: "enrich",
   spec: {
@@ -76,9 +76,9 @@ the version's `imageDigest` and always runs that digest. Pushing a new image
 under the same tag changes nothing until you create a new version with
 `CreateFunctionVersion` or **New version** in the UI.
 
-Then invoke it like any function:
+Then invoke it like any function.
 
-```sh
+```sh Terminal
 curl -i localhost:8780/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' -d '{"id": "abc"}'
 ```
@@ -86,15 +86,15 @@ curl -i localhost:8780/functions/<function-id>/invoke \
 ## Private registries
 
 Hosts pull images themselves, in process, without a container daemon. For
-each registry they look for credentials in this order:
+each registry they look for credentials in this order.
 
 1. **Docker config.** `config.json` in `$DOCKER_CONFIG`, or `~/.docker` when
    it is unset, including its credential helpers. Explicit credentials here
    win over the cloud providers.
-2. **Amazon ECR.** The AWS credential chain of the host process: EKS Pod
+2. **Amazon ECR.** The AWS credential chain of the host process. EKS Pod
    Identity, IRSA or the instance role.
 3. **Google Artifact Registry and Container Registry.** Application Default
-   Credentials: Workload Identity or the node's service account.
+   Credentials. Workload Identity or the node's service account.
 
 A registry none of them claims is pulled anonymously. On Kubernetes, give the
 host ServiceAccount pull access through workload identity for ECR, Artifact
@@ -114,7 +114,7 @@ registry refuses, fails the version's build. Its `statusMessage` starts with
 
 ## Image size and start time
 
-A host turns the image into a root filesystem once per image digest:
+A host turns the image into a root filesystem once per image digest.
 
 1. It resolves the reference and pulls the image's layers.
 2. It flattens them into an ext4 file with the supervisor inside, plus 64 MiB
@@ -143,10 +143,10 @@ guides do.
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Runtimes and builds" icon="hammer" href="/pages/concepts/runtimes-and-builds">
+  <Card title="Runtimes and builds" href="/pages/concepts/runtimes-and-builds">
     The full build path from spec to snapshot.
   </Card>
-  <Card title="Isolation" icon="shield" href="/pages/concepts/isolation">
+  <Card title="Isolation" href="/pages/concepts/isolation">
     What separates one microVM from another and from the host.
   </Card>
 </CardGroup>

@@ -15,9 +15,9 @@ or a POST to `/functions/<function-id>/invoke` over HTTP, where the body is the
 input and the response body is the output.
 
 An **async** call returns as soon as the invocation is queued. It is
-`FunctionsService.InvokeAsync`, or the same POST with `Prefer: respond-async`:
+`FunctionsService.InvokeAsync`, or the same POST with `Prefer: respond-async`.
 
-```sh
+```sh Terminal
 curl -i localhost:8780/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' -H 'Prefer: respond-async' -d '{"id":"abc"}'
 ```
@@ -88,7 +88,7 @@ to retry. A key is at most 255 bytes and holds for 24 hours
 - An async call with a key seen before returns the invocation that key queued.
 - The key is released to the next call only when the platform knows the
   function never ran. A call a host took but never reported on has an unknown
-  outcome and holds the key: a retry gets `ABORTED`, 409, and a new key runs
+  outcome and holds the key. A retry gets `ABORTED`, 409, and a new key runs
   again.
 
 <Note>

@@ -162,6 +162,13 @@
                     ]
                   },
                   {
+                    "group": "Run a sandbox",
+                    "expanded": true,
+                    "pages": [
+                      "pages/guides/sandbox"
+                    ]
+                  },
+                  {
                     "group": "Use it with Filament",
                     "expanded": true,
                     "pages": [

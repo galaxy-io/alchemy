@@ -18,7 +18,7 @@ draft 2020-12. The input is one JSON value and so is the output, on the API and
 on the function's stdin and stdout alike. Over HTTP the content type is
 `application/json`.
 
-```json
+```json JSON
 {
   "json_schema": {
     "input": {
@@ -49,13 +49,13 @@ an Arrow IPC stream holding only the schema message, such as pyarrow's
 
 An input is an Arrow IPC stream holding exactly one record batch. An output is
 an Arrow IPC stream holding one or more. Each schema is matched against the
-contract field by field:
+contract field by field.
 
 - Names and types must be equal. Field metadata is ignored, except the name of
   an extension type.
 - Arrow's canonical `arrow.json` and `arrow.uuid` extension types are types of
   their own. A `utf8` column does not match `arrow.json`, so a function builds
-  it with pyarrow's `pa.json_()` or `pa.uuid()`. The web UI calls them `json`
+  it with pyarrow's `pa.json_()` or `pa.uuid()`. The web app calls them `json`
   and `uuid`.
 - A field the contract marks nullable accepts a non-nullable column. A nullable
   column where the contract says non-nullable is a violation.
@@ -88,9 +88,9 @@ differ.
 
 An input violation is the caller's mistake. The invocation is `REJECTED` and the
 call fails with `INVALID_ARGUMENT`, one `ContractViolation` error detail per
-violation. Over HTTP it is a 400 with the violations in the body:
+violation. Over HTTP it is a 400 with the violations in the body.
 
-```json
+```json JSON
 {
   "code": "invalid_argument",
   "message": "input violates the version's input schema",
@@ -121,5 +121,5 @@ other is a 415.
 | Input | 64 MiB | HTTP 413, or `INVALID_ARGUMENT` on the API |
 | Output | 64 MiB | The supervisor stops reading stdout and fails the attempt as crashed |
 
-Inputs and outputs over 8 MiB still work: they travel between servers and hosts
+Inputs and outputs over 8 MiB still work. They travel between servers and hosts
 through a NATS object store instead of inside the queue message.

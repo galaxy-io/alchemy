@@ -5,7 +5,7 @@ description: "How one invocation moves from the server through NATS JetStream to
 ---
 
 Alchemy has three processes. The **server** (`cmd/server`) serves the API, the
-plain HTTP invoke endpoint and the web UI. The **host** (`cmd/host`) owns one
+plain HTTP invoke endpoint and the web app. The **host** (`cmd/host`) owns one
 KVM machine and runs microVMs. The **supervisor** (`cmd/supervisor`) is the init
 process inside every microVM. NATS JetStream carries everything between servers
 and hosts. PostgreSQL stores functions, versions and finished invocations.
@@ -53,7 +53,7 @@ flowchart LR
    key-value bucket and tells the stream every 10 seconds that it still holds
    the invocation. One held for 30 seconds without that goes to another host.
 4. **It builds on first use.** A host that has never run this artifact builds it
-   from the build request the message carries: it pulls the image at its pinned
+   from the build request the message carries. It pulls the image at its pinned
    digest, writes the root filesystem and the layer drive, boots the microVM
    once and snapshots it. Other invocations of the artifact wait for that one
    build. See [Runtimes and builds](/pages/concepts/runtimes-and-builds).
@@ -80,7 +80,7 @@ flowchart LR
 
 While it runs, the host publishes `STARTING` and `RUNNING` to the waiting
 server, and the server publishes each change on `invocation.<function>` for
-`TailInvocations` and the web UI. An async invocation has no waiting server, so
+`TailInvocations` and the web app. An async invocation has no waiting server, so
 the host publishes those changes itself.
 
 ## Stateless servers

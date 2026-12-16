@@ -91,7 +91,7 @@ A name already in use is `already_exists`. If the function is saved but the
 server cannot hand its settings to the hosts, the call is `unavailable` and
 asks you to save again.
 
-```sh
+```sh Terminal
 curl -X POST http://localhost:8780/functions.v1.FunctionsService/CreateFunction \
   -H "Content-Type: application/json" \
   -d '{

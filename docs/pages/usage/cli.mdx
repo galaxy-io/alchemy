@@ -4,13 +4,13 @@ sidebarTitle: "CLI"
 description: "Inspect functions, invoke them, and read invocations and their logs from the command line or its interactive menus, against a local or deployed Alchemy server."
 ---
 
-The `alchemy` CLI inspects functions, invokes them, and reads invocations and their logs. A context selects the server it runs against. Creating functions and shipping versions stay in the [web UI](/pages/usage/web) and the [API](/pages/api-reference/introduction).
+The `alchemy` CLI inspects functions, invokes them, and reads invocations and their logs. A context selects the server it runs against. Creating functions and shipping versions stay in the [web app](/pages/usage/web) and the [API](/pages/api-reference/introduction).
 
 ## Install
 
-On macOS, use Homebrew:
+On macOS, use Homebrew.
 
-```sh
+```sh Terminal
 brew install --cask galaxy-io/tap/alchemy
 ```
 
@@ -18,9 +18,9 @@ Prebuilt binaries for Linux and macOS are available from [GitHub Releases](https
 
 ## Interactive mode
 
-Open the main menu in a terminal:
+Open the main menu in a terminal.
 
-```sh
+```sh Terminal
 alchemy -i
 ```
 
@@ -47,7 +47,7 @@ Interactive mode is optional. Every operation also has flags for scripts and CI.
 
 `list` can be shortened to `ls`, and `context` to `ctx`. Add `--help` after a command to see its flags. Functions and invocations are named by their ids, which the list commands print.
 
-The global flags work in any position:
+The global flags work in any position.
 
 | Flag | What it does |
 |---|---|
@@ -57,7 +57,7 @@ The global flags work in any position:
 
 ## Functions
 
-```sh
+```sh Terminal
 alchemy function ls
 alchemy function get <function-id>
 ```
@@ -68,7 +68,7 @@ alchemy function get <function-id>
 
 The input comes from `--data`, from a file with `--file`, or from stdin. The output goes to stdout, so it pipes.
 
-```sh
+```sh Terminal
 alchemy invoke <function-id> --data '{"id":"abc"}'
 alchemy invoke <function-id> --file input.json
 cat input.json | alchemy invoke <function-id> | jq .
@@ -86,7 +86,7 @@ cat input.json | alchemy invoke <function-id> | jq .
 
 ## Invocations and logs
 
-```sh
+```sh Terminal
 alchemy invocation ls
 alchemy invocation ls <function-id>
 alchemy invocation get <invocation-id>
@@ -101,7 +101,7 @@ List commands show 25 items by default. Use `--limit` to change the page size an
 
 A sandbox is a microVM that stays up and keeps its disk. Every command takes a sandbox's name or its id.
 
-```sh
+```sh Terminal
 alchemy sandbox create --name dev
 alchemy sandbox ls
 alchemy sandbox stop dev
@@ -111,7 +111,7 @@ alchemy sandbox delete dev
 
 `create` returns once the sandbox runs. It takes `--image`, `--vcpus`, `--memory-mib`, `--disk-mib`, `--egress` and a repeatable `--env KEY=VALUE`. Without `--image` the sandbox boots the default sandbox image. `stop` keeps the disk, and `start` boots the sandbox on it again. `delete` removes the disk too, and asks first unless you pass `--force`.
 
-```sh
+```sh Terminal
 alchemy sandbox exec dev -- ls -la /root
 echo hello | alchemy sandbox exec dev -- tr a-z A-Z
 alchemy sandbox shell dev
@@ -123,18 +123,18 @@ alchemy sandbox shell dev
 
 ## Contexts
 
-The built-in `local` context points at `http://localhost:8780`, where `just dev` serves. Add another server and select it:
+The built-in `local` context points at `http://localhost:8780`, where `just dev` serves. Add another server and select it.
 
-```sh
+```sh Terminal
 alchemy context add production --server https://alchemy.example.com
 alchemy context use production
 ```
 
 Use `--context production` to select it for one command instead. `alchemy status` shows the active context, whether its server is reachable and the server's version.
 
-For a server with [authentication](/pages/deployment/authentication) on, log in with a service account:
+For a server with [authentication](/pages/deployment/authentication) on, log in with a service account.
 
-```sh
+```sh Terminal
 alchemy --context production auth login \
   --server https://alchemy.example.com
 ```
