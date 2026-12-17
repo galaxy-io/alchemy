@@ -208,6 +208,8 @@ func (a *archive) Verify() error {
 	if a.body == nil {
 		return fmt.Errorf("layer %s was never read", a.digest)
 	}
+	// The layer is extracted, so its decoder's memory goes now, not after the build.
+	a.close()
 	if _, err := io.Copy(io.Discard, a.body); err != nil {
 		return fmt.Errorf("read layer %s: %w", a.digest, err)
 	}
@@ -220,5 +222,6 @@ func (a *archive) Verify() error {
 func (a *archive) close() {
 	if a.zstd != nil {
 		a.zstd.Close()
+		a.zstd = nil
 	}
 }
