@@ -1,8 +1,8 @@
 import type { FC } from "react";
 
-import CreateSandboxModalContent from "@/pages/sandboxes/components/create/CreateSandboxModalContent";
+import { useOverlaySession } from "@galaxy-io/dls/hooks/useOverlaySession";
 
-import { useOverlaySession } from "@/hooks/useOverlaySession";
+import CreateSandboxModalContent from "@/pages/sandboxes/components/create/CreateSandboxModalContent";
 
 interface CreateSandboxModalProps {
   isOpen: boolean;

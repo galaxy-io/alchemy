@@ -1,7 +1,7 @@
 import type { FC } from "react";
 
 import Link from "@galaxy-io/dls/links/Link";
-import { EMPTY_VALUE } from "@galaxy-io/dls/utils/format";
+import { EMPTY_VALUE, formatDate } from "@galaxy-io/dls/utils/format";
 
 import type { Invocation } from "@/gen/functions/v1/invocations_pb";
 
@@ -13,7 +13,7 @@ import RouterLink from "@/components/RouterLink";
 
 import { AlchemyPath, createAlchemyHref } from "@/module/paths";
 
-import { formatTimestamp, formatVersion } from "@/utils/format";
+import { formatVersion } from "@/utils/format";
 
 interface InvocationDrawerFactsProps {
   invocation: Invocation;
@@ -40,7 +40,10 @@ const InvocationDrawerFacts: FC<InvocationDrawerFactsProps> = ({ invocation }) =
       value={<InvocationStartKind startKind={invocation.startKind} />}
     />
     <KeyValueListRow label="Instance" value={invocation.instanceId || EMPTY_VALUE} isMono />
-    <KeyValueListRow label="Created" value={formatTimestamp(invocation.createdAt)} />
+    <KeyValueListRow
+      label="Created"
+      value={formatDate(invocation.createdAt, { style: "dateTime" })}
+    />
   </KeyValueList>
 );
 

@@ -10,6 +10,7 @@ import Square, { SquareSize, SquareVariant } from "@galaxy-io/dls/shapes/Square"
 import { FOCUS_RING, INTERACTIVE_RESET } from "@galaxy-io/dls/styles/mixins";
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 import Tooltip from "@galaxy-io/dls/tooltip/Tooltip";
+import { formatDate } from "@galaxy-io/dls/utils/format";
 
 import type { Function as AlchemyFunction } from "@/gen/functions/v1/functions_pb";
 import { type Invocation, ListInvocationsRequestSchema } from "@/gen/functions/v1/invocations_pb";
@@ -26,8 +27,6 @@ import { useAlchemySearchUpdate } from "@/module/hooks";
 import type { AlchemyLayoutSearch } from "@/module/schemas";
 
 import { useListInvocationsQuery } from "@/api/queries/invocations";
-
-import { formatTimestamp } from "@/utils/format";
 
 const FunctionCardRecentInvocationsWrapper = styled.div`
   display: flex;
@@ -84,7 +83,10 @@ const FunctionCardRecentInvocations: FC<FunctionCardRecentInvocationsProps> = ({
         if (invocation) {
           const label = INVOCATION_STATUS_TO_LABEL_MAP[invocation.status];
           return (
-            <Tooltip key={invocation.id} body={`${label} ${formatTimestamp(invocation.createdAt)}`}>
+            <Tooltip
+              key={invocation.id}
+              body={`${label} ${formatDate(invocation.createdAt, { style: "dateTime" })}`}
+            >
               <FunctionCardRecentInvocationsButton
                 type="button"
                 aria-label={`View ${label.toLowerCase()} invocation`}

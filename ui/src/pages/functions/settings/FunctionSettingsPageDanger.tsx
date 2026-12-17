@@ -4,6 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { TrashIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
+import { useConfirm } from "@galaxy-io/dls/hooks/useConfirm";
 import Flex, { AlignItems, FlexDirection, JustifyContent } from "@galaxy-io/dls/layout/Flex";
 import ConfirmDialog from "@galaxy-io/dls/modal/ConfirmDialog";
 import Text, { TextSize, TextVariant, TextWeight } from "@galaxy-io/dls/text/Text";
@@ -18,8 +19,6 @@ import { useAlchemyNavigate } from "@/module/hooks";
 import { AlchemyPath } from "@/module/paths";
 
 import { useDeleteFunctionMutation } from "@/api/queries/functions";
-
-import { useConfirm } from "@/hooks/useConfirm";
 
 interface FunctionSettingsPageDangerProps {
   alchemyFunction: AlchemyFunction;
