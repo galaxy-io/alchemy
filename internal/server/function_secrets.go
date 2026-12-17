@@ -159,7 +159,7 @@ func (s *Service) dropSecrets(ctx context.Context, tenant, functionID string) {
 		rows, err := s.store.ListFunctionVersions(ctx, sqlcgen.ListFunctionVersionsParams{FunctionID: functionID, RowOffset: offset, RowLimit: versionPage})
 		if err != nil {
 			s.log.Warn("list deleted function's versions", "function_id", functionID, "err", err)
-			return
+			break
 		}
 		for _, row := range rows {
 			spec, err := decodeSpec(row.Spec)

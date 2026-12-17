@@ -88,7 +88,7 @@ func (h *Host) secretEnv(ctx context.Context, a *hostv1.Artifact) (map[string]st
 		if !ok {
 			return nil, fmt.Errorf("secret %q is not available", name)
 		}
-		if now.Sub(c.at) > h.secretMaxAge() {
+		if time.Since(c.at) > h.secretMaxAge() {
 			return nil, fmt.Errorf("secret %q could not be refreshed", name)
 		}
 		env[variable] = c.value
