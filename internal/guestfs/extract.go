@@ -181,6 +181,10 @@ func (x *extractor) made(name string) {
 // for an opaque whiteout, keeping what this layer made.
 func (x *extractor) whiteout(dir, base string) error {
 	clear(x.dirs)
+	// Under a link or file, as in an overlay, there is nothing to remove.
+	if ok, err := x.realDir(dir); err != nil || !ok {
+		return err
+	}
 	if base == opaqueWhiteout {
 		return x.opaque(dir)
 	}
@@ -189,6 +193,24 @@ func (x *extractor) whiteout(dir, base string) error {
 		return nil
 	}
 	return x.root.RemoveAll(target)
+}
+
+// realDir reports whether dir and every directory above it is a real
+// directory, so removing under it never follows a link.
+func (x *extractor) realDir(dir string) (bool, error) {
+	for p := dir; p != "" && p != "."; p = path.Dir(p) {
+		fi, err := x.root.Lstat(p)
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		if !fi.IsDir() {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // opaque removes everything under dir that the current layer did not make.

@@ -86,6 +86,10 @@ func initGuest() error {
 // initBuild mounts what a build guest needs. Its second drive is the
 // build's input, not layers, and it has no network.
 func initBuild() error {
+	// The kernel gives init no PATH, and the build runs e2fsprogs.
+	if err := os.Setenv("PATH", "/sbin:/usr/sbin:/bin:/usr/bin"); err != nil {
+		return err
+	}
 	return mountAll(procMount, sysMount, tmpMount, runMount)
 }
 
