@@ -178,7 +178,7 @@ func (d *Driver) runBuilder(ctx context.Context, kind supervisorv1.BuildRequest_
 	}
 	defer func() { _ = os.RemoveAll(work) }()
 	input, output := filepath.Join(work, "input"), filepath.Join(work, "output.ext4")
-	layers, err := writeInput(ctx, input, blobs, limits.Bytes)
+	layers, err := writeInput(ctx, input, blobs, outputBytes(limits))
 	if err != nil {
 		return err
 	}
