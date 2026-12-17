@@ -290,8 +290,10 @@ func mac(addr netip.Addr) string {
 
 // drop removes n's namespace, if it is still there.
 func (n *vmNet) drop(ctx context.Context) error {
-	if _, err := os.Stat(n.path()); err != nil {
+	if _, err := os.Stat(n.path()); errors.Is(err, os.ErrNotExist) {
 		return nil
+	} else if err != nil {
+		return err
 	}
 	return run(ctx, nil, "ip", "netns", "del", n.ns)
 }
