@@ -57,6 +57,8 @@ does not count as an attempt.
 | `CANCELED` | The caller went away before a result, or it expired in the queue |
 | `REJECTED` | The input broke the contract, so nothing ran |
 
+<img className="shot" src="/images/screenshots/invocation-failed-open.png" alt="A failed invocation open in the web app, with its error, phase bar, attempts and log" />
+
 A `FAILED` invocation's `error.kind` is `RAISED`, `CRASHED`, `TIMEOUT` or
 `OUTPUT_INVALID`. `RAISED` carries the function's own error `type`.
 
