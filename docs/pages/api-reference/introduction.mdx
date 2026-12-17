@@ -27,8 +27,9 @@ POST /metrics.v1.MetricsService/QueryTimeseries
 
 The `server` binary listens on `ADDR` (default `:8780`). The same listener also
 serves the plain HTTP invoke endpoint, `/healthz` and the web app. A second
-listener on `INTERNAL_ADDR` (default `:8781`) serves `/scaling` and `/healthz` for
-the cluster only. Both are described in [HTTP endpoints](/pages/api-reference/http).
+listener on `INTERNAL_ADDR` (port `8781` by default) serves `/scaling` and
+`/healthz` without authentication, so keep it reachable from the cluster only.
+Both are described in [HTTP endpoints](/pages/api-reference/http).
 
 ## Protocols
 
