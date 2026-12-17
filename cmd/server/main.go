@@ -166,7 +166,7 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 		Protocols:         protocols,
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
-	internalSrv := &http.Server{Addr: internalAddr, Handler: internalRoutes(svc), ReadHeaderTimeout: readHeaderTimeout}
+	internalSrv := &http.Server{Addr: internalAddr, Handler: securityHeaders(internalRoutes(svc)), ReadHeaderTimeout: readHeaderTimeout}
 
 	serveErr := make(chan error, 2)
 	go func() { serveErr <- srv.ListenAndServe() }()
