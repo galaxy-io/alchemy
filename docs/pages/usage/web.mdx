@@ -33,7 +33,7 @@ Every view keeps its state in the URL, so a link to a filtered list, a version o
 
 **Functions** lists every function as a card with its current version, calls in the last 24 hours, success rate, mean duration and last ten statuses.
 
-<div className="shot-slot">Screenshot of the Functions page with a card for each function</div>
+<img className="shot" src="/images/screenshots/functions.png" alt="The Functions page with a card for each function" />
 
 ### Create a function
 
@@ -47,7 +47,7 @@ Every view keeps its state in the URL, so a link to a filtered list, a version o
 | Set resources | vCPUs, memory, timeout, max concurrency and retries |
 | Name function | A name and an optional description |
 
-<div className="shot-slot">Screenshot of the New function wizard on the Choose source step</div>
+<img className="shot" src="/images/screenshots/wizard-source.png" alt="The New function wizard on the Choose source step" />
 
 A secret's value is never shown again once you enter it.
 
@@ -64,7 +64,7 @@ The heading has a version picker, **New version** and **Invoke**. A banner shows
 | Invocations | The function's calls, filtered by status and timeframe |
 | Settings | General, Limits, Runtime and Danger zone |
 
-<div className="shot-slot">Screenshot of a function page on the Overview tab</div>
+<img className="shot" src="/images/screenshots/fn-overview.png" alt="A function page on the Overview tab with its counts and recent invocations" />
 
 ### Workbench
 
@@ -85,13 +85,13 @@ The workbench runs a ready version from the browser.
   </div>
 </div>
 
-<div className="shot-slot">Screenshot of the Workbench with a handler, an input and a successful run</div>
+<img className="shot" src="/images/screenshots/wb-enrich.png" alt="The Workbench with an input, a successful run, its output and its log" />
 
 ### Versions
 
 Expand a row to see the image digest, contract, files, command, timeout and root filesystem size. A row's menu opens the version in the workbench, shows its contract or retries a failed build.
 
-<div className="shot-slot">Screenshot of the Versions tab with one version expanded</div>
+<img className="shot" src="/images/screenshots/fn-versions.png" alt="The Versions tab with version 2 expanded" />
 
 ### Settings
 
@@ -104,9 +104,9 @@ Expand a row to see the image digest, contract, files, command, timeout and root
 
 ## Sandboxes
 
-**Sandboxes** lists every [sandbox](/pages/concepts/sandboxes) with its status, image and resources. **Create** starts a new one.
+**Sandboxes** lists every [sandbox](/pages/concepts/sandboxes) with its status, image and resources. **New sandbox** starts a new one.
 
-<div className="shot-slot">Screenshot of the Sandboxes page with running and stopped sandboxes</div>
+<img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page with two running sandboxes and one stopped" />
 
 A sandbox's page has a terminal and a panel beside it.
 
@@ -129,13 +129,13 @@ A sandbox's page has a terminal and a panel beside it.
   </div>
 </div>
 
-<div className="shot-slot">Screenshot of a sandbox page with a shell session and the details panel</div>
+<img className="shot" src="/images/screenshots/sandbox-shell.png" alt="A sandbox page with a shell session and the details panel" />
 
 ## Invocations
 
 **Invocations** lists every call, newest first. Filter by status and by the last hour, 24 hours or 7 days.
 
-<div className="shot-slot">Screenshot of the Invocations page filtered to failed calls</div>
+<img className="shot" src="/images/screenshots/invocations-failed.png" alt="The Invocations page filtered to failed calls" />
 
 Select a row to open the call.
 
@@ -154,7 +154,7 @@ Select a row to open the call.
   </div>
 </div>
 
-<div className="shot-slot">Screenshot of an open invocation with its outcome, phase bar and log</div>
+<img className="shot" src="/images/screenshots/fn-invocation-open.png" alt="An open invocation with its outcome, phase bar, details and log" />
 
 A call is Queued, Starting, Running, Succeeded, Failed, Errored, Canceled or Rejected. [Invocations](/pages/concepts/invocations) says what each means.
 
@@ -170,7 +170,7 @@ A call is Queued, Starting, Running, Succeeded, Failed, Errored, Canceled or Rej
 | Heatmap | Traffic by weekday and hour, by volume or by cold boots |
 | History | Every call in the timeframe |
 
-<div className="shot-slot">Screenshot of the Observability dashboard with a day of traffic</div>
+<img className="shot" src="/images/screenshots/observability.png" alt="The Observability dashboard with counts, invocations by status, latency and the traffic grid" />
 
 Select a bar or a status in the chart to filter History to it. The page refreshes on the interval you pick.
 
@@ -178,7 +178,7 @@ Select a bar or a status in the chart to filter History to it. The page refreshe
 
 **Hosts** shows a card for each live host, with a map of its slots, its capacity and what it runs on. A busy slot opens the call it is running. Below the cards, a table lists every microVM with its function, version, start kind, resources and age.
 
-<div className="shot-slot">Screenshot of the Hosts page with slot maps and the instances table</div>
+<img className="shot" src="/images/screenshots/hosts.png" alt="The Hosts page with a card for each host and the instances table" />
 
 ## Command palette
 

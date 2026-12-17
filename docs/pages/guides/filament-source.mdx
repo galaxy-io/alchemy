@@ -94,19 +94,19 @@ This guide loads a GitHub repository's releases into a table.
 
     Set **Outbound access** to **Internet** so the function can reach GitHub. Paste in the handler, name the function `github-releases` and choose **Create function**.
 
-    <div className="shot-slot">Screenshot of the New function wizard with the Arrow contract for github-releases</div>
+    <img className="shot" src="/images/screenshots/wizard-arrow.png" alt="The New function wizard with the Arrow contract for github-releases" />
   </Step>
 
   <Step title="Try it in the workbench">
-    Open the **Workbench** tab, enter a `repo` such as `galaxy-io/filament` and run it. You should see one row per release.
+    Open the **Workbench** tab and set `repo` in `input.json` to a repository such as `galaxy-io/filament`. Choose **Run**. A successful run shows its timing and the handler's log line.
 
-    <div className="shot-slot">Screenshot of the Workbench with the returned release rows</div>
+    <img className="shot" src="/images/screenshots/wb-github.png" alt="The Workbench after a successful run of github-releases, with its timing and log" />
   </Step>
 
   <Step title="Connect it in Filament">
     In Filament, choose **New source**. Alchemy is the first card. Select **Connect**, pick `github-releases` in **Function**, then **Validate** and **Create connection**.
 
-    <div className="shot-slot">Screenshot of Filament's New source catalog with the Alchemy card first</div>
+    <img className="shot" src="/images/screenshots/filament-source-catalog.png" alt="Filament's New source catalog with the Alchemy card first" />
   </Step>
 
   <Step title="Build the pipeline">

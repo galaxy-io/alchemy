@@ -61,6 +61,10 @@ A sandbox boots any OCI image. Put your tools in the image and every sandbox sta
   </div>
 </div>
 
+## If the image is refused
+
+Whoever runs your Alchemy can limit the registries that images come from. A sandbox whose image is from another registry fails with an error that names `REGISTRY_ALLOW`. Push the image to an allowed registry, or have that registry [added to the list](/pages/deployment/configuration).
+
 ## The default image
 
 With no `--image`, a sandbox boots Alchemy's default, an Ubuntu 24.04 with `git`, `curl`, `less` and the usual process tools. It has no language runtime, so bring an image for Python, Node or anything else.

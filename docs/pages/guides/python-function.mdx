@@ -87,7 +87,7 @@ are limited to 64 per version and 1 MiB in total, and the runtime runs
       <Tab title="Web app">
         Choose **New function**. Choose **Code** and pick Python 3.13 as the language. Define the contract as Arrow with the fields from schemas.py, or as JSON Schema. Replace the starter handler with your handler.py. Set resources and limits, name the function and choose **Create function**.
 
-        <div className="shot-slot">Screenshot of the New function wizard for a Python function</div>
+        <img className="shot" src="/images/screenshots/wizard-python.png" alt="The New function wizard on the Write code step with a Python handler" />
       </Tab>
       <Tab title="API (Arrow)">
         ```sh Terminal
@@ -183,7 +183,7 @@ with its error as JSON, and one that runs past its timeout answers `504`. Open
 the function's **Invocations** tab to read the call's stderr, or use the
 **Workbench** tab to invoke it from the browser.
 
-<div className="shot-slot">Screenshot of a function's Invocations tab with a call open</div>
+<img className="shot" src="/images/screenshots/fn-invocation-open.png" alt="A function's Invocations tab with a call open" />
 
 The same call is `FunctionsService.Invoke` on the API, with the input as
 bytes. See [HTTP invoke](/pages/usage/http) for pinning versions,
@@ -412,7 +412,7 @@ digest, so pushing the tag again changes nothing until you create a new
 version. See [Deploy any OCI image](/pages/guides/image-function) for private
 registries.
 
-<div className="shot-slot">Screenshot of the Choose source step with Image selected</div>
+<img className="shot" src="/images/screenshots/wizard-image.png" alt="The Choose source step with Image selected" />
 
 <Note>
   With the local setup, push to `localhost:5001` and reference the image as
