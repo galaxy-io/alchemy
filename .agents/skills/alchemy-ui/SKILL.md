@@ -99,9 +99,8 @@ src
 ├── module/      AlchemyLayout · paths · routes · schemas · hooks · commands · nav · types · constants · error/pending components
 ├── layouts/main MainLayout (DLS AppFrame) · MainLayoutSidebar
 ├── pages/       observability/ · functions/ (components/{card,header,contract,create}, overview/, workbench/, contract/, versions/, settings/) · invocations/ (components/drawer) · sandboxes/ (components/{table,create,header,lifecycle,panel,terminal}, hooks/) · hosts/
-├── components/  RouterLink · ListSearch · KeyValueList(Row) · RelativeTime (ticks each minute through `useNow`, "less than a minute ago" under a minute, the full date in a tooltip) · StatusLabel · IconTile · Stat · functions/FunctionName · invocations/ (status, start kind, phase bar, outcome, logs, empty state, filters, timeframe, table/ with `InvocationsTableVariant`, hooks/ useInvocationsFilters · useInvocationMetrics · useInvocationsTimeframeSince)
+├── components/  RouterLink · ListSearch · KeyValueList(Row) · RelativeTime (ticks each minute through the DLS `useNow`, "less than a minute ago" under a minute, the full date in a tooltip) · StatusLabel · IconTile · Stat · functions/FunctionName · invocations/ (status, start kind, phase bar, outcome, logs, empty state, filters, timeframe, table/ with `InvocationsTableVariant`, hooks/ useInvocationsFilters · useInvocationMetrics · useInvocationsTimeframeSince)
 ├── api/         utils · queries/{functions,function_versions,invocations,sandboxes,hosts,instances,metrics,constants}
-├── hooks/       useConfirm · useOverlaySession · useNow · useStickToBottom
 ├── utils/       arrow · errors · format · json · select
 ├── constants · types  RELATIVE_TIME_* · StatusTone
 └── gen/         generated from ../protos, never edited

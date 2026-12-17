@@ -1,5 +1,7 @@
 import { match } from "ts-pattern";
 
+import { formatDate, formatDuration } from "@galaxy-io/dls/utils/format";
+
 import { MetricGranularity, type Timeseries } from "@/gen/metrics/v1/metrics_pb";
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
@@ -34,17 +36,9 @@ export const getSandboxMetricsLabelFormatter = (granularity: MetricGranularity) 
   match(granularity)
     .with(
       MetricGranularity.DAY,
-      () => (bucket: string) =>
-        new Date(Number(bucket)).toLocaleDateString([], { weekday: "short" }),
+      () => (bucket: string) => formatDate(Number(bucket), { style: "weekday" }),
     )
-    .otherwise(
-      () => (bucket: string) =>
-        new Date(Number(bucket)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-    );
+    .otherwise(() => (bucket: string) => formatDate(Number(bucket), { style: "time" }));
 
-export const formatSandboxDuration = (millis: number) => {
-  const seconds = Math.max(0, Math.floor(millis / 1000));
-  return [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
-    .map((part) => String(part).padStart(2, "0"))
-    .join(":");
-};
+export const formatSandboxDuration = (millis: number) =>
+  formatDuration(Math.max(0, millis), { style: "clock" });

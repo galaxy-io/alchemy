@@ -2,6 +2,7 @@ import type { FC } from "react";
 
 import { match } from "ts-pattern";
 
+import { useOverlaySession } from "@galaxy-io/dls/hooks/useOverlaySession";
 import Box, { BoxVariant } from "@galaxy-io/dls/layout/Box";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import PendingLayout from "@galaxy-io/dls/layout/PendingLayout";
@@ -41,8 +42,6 @@ import {
 import { createGetFunctionInput, useGetFunctionQuery } from "@/api/queries/functions";
 import { useListRuntimesQuery } from "@/api/queries/runtimes";
 import { useListTemplatesQuery } from "@/api/queries/templates";
-
-import { useOverlaySession } from "@/hooks/useOverlaySession";
 
 interface CreateFunctionModalContentProps {
   isOpen: boolean;

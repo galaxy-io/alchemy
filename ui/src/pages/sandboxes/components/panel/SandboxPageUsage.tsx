@@ -4,6 +4,7 @@ import { ChartLineIcon } from "@phosphor-icons/react";
 
 import ChartGroupProvider from "@galaxy-io/dls/charts/ChartGroupProvider";
 import { ChartPalette } from "@galaxy-io/dls/charts/types";
+import { useNow } from "@galaxy-io/dls/hooks/useNow";
 import { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
 import Divider from "@galaxy-io/dls/layout/Divider";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
@@ -31,8 +32,6 @@ import type { SandboxSearch } from "@/module/schemas";
 import { METRICS_REFETCH_INTERVAL } from "@/api/queries/constants";
 import { createSandboxMetricsInput, useQueryTimeseriesQuery } from "@/api/queries/metrics";
 import { useSandboxPendingActions } from "@/api/queries/sandboxes";
-
-import { useNow } from "@/hooks/useNow";
 
 import { formatCount, formatRatio } from "@/utils/format";
 

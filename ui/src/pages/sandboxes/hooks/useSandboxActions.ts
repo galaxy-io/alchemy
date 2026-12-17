@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 
+import { useConfirm } from "@galaxy-io/dls/hooks/useConfirm";
 import { ToastVariant } from "@galaxy-io/dls/toast/Toast";
 import { useToast } from "@galaxy-io/dls/toast/useToast";
 
@@ -15,8 +16,6 @@ import {
   useStartSandboxMutation,
   useStopSandboxMutation,
 } from "@/api/queries/sandboxes";
-
-import { useConfirm } from "@/hooks/useConfirm";
 
 import { getErrorMessage } from "@/utils/errors";
 

@@ -4,6 +4,7 @@ import { styled } from "@linaria/react";
 import { TerminalWindowIcon } from "@phosphor-icons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
+import { useStickToBottom } from "@galaxy-io/dls/hooks/useStickToBottom";
 import Divider from "@galaxy-io/dls/layout/Divider";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { AlignItems, FlexDirection, JustifyContent } from "@galaxy-io/dls/layout/Flex";
@@ -25,8 +26,6 @@ import InvocationLogsLine from "@/components/invocations/InvocationLogsLine";
 import { getInvocationLogsShownLines } from "@/components/invocations/utils";
 
 import { useGetInvocationLogsStream } from "@/api/queries/invocations";
-
-import { useStickToBottom } from "@/hooks/useStickToBottom";
 
 const InvocationLogsList = styled.div`
   position: relative;

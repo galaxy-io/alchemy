@@ -1,6 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { match } from "ts-pattern";
 
+import { formatDate } from "@galaxy-io/dls/utils/format";
+
 import {
   type Metric,
   type MetricDimension,
@@ -20,10 +22,10 @@ import {
 } from "@/pages/observability/constants";
 
 const formatTimeBucketLabel = (bucketKey: string) =>
-  new Date(Number(bucketKey)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  formatDate(Number(bucketKey), { style: "time" });
 
 const formatDayBucketLabel = (bucketKey: string) =>
-  new Date(Number(bucketKey)).toLocaleDateString([], { weekday: "short" });
+  formatDate(Number(bucketKey), { style: "weekday" });
 
 export const getBucketLabelFormatter = (granularity: MetricGranularity) =>
   match(granularity)
