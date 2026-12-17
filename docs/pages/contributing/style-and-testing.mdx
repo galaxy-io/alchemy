@@ -6,9 +6,9 @@ description: "How Alchemy is formatted, linted and tested, how proto and migrati
 
 ## Formatting and linting
 
-The check variant of each recipe is a mode argument, not a separate recipe:
+The check variant of each recipe is a mode argument, not a separate recipe.
 
-```sh
+```sh Terminal
 just format          # fix formatting: Go, UI and proto
 just format check    # verify without writing
 just lint            # run the Go and UI linters with --fix
@@ -28,7 +28,7 @@ as the supervisor's guest code, are checked too. `buf lint` runs through
 
 ## Testing
 
-```sh
+```sh Terminal
 just test
 ```
 
@@ -39,9 +39,9 @@ run the same on a Mac as in CI.
 To see a change work end to end, run the stack with `just dev` and invoke a
 function, as in the [Quickstart](/pages/get-started/quickstart).
 
-The UI's checks run together:
+The UI's checks run together.
 
-```sh
+```sh Terminal
 just ui-check
 ```
 
@@ -65,25 +65,21 @@ out of date.
 ## Changing protos
 
 The protos in `protos/` drive both the Go API and the UI's types. After a
-change, regenerate both and commit the output:
+change, regenerate both and commit the output.
 
-```sh
+```sh Terminal
 just proto     # Go stubs and the OpenAPI specs into api/
 just ui-gen    # TypeScript clients into ui/src/gen/
 ```
 
-`just proto-check` fails if `api/` is out of date. Do not regenerate the SDKs
-by hand. When `api/openapi.json`, `api/auth.openapi.json` or `fern/` changes on
-`main`, the SDKs workflow runs Fern and opens a pull request with the new
-clients under `sdks/`. The UI job in CI runs on
-any change under `protos/`, so a proto change without a fresh `ui/src/gen/`
-shows up there. A new service also needs a proxy entry in
-`ui/vite.config.ts`.
+`just proto-check` fails if `api/` is out of date. Do not regenerate the SDKs by hand. When `api/openapi.json`, `api/auth.openapi.json` or `fern/` changes on `main`, the SDKs workflow runs Fern and opens a pull request with the new clients under `sdks/`.
+
+The UI job in CI runs on any change under `protos/`, so a proto change without a fresh `ui/src/gen/` shows up there. A new service also needs a proxy entry in `ui/vite.config.ts`.
 
 ## Changing the database
 
 Migrations live in `datastore/postgres/migrations` and run when the server
-starts. CI holds them to three rules:
+starts. CI holds them to three rules.
 
 - They pass `goose validate`.
 - Versions are unique and contiguous from `00001`.
@@ -100,7 +96,7 @@ as `feat(api): ...`, `fix(host): ...` or `chore(tests): ...`. A check on every
 pull request enforces the format.
 
 Release Please reads those commits on `main` and keeps a release pull request
-open for each component:
+open for each component.
 
 | Component | Tag | What a release publishes |
 |---|---|---|
@@ -110,5 +106,5 @@ open for each component:
 | `alchemy-ts` | `alchemy-ts-<version>` | `@galaxy-io/alchemy-ts` to npm |
 
 Before 1.0, a breaking change bumps the minor version, not the major. The
-runtime images are not part of a release: they publish whenever something
+runtime images are not part of a release. They publish whenever something
 under `runtimes/` changes on `main`.

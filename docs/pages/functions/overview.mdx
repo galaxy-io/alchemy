@@ -1,0 +1,93 @@
+---
+title: "Serverless functions in Alchemy"
+sidebarTitle: "Overview"
+description: "An Alchemy function is code with a typed contract. Each call runs in its own Firecracker microVM, is checked on the way in and out, and is recorded."
+---
+
+A function is your code plus a contract. You call it with input, it runs in a fresh microVM and you get typed output back.
+
+<div className="gx-flow" role="img" aria-label="Input is checked against the contract, your code runs in its own microVM, and typed output comes back with a record and a log">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">You send</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Input</div><div className="gx-node-sub">Arrow or JSON</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group gx-flow-2">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Contract</div><div className="gx-node-sub">checks both ways</div></div>
+      <div className="gx-flow-arrow" />
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Your code</div><div className="gx-node-sub">one microVM per call</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">You get</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Output</div><div className="gx-node-sub">plus a record and a log</div></div>
+    </div>
+  </div>
+</div>
+
+## The path
+
+<Steps titleSize="h3">
+  <Step title="Write it">
+    A handler in [Python](/pages/guides/python-function), [TypeScript](/pages/guides/typescript-function), [Go](/pages/guides/go-function) or [Rust](/pages/guides/rust-function). Or start from [a template](/pages/guides/templates), or bring [any image](/pages/guides/image-function).
+  </Step>
+  <Step title="Give it a contract">
+    The shape of its input and output, as Arrow or JSON Schema. See [Contracts](/pages/concepts/contracts).
+  </Step>
+  <Step title="Ship a version">
+    Alchemy builds it once and snapshots a microVM. Every change is a new numbered [version](/pages/concepts/functions-and-versions).
+  </Step>
+  <Step title="Call it">
+    [Over HTTP](/pages/usage/http), from the CLI or an SDK, or from a [Filament pipeline](/pages/guides/filament-source).
+  </Step>
+</Steps>
+
+<img className="shot" src="/images/screenshots/fn-overview.png" alt="A function in the web app, with its counts for the day and its recent invocations" />
+
+## What you get
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Isolation on every call</div>
+    <p>Each call runs in its own microVM. Code from a model or a customer can't reach its neighbors.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Typed in, typed out</div>
+    <p>Bad input is rejected before any compute is used. Bad output never reaches the caller.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Fast starts</div>
+    <p>New microVMs restore from a snapshot, with no kernel boot, and stay warm between calls.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">A record of everything</div>
+    <p>Every call keeps its status, attempts, timings and log.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Retries and limits</div>
+    <p>Set a timeout, a concurrency cap and a retry count on each function.</p>
+  </div>
+</div>
+
+## Go deeper
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" href="/pages/get-started/quickstart">
+    Write, ship and call your first function.
+  </Card>
+  <Card title="Start from a template" href="/pages/guides/templates">
+    Web search, prompts, embeddings and decisions, ready to edit.
+  </Card>
+  <Card title="Use it with Filament" href="/pages/guides/filament-source">
+    Feed a pipeline from a function, or run one on every row.
+  </Card>
+  <Card title="Invocations" href="/pages/concepts/invocations">
+    Sync and async calls, queueing, retries and statuses.
+  </Card>
+</CardGroup>

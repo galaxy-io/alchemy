@@ -12,29 +12,29 @@ Durations use Go syntax, such as `30s`, `5m` or `24h`. An invalid value stops th
 
 Both the server and the host read these.
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `NATS_URL` | `nats://localhost:4223` | `eventBus.nats.url` (Secret) | NATS connection URL. Use `tls://` when NATS requires TLS |
-| `NATS_USER` | unset | `eventBus.nats.auth.{server,host}.user` | NATS username (`type=userpass`). Set together with `NATS_PASSWORD` |
-| `NATS_PASSWORD` | unset | `eventBus.nats.auth.{server,host}.password` (Secret) | NATS password (`type=userpass`). Set together with `NATS_USER` |
-| `NATS_TOKEN` | unset | `eventBus.nats.auth.token` (Secret) | NATS auth token (`type=token`) |
-| `NATS_CREDS_FILE` | unset | — | Path to a NATS `.creds` file (JWT and NKey seed) |
-| `NATS_NKEY_FILE` | unset | — | Path to a NATS NKey seed file |
-| `NATS_TLS_CA` | unset | — | Path to a PEM CA bundle for verifying the NATS server |
-| `NATS_TLS_CERT` | unset | — | Path to a PEM client certificate for NATS mTLS. Set together with `NATS_TLS_KEY` |
-| `NATS_TLS_KEY` | unset | — | Path to a PEM client private key for NATS mTLS. Set together with `NATS_TLS_CERT` |
-| `LOGS_BUCKET` | unset | `functionLogs.bucket` | Bucket for function logs and replayed outputs, `s3://BUCKET?region=REGION` or `gs://BUCKET`. Unset keeps logs on NATS only |
-| `ARTIFACTS_BUCKET` | unset | `artifacts.bucket` | Bucket for build layers, in the same form. Unset means functions are built from images only |
-| `LOG_LEVEL` | `INFO` | `server.logLevel`, `host.logLevel` | `DEBUG`, `INFO`, `WARN` or `ERROR` |
-| `LOG_FORMAT` | `json` | `server.logFormat`, `host.logFormat` | `json` or `text` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | `observability.otel.endpoint` | OTLP endpoint metrics are exported to. Unset exports nothing |
-| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | unset | | Metrics endpoint, used as given, in place of the shared one |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` | `observability.otel.protocol` | `grpc` or `http/protobuf`. Any other value stops the process at start |
-| `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | unset | | Metrics protocol, in place of the shared one, in the same form |
-| `OTEL_METRICS_EXPORTER` | unset | | `none` turns metric export off, even with an endpoint set |
-| `OTEL_SDK_DISABLED` | `false` | | `true` turns metric export off, even with an endpoint set |
-| `OTEL_RESOURCE_ATTRIBUTES` | unset | `observability.otel.resourceAttributes` | Attributes added to every metric, as `key=value` pairs joined by commas |
-| `OTEL_SERVICE_NAME` | SDK default | set to each component's name | Service name attached to metrics |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NATS_URL`<br /><span className="gx-cell-note">Chart `eventBus.nats.url` (Secret)</span> | `nats://localhost:4223` | NATS connection URL. Use `tls://` when NATS requires TLS |
+| `NATS_USER`<br /><span className="gx-cell-note">Chart `eventBus.nats.auth.{server,host}.user`</span> | unset | NATS username (`type=userpass`). Set together with `NATS_PASSWORD` |
+| `NATS_PASSWORD`<br /><span className="gx-cell-note">Chart `eventBus.nats.auth.{server,host}.password` (Secret)</span> | unset | NATS password (`type=userpass`). Set together with `NATS_USER` |
+| `NATS_TOKEN`<br /><span className="gx-cell-note">Chart `eventBus.nats.auth.token` (Secret)</span> | unset | NATS auth token (`type=token`) |
+| `NATS_CREDS_FILE` | unset | Path to a NATS `.creds` file (JWT and NKey seed) |
+| `NATS_NKEY_FILE` | unset | Path to a NATS NKey seed file |
+| `NATS_TLS_CA` | unset | Path to a PEM CA bundle for verifying the NATS server |
+| `NATS_TLS_CERT` | unset | Path to a PEM client certificate for NATS mTLS. Set together with `NATS_TLS_KEY` |
+| `NATS_TLS_KEY` | unset | Path to a PEM client private key for NATS mTLS. Set together with `NATS_TLS_CERT` |
+| `LOGS_BUCKET`<br /><span className="gx-cell-note">Chart `functionLogs.bucket`</span> | unset | Bucket for function logs and replayed outputs, `s3://BUCKET?region=REGION` or `gs://BUCKET`. Unset keeps logs on NATS only |
+| `ARTIFACTS_BUCKET`<br /><span className="gx-cell-note">Chart `artifacts.bucket`</span> | unset | Bucket for build layers, in the same form. Unset means functions are built from images only |
+| `LOG_LEVEL`<br /><span className="gx-cell-note">Chart `server.logLevel`, `host.logLevel`</span> | `INFO` | `DEBUG`, `INFO`, `WARN` or `ERROR` |
+| `LOG_FORMAT`<br /><span className="gx-cell-note">Chart `server.logFormat`, `host.logFormat`</span> | `json` | `json` or `text` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`<br /><span className="gx-cell-note">Chart `observability.otel.endpoint`</span> | unset | OTLP endpoint metrics are exported to. Unset exports nothing |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | unset | Metrics endpoint, used as given, in place of the shared one |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`<br /><span className="gx-cell-note">Chart `observability.otel.protocol`</span> | `grpc` | `grpc` or `http/protobuf`. Any other value stops the process at start |
+| `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | unset | Metrics protocol, in place of the shared one, in the same form |
+| `OTEL_METRICS_EXPORTER` | unset | `none` turns metric export off, even with an endpoint set |
+| `OTEL_SDK_DISABLED` | `false` | `true` turns metric export off, even with an endpoint set |
+| `OTEL_RESOURCE_ATTRIBUTES`<br /><span className="gx-cell-note">Chart `observability.otel.resourceAttributes`</span> | unset | Attributes added to every metric, as `key=value` pairs joined by commas |
+| `OTEL_SERVICE_NAME`<br /><span className="gx-cell-note">Chart set to each component's name</span> | SDK default | Service name attached to metrics |
 
 The default URLs point at the local development stack. Set them in every real deployment.
 
@@ -44,121 +44,128 @@ See [Metrics](/pages/deployment/metrics) for what the `OTEL_*` variables turn on
 
 ### API and storage
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `ADDR` | `:8780` | `server.service.port` | Address the API, invoke endpoint and UI listen on |
-| `PERSISTENCE_DSN` | local development DSN | `persistence.postgresql.dsn` (Secret) | PostgreSQL connection string. Migrations run with `server -migrate` |
-| `SERVER_NAME` | the hostname | | Name the server is known by on the bus. Must be unique per server |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ADDR`<br /><span className="gx-cell-note">Chart `server.service.port`</span> | `:8780` | Address the API, invoke endpoint and UI listen on |
+| `INTERNAL_ADDR`<br /><span className="gx-cell-note">Chart `server.service.internalPort`</span> | `ADDR`'s host, port `8781` | Address `/scaling` and `/healthz` listen on, for the cluster only |
+| `PERSISTENCE_DSN`<br /><span className="gx-cell-note">Chart `persistence.postgresql.dsn` (Secret)</span> | local development DSN | PostgreSQL connection string. Migrations run with `server -migrate` |
+| `SERVER_NAME` | the hostname | Name the server is known by on the bus. Must be unique per server |
 
 ### Galaxy products
 
-Galaxy products link to each other, such as Filament opening Alchemy to write a function. Set the same variables on every product. A product links only to the products that are set, and it sends people back only to their origins. Each value is an absolute http or https URL without query or fragment, and an invalid one stops the server at start.
+Galaxy products link to each other, such as Filament opening Alchemy to write a function. Set the same variables on every product.
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `GALAXY_ALCHEMY_URL` | unset | `galaxy.productUrls.alchemy` | Where Alchemy's UI is served, such as `https://alchemy.example.com` |
-| `GALAXY_FILAMENT_URL` | unset | `galaxy.productUrls.filament` | Where Filament's UI is served, such as `https://filament.example.com` |
+A product links only to the products that are set, and it sends people back only to their origins. Each value is an absolute http or https URL without query or fragment, and an invalid one stops the server at start.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GALAXY_ALCHEMY_URL`<br /><span className="gx-cell-note">Chart `galaxy.productUrls.alchemy`</span> | unset | Where Alchemy's UI is served, such as `https://alchemy.example.com` |
+| `GALAXY_FILAMENT_URL`<br /><span className="gx-cell-note">Chart `galaxy.productUrls.filament`</span> | unset | Where Filament's UI is served, such as `https://filament.example.com` |
 
 ### Invocations
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `INVOKE_DEADLINE` | `5m` | `server.invoke.deadline` | How long a call waits for its result, queued and running, when the caller sets no deadline |
-| `INVOKE_MAX_DEADLINE` | `1h` | `server.invoke.maxDeadline` | The longest deadline a caller may set, and how long the queue keeps an invocation no host has taken |
-| `ASYNC_MAX_AGE` | `24h` | `server.invoke.async.maxAge` | How long an async invocation may wait in the queue and between attempts before it is recorded canceled |
-| `RETRY_BACKOFF` | `1s` | `server.invoke.retryBackoff` | Wait after the first failed attempt. Each later wait is five times longer. Over 0 and at most `1h` |
-| `RETRY_BACKOFF_MAX` | `5m` | `server.invoke.retryBackoffMax` | The longest wait between attempts. At least `RETRY_BACKOFF` and at most `1h` |
-| `INVOKE_QUEUE_REPLICAS` | `1` | `server.invoke.queueReplicas` | NATS servers that keep each queued invocation |
-| `MAX_FUNCTION_CONCURRENCY` | `1000` | `server.invoke.maxConcurrency` | The highest `max_concurrency` a function may set. Hosts read it too and never lease more seats |
-| `IDEMPOTENCY_WINDOW` | `24h` | `server.idempotencyWindow` | How long an idempotency key keeps a retry from running the function again |
-| `INVOCATION_STREAM_RETENTION` | `24h` | `server.invocationStream.retention` | How long NATS keeps an invocation record no server has written to PostgreSQL yet |
-| `INVOCATION_STREAM_REPLICAS` | `1` | `server.invocationStream.replicas` | NATS servers that keep each unwritten record |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `INVOKE_DEADLINE`<br /><span className="gx-cell-note">Chart `server.invoke.deadline`</span> | `5m` | How long a call waits for its result, queued and running, when the caller sets no deadline |
+| `INVOKE_MAX_DEADLINE`<br /><span className="gx-cell-note">Chart `server.invoke.maxDeadline`</span> | `1h` | The longest deadline a caller may set, and how long the queue keeps an invocation no host has taken |
+| `ASYNC_MAX_AGE`<br /><span className="gx-cell-note">Chart `server.invoke.async.maxAge`</span> | `24h` | How long an async invocation may wait in the queue and between attempts before it is recorded canceled |
+| `RETRY_BACKOFF`<br /><span className="gx-cell-note">Chart `server.invoke.retryBackoff`</span> | `1s` | Wait after the first failed attempt. Each later wait is five times longer. Over 0 and at most `1h` |
+| `RETRY_BACKOFF_MAX`<br /><span className="gx-cell-note">Chart `server.invoke.retryBackoffMax`</span> | `5m` | The longest wait between attempts. At least `RETRY_BACKOFF` and at most `1h` |
+| `INVOKE_QUEUE_REPLICAS`<br /><span className="gx-cell-note">Chart `server.invoke.queueReplicas`</span> | `1` | NATS servers that keep each queued invocation |
+| `MAX_FUNCTION_CONCURRENCY`<br /><span className="gx-cell-note">Chart `server.invoke.maxConcurrency`</span> | `1000` | The highest `max_concurrency` a function may set. Hosts read it too and never lease more seats |
+| `IDEMPOTENCY_WINDOW`<br /><span className="gx-cell-note">Chart `server.idempotencyWindow`</span> | `24h` | How long an idempotency key keeps a retry from running the function again |
+| `INVOCATION_STREAM_RETENTION`<br /><span className="gx-cell-note">Chart `server.invocationStream.retention`</span> | `24h` | How long NATS keeps an invocation record no server has written to PostgreSQL yet |
+| `INVOCATION_STREAM_REPLICAS`<br /><span className="gx-cell-note">Chart `server.invocationStream.replicas`</span> | `1` | NATS servers that keep each unwritten record |
 
 ### Function logs
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `LOGS_RETENTION` | `1h` | `functionLogs.retention` | How long NATS keeps about the latest 10 MiB of every invocation's log, for live and recent reads |
-| `LOGS_MAX_BYTES` | `1073741824` | `functionLogs.maxBytes` | Memory NATS may use for function logs across all invocations. The oldest lines go first |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `LOGS_RETENTION`<br /><span className="gx-cell-note">Chart `functionLogs.retention`</span> | `1h` | How long NATS keeps about the latest 10 MiB of every invocation's log, for live and recent reads |
+| `LOGS_MAX_BYTES`<br /><span className="gx-cell-note">Chart `functionLogs.maxBytes`</span> | `1073741824` | Memory NATS may use for function logs across all invocations. The oldest lines go first |
 
 ### Runtimes
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `RUNTIME_IMAGE_PREFIX` | `ghcr.io/galaxy-io/alchemy/runtime` | `runtimes.imagePrefix` | Registry prefix of the runtime images. A runtime's image is `<prefix>/python:3.13` |
-| `RUNTIME_ICON_BASE_URL` | `https://cdn.getgalaxy.io/sources` | `runtimes.iconBaseUrl` | Where runtime icons are served from, as `<url>/source-icon-<runtime>-<dark\|light>.svg` |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `RUNTIME_IMAGE_PREFIX`<br /><span className="gx-cell-note">Chart `runtimes.imagePrefix`</span> | `ghcr.io/galaxy-io/alchemy/runtime` | Registry prefix of the runtime images. A runtime's image is `<prefix>/python:3.13` |
+| `RUNTIME_ICON_BASE_URL`<br /><span className="gx-cell-note">Chart `runtimes.iconBaseUrl`</span> | `https://cdn.getgalaxy.io/sources` | Where runtime icons are served from, as `<url>/source-icon-<runtime>-dark.svg` and `-light.svg` |
 
 ### Secrets
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `SECRET_PROVIDER` | `datastore` | `secrets.type` | `datastore`, `aws-secrets-manager` or `gcp-secret-manager`. The chart sets it only for the external ones |
-| `ENCRYPTION_KEY` | unset | `secrets.datastore.encryptionKey` (Secret) | Base64 AES key, 16, 24 or 32 bytes, for `datastore`. Unset means functions cannot use secrets, with a warning at start |
-| `ENCRYPTION_KEY_ID` | `default` | `secrets.datastore.encryptionKeyId` | Id stored with each secret for the key that encrypted it. Change it when rotating the key |
-| `SECRETS_PREFIX` | `alchemy` | `secrets.prefix` | Root name external stores give every secret |
-| `AWS_REGION` | SDK default | `secrets.aws.region` | Region for AWS Secrets Manager |
-| `GCP_PROJECT_ID` | unset | `secrets.gcp.projectId` | Project for GCP Secret Manager. The chart requires it for `gcp-secret-manager` |
-| `GCP_REGION` | unset | `secrets.gcp.region` | Region for GCP Secret Manager. The chart requires it for `gcp-secret-manager` |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SECRET_PROVIDER`<br /><span className="gx-cell-note">Chart `secrets.type`</span> | `datastore` | `datastore`, `aws-secrets-manager` or `gcp-secret-manager`. The chart sets it only for the external ones |
+| `ENCRYPTION_KEY`<br /><span className="gx-cell-note">Chart `secrets.datastore.encryptionKey` (Secret)</span> | unset | Base64 AES key, 16, 24 or 32 bytes, for `datastore`. Unset means functions cannot use secrets, with a warning at start |
+| `ENCRYPTION_KEY_ID`<br /><span className="gx-cell-note">Chart `secrets.datastore.encryptionKeyId`</span> | `default` | Id stored with each secret for the key that encrypted it. Change it when rotating the key |
+| `SECRETS_PREFIX`<br /><span className="gx-cell-note">Chart `secrets.prefix`</span> | `alchemy` | Root name external stores give every secret |
+| `AWS_REGION`<br /><span className="gx-cell-note">Chart `secrets.aws.region`</span> | SDK default | Region for AWS Secrets Manager |
+| `GCP_PROJECT_ID`<br /><span className="gx-cell-note">Chart `secrets.gcp.projectId`</span> | unset | Project for GCP Secret Manager. The chart requires it for `gcp-secret-manager` |
+| `GCP_REGION`<br /><span className="gx-cell-note">Chart `secrets.gcp.region`</span> | unset | Region for GCP Secret Manager. The chart requires it for `gcp-secret-manager` |
 
 The external providers use their SDK's default credential chain, such as the server's IRSA role or workload identity. See [Secrets](/pages/concepts/secrets).
 
 ### Authentication
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `AUTH_PROVIDER` | unset | `auth.type`, when `auth.enabled` | `keycloak`, `zitadel` or `proxy`. Unset leaves the API unauthenticated |
-| `AUTH_ISSUER` | unset | `auth.keycloak.issuer`, `auth.zitadel.issuer` | Keycloak realm URL or Zitadel base URL |
-| `AUTH_UI_ORIGIN` | `http://localhost:5174` | `auth.uiOrigin` | Origin the UI is served from. An https origin marks the session cookie Secure |
-| `AUTH_CLIENT_ID` | unset | `auth.keycloak.clientId` | Keycloak confidential client. Required for `keycloak` |
-| `AUTH_CLIENT_SECRET` | unset | `auth.keycloak.clientSecret` (Secret) | Its secret. Required for `keycloak` |
-| `AUTH_ADMIN_USERNAME` | unset | `auth.keycloak.adminUser` | Keycloak master-realm admin. With its password, the server creates the realm and client on boot |
-| `AUTH_ADMIN_PASSWORD` | unset | `auth.keycloak.adminPassword` (Secret) | Its password |
-| `AUTH_PAT` | unset | `auth.zitadel.pat` (Secret) | Zitadel machine-user personal access token with instance rights. Required for `zitadel` |
-| `AUTH_PROXY_TENANT` | unset | `auth.proxy.tenant` | The one gateway tenant a `proxy` deployment serves. Unset accepts any |
-| `AUTH_BOOTSTRAP_TENANT` | unset | `auth.bootstrap.tenant` | Tenant converged on every boot |
-| `AUTH_BOOTSTRAP_ADMIN_EMAIL` | unset | `auth.bootstrap.adminEmail` | Person who administers it. Closes sign-up |
-| `AUTH_BOOTSTRAP_ADMIN_PASSWORD` | unset | `auth.bootstrap.adminPassword` (Secret) | That person's initial password |
-| `AUTH_BOOTSTRAP_CLIENT_ID` | unset | `auth.keycloak.bootstrap.clientId` | Keycloak admin service account on the bootstrap tenant |
-| `AUTH_BOOTSTRAP_CLIENT_SECRET` | unset | `auth.keycloak.bootstrap.clientSecret` (Secret) | Its secret |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AUTH_PROVIDER`<br /><span className="gx-cell-note">Chart `auth.type`, when `auth.enabled`</span> | unset | `keycloak`, `zitadel` or `proxy`. Unset leaves the API unauthenticated |
+| `AUTH_ISSUER`<br /><span className="gx-cell-note">Chart `auth.keycloak.issuer`, `auth.zitadel.issuer`</span> | unset | Keycloak realm URL or Zitadel base URL |
+| `AUTH_UI_ORIGIN`<br /><span className="gx-cell-note">Chart `auth.uiOrigin`</span> | `http://localhost:5174` | Origin the UI is served from. An https origin marks the session cookie Secure |
+| `AUTH_CLIENT_ID`<br /><span className="gx-cell-note">Chart `auth.keycloak.clientId`</span> | unset | Keycloak confidential client. Required for `keycloak` |
+| `AUTH_CLIENT_SECRET`<br /><span className="gx-cell-note">Chart `auth.keycloak.clientSecret` (Secret)</span> | unset | Its secret. Required for `keycloak` |
+| `AUTH_ADMIN_USERNAME`<br /><span className="gx-cell-note">Chart `auth.keycloak.adminUser`</span> | unset | Keycloak master-realm admin. With its password, the server creates the realm and client on boot |
+| `AUTH_ADMIN_PASSWORD`<br /><span className="gx-cell-note">Chart `auth.keycloak.adminPassword` (Secret)</span> | unset | Its password |
+| `AUTH_PAT`<br /><span className="gx-cell-note">Chart `auth.zitadel.pat` (Secret)</span> | unset | Zitadel machine-user personal access token with instance rights. Required for `zitadel` |
+| `AUTH_PROXY_TENANT`<br /><span className="gx-cell-note">Chart `auth.proxy.tenant`</span> | unset | The one gateway tenant a `proxy` deployment serves. Unset accepts any |
+| `AUTH_BOOTSTRAP_TENANT`<br /><span className="gx-cell-note">Chart `auth.bootstrap.tenant`</span> | unset | Tenant converged on every boot |
+| `AUTH_BOOTSTRAP_ADMIN_EMAIL`<br /><span className="gx-cell-note">Chart `auth.bootstrap.adminEmail`</span> | unset | Person who administers it. Closes sign-up |
+| `AUTH_BOOTSTRAP_ADMIN_PASSWORD`<br /><span className="gx-cell-note">Chart `auth.bootstrap.adminPassword` (Secret)</span> | unset | That person's initial password |
+| `AUTH_BOOTSTRAP_CLIENT_ID`<br /><span className="gx-cell-note">Chart `auth.keycloak.bootstrap.clientId`</span> | unset | Keycloak admin service account on the bootstrap tenant |
+| `AUTH_BOOTSTRAP_CLIENT_SECRET`<br /><span className="gx-cell-note">Chart `auth.keycloak.bootstrap.clientSecret` (Secret)</span> | unset | Its secret |
 
 See [Authentication](/pages/deployment/authentication) for how the modes work.
 
 ## Host
 
-| Variable | Default | Chart value | Description |
-|---|---|---|---|
-| `HOST_NAME` | the hostname | the pod name | Name the host is known by. Must be unique per host |
-| `STREAM_ADDR` | `:8790` in the chart, unset otherwise | `host.streamPort` | Where a host serves sandbox streams. Unset serves none, and commands cannot reach its sandboxes |
-| `STREAM_ADVERTISE_ADDR` | `STREAM_ADDR` | Set from the pod's address | The address servers dial to reach `STREAM_ADDR` |
-| `MAX_INSTANCES` | `0` | `host.maxInstances` | Invocations and sandboxes a host runs at once, one slot each. `0` takes the vCPU budget, or 8 without one |
-| `MEMORY_BUDGET_MIB` | `0` | `host.memoryBudgetMiB` | Guest memory in MiB the host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
-| `VCPU_BUDGET` | `0` | `host.vcpuBudget` | Guest vCPUs the host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
-| `WARM_INSTANCE_TTL` | `5m` | `host.warmInstanceTTL` | How long a finished instance stays booted for the next invocation. `0s` starts every invocation afresh |
-| `PREWARM_COUNT` | `0` | `host.prewarmCount` | Idle instances kept booted per function before any invocation arrives |
-| `SNAPSHOTS_ENABLED` | `true` | `host.snapshots.enabled` | Snapshot every version after its build and restore it per invocation instead of booting a kernel |
-| `CONSOLE_ENABLED` | `false` | `host.console.enabled` | Keep the guest serial console on. Observable, slower boot |
-| `KEPT_VERSIONS` | `2` | `host.eviction.keptVersions` | Newest versions of each function a host keeps built whatever their use |
-| `VERSION_IDLE_TTL` | `24h` | `host.eviction.versionIdleTTL` | How long an older version goes without an invocation before the host drops its snapshot and drives. `0s` keeps every version |
-| `EGRESS_SUBNET` | `169.254.200.0/21` | `host.egress.subnet` | Host-local range each microVM with egress takes a /30 of |
-| `EGRESS_DENY` | empty | `host.egress.deny` | Comma-separated ranges guests can never reach, on top of the private, link-local and reserved ones |
-| `EGRESS_DNS` | `1.1.1.1,8.8.8.8` | `host.egress.dns` | One or two resolvers guests with egress use, outside the denied ranges |
-| `REGISTRY_ALLOW` | empty, any registry | `host.registryAllow` | Registries function images may come from, comma-separated hosts with optional `*` wildcards such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. An image from anywhere else fails its build |
-| `REGISTRY_TRUSTED` | `ghcr.io/galaxy-io/alchemy/runtime` | `runtimes.imagePrefix` and `host.registryTrusted` | Comma-separated repository prefixes you run, such as `ghcr.io/galaxy-io/alchemy/runtime`. Only their pulls use the host's registry credentials and may reach private addresses, and only their images run as their own `USER`. Every other pull is anonymous and can reach public addresses only, and its functions run as `alchemy` |
-| `SECRETS_REFRESH_INTERVAL` | `5m` | `host.secretsRefreshInterval` | How long a host uses a fetched secret value before asking a server again |
-| `DATA_DIR` | `/var/lib/alchemy` | | Kernel, root filesystem cache and microVM jails. Must be one filesystem |
-| `KERNEL_IMAGE` | newest `/var/lib/firecracker/vmlinux-*` | | Guest kernel. The host image ships one |
-| `FIRECRACKER_BIN` | `/usr/local/bin/firecracker` | | Firecracker binary |
-| `JAILER_BIN` | `/usr/local/bin/jailer` | | Jailer binary |
-| `SUPERVISOR_BIN` | `supervisor` next to the host binary | | In-VM supervisor, copied into every root filesystem as init |
-| `UID_BASE` | `10000000` | | First of the uids microVMs run as. A host takes 65536 of them |
-| `UID_RANGES_DIR` | unset | Set to the mount of `host.uidRangesPath` | Directory every host on a machine shares. Each host locks a file there and takes the uid range after `UID_BASE` it names. Unset takes the first range |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `HOST_NAME`<br /><span className="gx-cell-note">Chart the pod name</span> | the hostname | Name the host is known by. Must be unique per host |
+| `STREAM_ADDR`<br /><span className="gx-cell-note">Chart `host.streamPort`</span> | `:8790` in the chart, unset otherwise | Where a host serves sandbox streams. Unset serves none, and commands cannot reach its sandboxes |
+| `STREAM_ADVERTISE_ADDR`<br /><span className="gx-cell-note">Chart Set from the pod's address</span> | `STREAM_ADDR` | The address servers dial to reach `STREAM_ADDR` |
+| `MAX_INSTANCES`<br /><span className="gx-cell-note">Chart `host.maxInstances`</span> | `0` | Invocations and sandboxes a host runs at once, one slot each. `0` takes the vCPU budget, or 8 without one |
+| `MEMORY_BUDGET_MIB`<br /><span className="gx-cell-note">Chart `host.memoryBudgetMiB`</span> | `0` | Guest memory in MiB the host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
+| `VCPU_BUDGET`<br /><span className="gx-cell-note">Chart `host.vcpuBudget`</span> | `0` | Guest vCPUs the host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
+| `WARM_INSTANCE_TTL`<br /><span className="gx-cell-note">Chart `host.warmInstanceTTL`</span> | `5m` | How long a finished instance stays booted for the next invocation. `0s` starts every invocation afresh |
+| `PREWARM_COUNT`<br /><span className="gx-cell-note">Chart `host.prewarmCount`</span> | `0` | Idle instances kept booted per function before any invocation arrives |
+| `SNAPSHOTS_ENABLED`<br /><span className="gx-cell-note">Chart `host.snapshots.enabled`</span> | `true` | Snapshot every version after its build and restore it per invocation instead of booting a kernel |
+| `CONSOLE_ENABLED`<br /><span className="gx-cell-note">Chart `host.console.enabled`</span> | `false` | Keep the guest serial console on. Observable, slower boot |
+| `KEPT_VERSIONS`<br /><span className="gx-cell-note">Chart `host.eviction.keptVersions`</span> | `2` | Newest versions of each function a host keeps built whatever their use |
+| `VERSION_IDLE_TTL`<br /><span className="gx-cell-note">Chart `host.eviction.versionIdleTTL`</span> | `24h` | How long an older version goes without an invocation before the host drops its snapshot and drives. `0s` keeps every version |
+| `VM_NET_MIB_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.netMiBPerSec`</span> | `128` | Network each microVM may use in each direction, in MiB a second. `0` is no limit |
+| `VM_DISK_MIB_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.diskMiBPerSec`</span> | `256` | Disk bandwidth each of a microVM's drives may use, in MiB a second. `0` is no limit |
+| `VM_DISK_OPS_PER_SEC`<br /><span className="gx-cell-note">Chart `host.vmLimits.diskOpsPerSec`</span> | `8000` | Disk operations each of a microVM's drives may do a second. `0` is no limit |
+| `VM_MAX_CONNECTIONS`<br /><span className="gx-cell-note">Chart `host.vmLimits.maxConnections`</span> | `4096` | Connections a microVM with egress may have open. New ones past it are dropped. `0` is no limit |
+| `EGRESS_SUBNET`<br /><span className="gx-cell-note">Chart `host.egress.subnet`</span> | `169.254.200.0/21` | Host-local range each microVM with egress takes a /30 of |
+| `EGRESS_DENY`<br /><span className="gx-cell-note">Chart `host.egress.deny`</span> | empty | Comma-separated ranges guests can never reach, on top of the private, link-local and reserved ones |
+| `EGRESS_DNS`<br /><span className="gx-cell-note">Chart `host.egress.dns`</span> | `1.1.1.1,8.8.8.8` | One or two resolvers guests with egress use, outside the denied ranges |
+| `REGISTRY_ALLOW`<br /><span className="gx-cell-note">Chart `host.registryAllow`</span> | empty, any registry | Registries function images may come from, comma-separated hosts with optional `*` wildcards such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. An image from anywhere else fails its build |
+| `REGISTRY_TRUSTED`<br /><span className="gx-cell-note">Chart `runtimes.imagePrefix` and `host.registryTrusted`</span> | `ghcr.io/galaxy-io/alchemy/runtime` | Comma-separated repository prefixes you run, such as `ghcr.io/galaxy-io/alchemy/runtime`. Only their pulls use the host's registry credentials and may reach private addresses, and only their images run as their own `USER`. Every other pull is anonymous and can reach public addresses only, and its functions run as `alchemy` |
+| `SECRETS_REFRESH_INTERVAL`<br /><span className="gx-cell-note">Chart `host.secretsRefreshInterval`</span> | `5m` | How long a host uses a fetched secret value before asking a server again. When asking fails, it keeps the value for up to four of these |
+| `DATA_DIR` | `/var/lib/alchemy` | Kernel, root filesystem cache and microVM jails. Must be one filesystem |
+| `KERNEL_IMAGE` | newest `/var/lib/firecracker/vmlinux-*` | Guest kernel. The host image ships one |
+| `FIRECRACKER_BIN` | `/usr/local/bin/firecracker` | Firecracker binary |
+| `JAILER_BIN` | `/usr/local/bin/jailer` | Jailer binary |
+| `SUPERVISOR_BIN` | `supervisor` next to the host binary | In-VM supervisor, copied into every root filesystem as init |
+| `UID_BASE` | `10000000` | First of the uids microVMs run as. A host takes 65536 of them |
+| `UID_RANGES_DIR`<br /><span className="gx-cell-note">Chart Set to the mount of `host.uidRangesPath`</span> | unset | Directory every host on a machine shares. Each host locks a file there and takes the uid range after `UID_BASE` it names. Unset takes the first range |
 
 
 Hosts read nothing from PostgreSQL and need no Secret beyond their NATS credentials. They fetch secret values from a server over NATS, encrypted to a key each host makes when it starts.
 
 ## Fixed limits
 
-These are not configurable:
+These are not configurable.
 
 | Limit | Value |
 |---|---|

@@ -1,0 +1,92 @@
+---
+title: "Drive an Alchemy sandbox from the API"
+sidebarTitle: "Use the API"
+description: "Create, list, start, stop and delete Alchemy sandboxes with plain JSON over HTTP, and run commands through a streaming client."
+---
+
+Everything the CLI does goes through the API. The calls that manage a sandbox are plain JSON over POST, so `curl` is enough.
+
+<Info>
+  **Before you start**
+
+  The examples call a server on `localhost:8780` with sign-in off. With sign-in on, add `-H "Authorization: Bearer $TOKEN"` to every call.
+</Info>
+
+## Create one
+
+```sh Terminal
+curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "dev",
+    "image": "python:3.13",
+    "resources": {"vcpus": 2, "memoryMib": 2048},
+    "network": "NETWORK_EGRESS"
+  }'
+```
+
+The call returns once the sandbox is running. Keep the `id` from the response. Every other call takes it.
+
+## Manage it
+
+<CodeGroup>
+```sh List
+curl -s localhost:8780/sandboxes.v1.SandboxesService/ListSandboxes \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+```sh Get
+curl -s localhost:8780/sandboxes.v1.SandboxesService/GetSandbox \
+  -H 'Content-Type: application/json' -d '{"id": "<sandbox-id>"}'
+```
+
+```sh Stop
+curl -s localhost:8780/sandboxes.v1.SandboxesService/StopSandbox \
+  -H 'Content-Type: application/json' -d '{"id": "<sandbox-id>"}'
+```
+
+```sh Start
+curl -s localhost:8780/sandboxes.v1.SandboxesService/StartSandbox \
+  -H 'Content-Type: application/json' -d '{"id": "<sandbox-id>"}'
+```
+
+```sh Delete
+curl -s localhost:8780/sandboxes.v1.SandboxesService/DeleteSandbox \
+  -H 'Content-Type: application/json' -d '{"id": "<sandbox-id>"}'
+```
+</CodeGroup>
+
+`ListSandboxes` takes a `search` string and pagination.
+
+## Run commands
+
+`Exec` and `OpenShell` stream their output, so they need a client that speaks Connect, gRPC or gRPC-Web. Plain `curl` can't read them.
+
+| You want to | Use |
+| --- | --- |
+| Run commands from a script | The [CLI](/pages/sandboxes/commands), which wraps `Exec` |
+| Run commands from your own service | A Connect or gRPC client generated from `protos/sandboxes/v1` |
+| Give people a terminal | The web app, or `OpenShell` with `WriteShell` and `ResizeShell` |
+
+An `Exec` stream sends `stdout` and `stderr` chunks as they are written, then one `result` with the exit code.
+
+## Errors
+
+| Code | When |
+| --- | --- |
+| `unavailable` | No host has room right now, or the host that holds the sandbox can't be reached |
+| `failed_precondition` | The sandbox isn't in a state for that call, such as an exec on a stopped one |
+| `invalid_argument` | A setting is out of range, a command is missing or its stdin is too large |
+| `already_exists` | Another of your sandboxes has that name |
+| `not_found` | No sandbox has that ID |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Sandboxes API reference" href="/pages/api-reference/sandboxes">
+    Every method and field.
+  </Card>
+  <Card title="API overview" href="/pages/api-reference/introduction">
+    Protocols, authentication and pagination.
+  </Card>
+</CardGroup>

@@ -1,0 +1,101 @@
+---
+title: "Add an Alchemy function to a Filament pipeline"
+sidebarTitle: "Function as a pipeline step"
+description: "Run an Alchemy function on every batch of rows as they move through a Filament pipeline, to compute, score or enrich columns before they land."
+---
+
+A step runs your function on rows that are already moving. The rows go in as Arrow, your function adds or changes columns, and Filament writes the result.
+
+<div className="gx-flow" role="img" aria-label="Rows leave the source, pass through your Alchemy function as a step, and land in the sink with new columns">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Filament</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Source</div><div className="gx-node-sub">reads rows</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Your function</div><div className="gx-node-sub">one row out per row in</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Filament</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Sink</div><div className="gx-node-sub">writes the new columns</div></div>
+    </div>
+  </div>
+</div>
+
+## Source or step
+
+| | Function as a source | Function as a step |
+| --- | --- | --- |
+| Use it to | Fetch rows that no connector reads | Change rows another source reads |
+| Input | One row of parameters | A batch of rows |
+| Output | Any number of rows | One row for each input row |
+| Version | The newest ready one | Pinned, so every run uses the same code |
+
+<Steps titleSize="h3">
+  <Step title="Open the transform panel">
+    In Filament, open a pipeline's canvas and select a table. Under **Transformations**, choose **Add step** and pick **function** as the action. It is the one with the Alchemy mark.
+
+    <img className="shot" src="/images/screenshots/filament-alchemy-step.png" alt="Filament's Add step dialog with the Alchemy function action selected" />
+  </Step>
+
+  <Step title="Create or pick a function">
+    Pick an existing function, or choose **New function**. The wizard opens in Alchemy with the table's columns already set as the input contract.
+
+    Start from [a template](/pages/guides/templates) to prompt a model, search the web or generate embeddings without writing the handler yourself.
+  </Step>
+
+  <Step title="Return every row">
+    Your function reads a batch and returns the same rows in the same order. Keep the primary key columns and their values unchanged. Columns you leave out of the output are dropped.
+  </Step>
+
+  <Step title="Pin the version and run">
+    The step names the function and a version. A new version changes nothing in the pipeline until you move the pin.
+
+    ```yaml Definition
+    - alchemy:
+        function: fn_enrich_company
+        version: 3
+    ```
+  </Step>
+</Steps>
+
+## Good to know
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Arrow contract</div>
+    <p>A step needs a function with an Arrow contract. Only the columns its input names are sent.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Batches are joined</div>
+    <p>Filament joins batches into one call up to a size limit. Size your function's timeout and row limits for that.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Changing the row count</div>
+    <p>Set <code>reshapes</code> to true on the step to return more or fewer rows. Change data capture runs ignore it.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">JSON and UUID columns</div>
+    <p>Return them as strings with a <code>filament.logical</code> metadata entry naming the type.</p>
+  </div>
+</div>
+
+The [transformation reference](https://filament.getgalaxy.io/pages/reference/transformations#alchemy) in the Filament docs has every rule.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build an enrichment table" href="/pages/guides/enrichment-table">
+    Put a web search step in a real pipeline.
+  </Card>
+  <Card title="Contracts" href="/pages/concepts/contracts">
+    How Arrow fields are matched and checked.
+  </Card>
+</CardGroup>

@@ -1,0 +1,84 @@
+---
+title: "Sandboxes API"
+sidebarTitle: "Sandboxes"
+description: "Create, start, stop and delete sandboxes, run commands in them and open terminal sessions, with every request field and status."
+---
+
+`sandboxes.v1.SandboxesService` runs [sandboxes](/pages/concepts/sandboxes), microVMs that stay up, keep a disk and take commands.
+
+## Methods
+
+<div className="gx-table-fit">
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `CreateSandbox` | `/sandboxes.v1.SandboxesService/CreateSandbox` | Makes a sandbox and starts it. Returns once it runs |
+| `GetSandbox` | `/sandboxes.v1.SandboxesService/GetSandbox` | Reads one sandbox |
+| `ListSandboxes` | `/sandboxes.v1.SandboxesService/ListSandboxes` | Lists sandboxes, with `search` and pagination |
+| `StartSandbox` | `/sandboxes.v1.SandboxesService/StartSandbox` | Boots a stopped or failed sandbox on its disk |
+| `StopSandbox` | `/sandboxes.v1.SandboxesService/StopSandbox` | Ends every process and keeps the disk |
+| `DeleteSandbox` | `/sandboxes.v1.SandboxesService/DeleteSandbox` | Stops the sandbox and deletes its disk |
+| `Exec` | `/sandboxes.v1.SandboxesService/Exec` | Runs one command and streams its output |
+| `OpenShell` | `/sandboxes.v1.SandboxesService/OpenShell` | Opens a terminal session and streams what it prints |
+| `WriteShell` | `/sandboxes.v1.SandboxesService/WriteShell` | Types into an open session |
+| `ResizeShell` | `/sandboxes.v1.SandboxesService/ResizeShell` | Changes an open session's window size |
+
+</div>
+
+`Exec` and `OpenShell` are server streams. The rest are unary. See the [API overview](/pages/api-reference/introduction) for protocols, authentication and errors.
+
+## Create a sandbox
+
+```sh Terminal
+curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "dev", "network": "NETWORK_EGRESS"}'
+```
+
+| Field | Default | What it sets |
+| --- | --- | --- |
+| `name` | | Optional. Unique among your sandboxes when set |
+| `image` | The default sandbox image | An OCI reference. Nothing in it starts on boot |
+| `resources` | 1 vCPU, 512 MiB | vCPUs, up to 8, and memory, from 64 MiB to 8 GiB |
+| `disk_mib` | 10240 | The most the sandbox may write on top of its image, from 64 MiB to 100 GiB |
+| `network` | `NETWORK_NONE` | `NETWORK_EGRESS` lets it reach the internet |
+| `env` | | Variables added for every command. Not for secrets |
+
+A first start on a host pulls the image, so it can take a while.
+
+## The sandbox
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `name` | How you refer to it |
+| `image`, `image_digest` | The reference and what it resolved to on the first start |
+| `resources`, `disk_mib`, `network`, `env` | What it was created with |
+| `status`, `status_message` | Where it is in its life and why a start failed |
+| `host` | The host that holds its disk |
+| `created_at`, `updated_at`, `started_at`, `stopped_at` | Times in epoch milliseconds. Zero means unset |
+
+`status` is one of `STARTING`, `RUNNING`, `STOPPED`, `FAILED` or `LOST`. [Sandboxes](/pages/concepts/sandboxes#lifecycle) says what each means.
+
+## Run a command
+
+`Exec` takes a `sandbox_id` and a `command` as a list of arguments. The first is looked up on the sandbox's `PATH`.
+
+| Field | What it sets |
+| --- | --- |
+| `command` | The process and its arguments |
+| `env` | Variables for this command, on top of the sandbox's |
+| `working_dir` | Where it runs. Empty is the image's working directory |
+| `stdin` | Bytes sent to the command's stdin |
+| `timeout_ms` | Kills the command after that long. Zero is no limit |
+
+The stream carries `stdout` and `stderr` chunks as they are written, then one `result` with the `exit_code` and whether it `timed_out`.
+
+<Info>
+  An RPC error means the command did not run to an end. A command that ran, whatever its exit code, ends the stream with a result.
+</Info>
+
+## Open a shell
+
+`OpenShell` takes the same `command`, `env` and `working_dir`, plus `rows`, `cols` and `term`. An empty command is a login shell. The size defaults to 24 by 80 and the terminal type to `xterm-256color`.
+
+The first event names the session. Pass that `session_id` to `WriteShell` to type and to `ResizeShell` to change the window. Send writes for one session one at a time, so what was typed arrives in order.

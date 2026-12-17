@@ -1,0 +1,102 @@
+---
+title: "Run your first Alchemy sandbox"
+sidebarTitle: "Quickstart"
+description: "Start a microVM that stays up and keeps its disk, run commands in it and open a shell, for coding agents and other long-lived work."
+---
+
+A function runs once and goes away. A sandbox is a microVM that stays up and keeps its disk, so an agent or a person can work in it over many commands.
+
+<CardGroup cols={3}>
+  <Card title="Isolated">
+    Its own kernel in its own microVM, like every function call.
+  </Card>
+  <Card title="Persistent">
+    Stop it and start it again. The disk is still there.
+  </Card>
+  <Card title="Scriptable">
+    Run one command and read its exit code, or open a terminal.
+  </Card>
+</CardGroup>
+
+<Steps titleSize="h3">
+  <Step title="Create it">
+    <Tabs>
+      <Tab title="CLI">
+        ```sh Terminal
+        alchemy sandbox create --name dev
+        ```
+      </Tab>
+      <Tab title="Web app">
+        Open **Sandboxes** and choose **New sandbox**. Name it, pick an image or keep the default, set its resources and **Outbound access**, then choose **Create**.
+
+        <img className="shot" src="/images/screenshots/sandbox-new.png" alt="The New sandbox dialog" />
+      </Tab>
+    </Tabs>
+
+    It is ready once it shows as running. With no image it boots the default, an Ubuntu 24.04 with `git` and `curl`, on one vCPU with 512 MiB of memory and a 10 GiB disk.
+  </Step>
+
+  <Step title="Run a command">
+    ```sh Terminal
+    alchemy sandbox exec dev -- ls -la /root
+    echo hello | alchemy sandbox exec dev -- tr a-z A-Z
+    ```
+
+    `exec` prints the command's output and exits with its exit code. Piped input becomes its stdin.
+  </Step>
+
+  <Step title="Open a shell">
+    <Tabs>
+      <Tab title="CLI">
+        ```sh Terminal
+        alchemy sandbox shell dev
+        ```
+
+        You get a login shell that follows your window's size. Add a command after `--` to run that in place of the shell.
+      </Tab>
+      <Tab title="Web app">
+        Open the sandbox. Its page has a terminal on one side and its details and usage on the other.
+
+        <img className="shot" src="/images/screenshots/sandbox-shell.png" alt="A sandbox page with an open shell and the details panel" />
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Stop, start and delete">
+    ```sh Terminal
+    alchemy sandbox stop dev
+    alchemy sandbox start dev
+    alchemy sandbox delete dev
+    ```
+
+    Stopping keeps the disk. Deleting removes it.
+  </Step>
+</Steps>
+
+## Options
+
+| Flag | On | What it sets |
+| --- | --- | --- |
+| `--image REF` | `create` | An OCI image to boot in place of the default |
+| `--vcpus N` | `create` | Number of vCPUs |
+| `--memory-mib N` | `create` | Memory |
+| `--disk-mib N` | `create` | Disk size |
+| `--egress` | `create` | Lets the sandbox reach the internet. It is off by default |
+| `--env KEY=VALUE` | `create`, `exec`, `shell` | An environment variable. Repeat it for more |
+| `--workdir DIR` | `exec`, `shell` | Where the command starts |
+| `--timeout DURATION` | `exec` | Kills the command after that long, such as `30s` |
+
+Every command takes a sandbox's name or its ID. `alchemy sandbox ls` lists them, and the **Sandboxes** page in the web app shows the same list.
+
+<img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page listing sandboxes with their status" />
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Commands and shells" href="/pages/sandboxes/commands">
+    Input, environment, timeouts and exit codes.
+  </Card>
+  <Card title="Give a coding agent a sandbox" href="/pages/sandboxes/agents">
+    A pattern for letting an agent work safely.
+  </Card>
+</CardGroup>

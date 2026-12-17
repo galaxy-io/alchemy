@@ -75,12 +75,9 @@ An input that violates the contract never runs again.
 
 ### Idempotency
 
-Within `IDEMPOTENCY_WINDOW` (default 24h), a call to the same function with
-the same key returns the invocation the first call started, with its output
-or error, and `replayed` set. A call still in flight is waited on. The key is
-released for a new run only when the platform never sent the invocation to a
-host. A call a host took but never reported on holds the key, and a retry gets
-`aborted`. Use a new key to run again.
+Within `IDEMPOTENCY_WINDOW` (default 24h), a call to the same function with the same key returns the invocation the first call started, with its output or error, and `replayed` set. A call still in flight is waited on.
+
+The key is released for a new run only when the platform never sent the invocation to a host. A call a host took but never reported on holds the key, and a retry gets `aborted`. Use a new key to run again.
 
 Keys on `Invoke` need a logs bucket (`LOGS_BUCKET`) to keep outputs in, or
 the call is `failed_precondition`.

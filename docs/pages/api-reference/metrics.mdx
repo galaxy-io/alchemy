@@ -6,7 +6,7 @@ description: "Query invocation counts, durations and bytes as timeseries or aggr
 
 Use `metrics.v1.MetricsService` to answer questions such as "how many
 invocations failed in the last hour?" and "how long do cold boots take by
-day?" The web UI's dashboards use the same three read-only RPCs. Their
+day?" The web app's dashboards use the same three read-only RPCs. Their
 messages are defined in `protos/metrics/v1/metrics.proto`.
 
 `QueryTimeseries` and `QueryAggregate` read the invocations table in
@@ -65,7 +65,7 @@ follow the order of `metrics`. When a filter covers the `group_by` dimension,
 the response has one series per requested value, in request order, even when
 a value has no invocations.
 
-```sh
+```sh Terminal
 curl -X POST http://localhost:8780/metrics.v1.MetricsService/QueryTimeseries \
   -H "Content-Type: application/json" \
   -d '{
@@ -77,9 +77,9 @@ curl -X POST http://localhost:8780/metrics.v1.MetricsService/QueryTimeseries \
   }'
 ```
 
-A shortened response looks like this:
+A shortened response looks like this.
 
-```json
+```json JSON
 {
   "series": [
     {"key": "succeeded", "points": [{"bucketStartMs": "1762819200000", "values": [42, 18.5]}]},

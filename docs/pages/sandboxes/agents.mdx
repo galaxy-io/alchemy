@@ -1,0 +1,137 @@
+---
+title: "Give a coding agent a sandbox"
+sidebarTitle: "For coding agents"
+description: "A pattern for letting an AI coding agent clone, build, test and run code inside an Alchemy sandbox, where a bad command can't reach your systems."
+---
+
+An agent that writes code needs somewhere to run it. A sandbox gives it a real machine with a shell and a disk, isolated in its own microVM, that you can throw away.
+
+<div className="gx-flow" role="img" aria-label="Your agent decides on a command, Alchemy runs it in the sandbox, and the output and exit code go back to the agent">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Your agent</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Picks a command</div><div className="gx-node-sub">from the model</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Alchemy</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Sandbox</div><div className="gx-node-sub">runs it in a microVM</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Back to the agent</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Output and exit code</div><div className="gx-node-sub">for the next step</div></div>
+    </div>
+  </div>
+</div>
+
+## The pattern
+
+<Steps titleSize="h3">
+  <Step title="Create a sandbox for the task">
+    One sandbox for each task or session keeps work apart. Turn on outbound access when the agent needs to clone or install.
+
+    ```sh Terminal
+    alchemy sandbox create --name task-482 --egress --vcpus 2 --memory-mib 2048
+    ```
+  </Step>
+
+  <Step title="Put the work in it">
+    ```sh Terminal
+    alchemy sandbox exec task-482 -- git clone https://github.com/your-org/your-repo /root/repo
+    ```
+  </Step>
+
+  <Step title="Run each command the agent asks for">
+    Give every command a timeout. Hand the output and the exit code back to the model.
+
+    ```python agent.py
+    import subprocess
+
+
+    def run(sandbox: str, command: list[str], timeout: str = "2m") -> dict:
+        result = subprocess.run(
+            ["alchemy", "sandbox", "exec", sandbox, "--workdir", "/root/repo",
+             "--timeout", timeout, "--", *command],
+            capture_output=True,
+            text=True,
+        )
+        return {
+            "exit_code": result.returncode,
+            "stdout": result.stdout[-8000:],
+            "stderr": result.stderr[-8000:],
+        }
+
+
+    print(run("task-482", ["go", "test", "./..."]))
+    ```
+
+    This wraps the CLI, so it needs `alchemy` installed and a context that points at your server.
+  </Step>
+
+  <Step title="Stop it between sessions">
+    A stopped sandbox has no microVM, and the repository and its build cache are still on the disk when you start it again.
+
+    ```sh Terminal
+    alchemy sandbox stop task-482
+    alchemy sandbox start task-482
+    ```
+  </Step>
+
+  <Step title="Delete it when the task is done">
+    ```sh Terminal
+    alchemy sandbox delete task-482 --force
+    ```
+  </Step>
+</Steps>
+
+## Keep it safe
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Leave the network off when you can</div>
+    <p>Outbound access is set when a sandbox is created. Run untrusted steps in one created without it.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">No secrets in the environment</div>
+    <p>A sandbox's variables are visible wherever it is shown. Pass a short-lived token to the one command that needs it.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Always set a timeout</div>
+    <p>A model will happily start something that never ends.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Cap the size</div>
+    <p>vCPUs, memory and disk are hard limits. A runaway build stops at them.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Watch it work</div>
+    <p>Open the sandbox in the web app to see its terminal and what it is using.</p>
+  </div>
+</div>
+
+<img className="shot" src="/images/screenshots/sandbox-usage.png" alt="A sandbox page with CPU use climbing in the usage panel while a command runs" />
+
+## Function or sandbox for agent work
+
+| The agent needs to | Use |
+| --- | --- |
+| Run one snippet and get a typed answer | A [function](/pages/functions/overview) |
+| Clone, edit, build and test across many steps | A sandbox |
+| Run the same tool thousands of times in a pipeline | A function |
+| Keep files between steps | A sandbox |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Commands and shells" href="/pages/sandboxes/commands">
+    Input, environment, timeouts and exit codes.
+  </Card>
+  <Card title="Sandboxes API" href="/pages/api-reference/sandboxes">
+    Drive a sandbox without the CLI.
+  </Card>
+</CardGroup>

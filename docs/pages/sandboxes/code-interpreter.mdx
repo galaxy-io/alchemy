@@ -1,0 +1,122 @@
+---
+title: "Build a code interpreter with Alchemy sandboxes"
+sidebarTitle: "Build a code interpreter"
+description: "Give a model a tool that runs Python in an Alchemy sandbox for each chat session, keeps files between runs and returns output and errors."
+---
+
+A code interpreter is a tool a model calls to run code and read the result. With a sandbox for each session, files the model writes are still there on its next call.
+
+<div className="gx-flow" role="img" aria-label="The model writes code, your tool runs it in the session's sandbox, and the output goes back to the model">
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">The model</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Writes code</div><div className="gx-node-sub">a tool call</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Your tool</div>
+    <div className="gx-flow-row">
+      <div className="gx-node gx-node-accent"><div className="gx-node-title">Sandbox for the session</div><div className="gx-node-sub">runs it, keeps the files</div></div>
+    </div>
+  </div>
+  <div className="gx-flow-arrow" />
+  <div className="gx-flow-group">
+    <div className="gx-flow-label">Back to the model</div>
+    <div className="gx-flow-row">
+      <div className="gx-node"><div className="gx-node-title">Output or error</div><div className="gx-node-sub">the tool result</div></div>
+    </div>
+  </div>
+</div>
+
+<Steps titleSize="h3">
+  <Step title="Create a sandbox when a session starts">
+    Name it after the session so you can find it again.
+
+    ```sh Terminal
+    alchemy sandbox create --name session-9f2c --image python:3.13 --memory-mib 1024
+    ```
+  </Step>
+
+  <Step title="Run each tool call in it">
+    Send the model's code on stdin and return what comes back.
+
+    ```python interpreter.py
+    import subprocess
+
+
+    def run_python(session: str, code: str) -> dict:
+        result = subprocess.run(
+            ["alchemy", "sandbox", "exec", f"session-{session}",
+             "--workdir", "/root", "--timeout", "60s", "--", "python3", "-"],
+            input=code,
+            capture_output=True,
+            text=True,
+        )
+        return {
+            "ok": result.returncode == 0,
+            "stdout": result.stdout[-8000:],
+            "stderr": result.stderr[-8000:],
+        }
+
+
+    print(run_python("9f2c", "open('notes.txt', 'w').write('hello')"))
+    print(run_python("9f2c", "print(open('notes.txt').read())"))
+    ```
+
+    The second call reads the file the first one wrote.
+  </Step>
+
+  <Step title="Stop it when the session goes quiet">
+    A stopped sandbox has no microVM. Start it again when the user comes back, and the files are still there.
+
+    ```sh Terminal
+    alchemy sandbox stop session-9f2c
+    alchemy sandbox start session-9f2c
+    ```
+  </Step>
+
+  <Step title="Delete it when the session ends">
+    ```sh Terminal
+    alchemy sandbox delete session-9f2c --force
+    ```
+  </Step>
+</Steps>
+
+## What carries over between calls
+
+| Carries over | Doesn't |
+| --- | --- |
+| Files on the disk | Variables in memory. Each call is a new Python process |
+| Packages you installed | Anything in memory after a stop |
+| A process you left running in the background | |
+
+To keep variables between calls, write them to a file, or leave a long-running process in the sandbox and talk to it.
+
+## Good to know
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Packages need the network</div>
+    <p>Create the sandbox with <code>--egress</code> to <code>pip install</code>, or bake the packages into <a href="/pages/sandboxes/custom-image">your own image</a> and keep the network off.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Trim the output</div>
+    <p>Send the model the tail of stdout and stderr, not all of it.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">This example wraps the CLI</div>
+    <p>It needs <code>alchemy</code> installed where your tool runs. The <a href="/pages/api-reference/sandboxes">API</a> does the same without it.</p>
+  </div>
+</div>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Use your own image" href="/pages/sandboxes/custom-image">
+    Start every session with your packages already installed.
+  </Card>
+  <Card title="Run untrusted code" href="/pages/sandboxes/untrusted-code">
+    The rules that keep generated code contained.
+  </Card>
+</CardGroup>

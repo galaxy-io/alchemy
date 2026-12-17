@@ -11,7 +11,7 @@ between a function and anything else on the machine.
 ## The microVM
 
 A microVM gets exactly what its function's `resources` ask for: `vcpus` and
-`memory_mib`. Its devices are:
+`memory_mib`. It has these devices.
 
 - a read-only root drive, the function's image flattened into ext4,
 - a read-only layer drive, when the version has source files or a compiled
@@ -24,73 +24,114 @@ where the supervisor serves the host.
 
 ## Egress
 
-A function with `network: EGRESS` reaches the internet and nothing else:
+A function with `network: EGRESS` reaches the internet and nothing else.
 
-- **Namespace**: each microVM runs in a network namespace of its own. The
-  guest sits at `172.16.0.2` behind a tap device, the same in every namespace,
-  so snapshots restore unchanged. A veth pair with an address from
-  `EGRESS_SUBNET` links the namespace to the host.
-- **Deny list**: the host drops traffic from guests to private, shared,
-  loopback, link-local and reserved ranges, so cloud metadata at
-  `169.254.169.254`, other pods, NATS and PostgreSQL stay unreachable.
-  `EGRESS_DENY` adds ranges, such as cluster ranges outside the private ones.
-- **Host and peers**: a guest cannot reach the host itself or another
-  microVM.
-- **NAT**: the rest leaves masqueraded as the host pod.
-- **DNS**: the guest uses the resolvers in `EGRESS_DNS`, 1.1.1.1 and 8.8.8.8
-  by default. They must be outside the denied ranges, so cluster DNS is not
-  one of them.
-- **IPv6**: dropped.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Namespace</div>
+    <p>Each microVM runs in a network namespace of its own. The guest sits at <code>172.16.0.2</code> behind a tap device, the same in every namespace, so snapshots restore unchanged. A veth pair with an address from <code>EGRESS_SUBNET</code> links the namespace to the host.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Deny list</div>
+    <p>The host drops traffic from guests to private, shared, loopback, link-local and reserved ranges, so cloud metadata at <code>169.254.169.254</code>, other pods, NATS and PostgreSQL stay unreachable. <code>EGRESS_DENY</code> adds ranges, such as cluster ranges outside the private ones.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Host and peers</div>
+    <p>A guest cannot reach the host itself or another microVM.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">NAT</div>
+    <p>The rest leaves masqueraded as the host pod.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">DNS</div>
+    <p>The guest uses the resolvers in <code>EGRESS_DNS</code>, 1.1.1.1 and 8.8.8.8 by default. They must be outside the denied ranges, so cluster DNS is not one of them.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">IPv6</div>
+    <p>Dropped.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Connections</div>
+    <p>A guest may have 4096 connections open, set by <code>VM_MAX_CONNECTIONS</code>. New ones past that are dropped, so one guest can't fill the node's connection table.</p>
+  </div>
+</div>
 
 A host that cannot set egress up, for lack of `ip` or `nft`, starts anyway and
 fails `EGRESS` invocations with the reason.
 
-Inside, the supervisor is PID 1. It overlays the layer drive on the root
-filesystem read-only, mounts `/proc`, `/sys`, and a tmpfs on `/tmp` and `/run`,
-and runs the function as one process per invocation, as the `alchemy` user
-(uid 10001), unable to regain root through setuid files. An invocation cannot
-tamper with the supervisor or the next invocation on a warm instance. Only an
-image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its
-own `USER`.
+Inside, the supervisor is PID 1. It overlays the layer drive on the root filesystem read-only, mounts `/proc`, `/sys`, and a tmpfs on `/tmp` and `/run`, and runs the function as one process per invocation, as the `alchemy` user (uid 10001), unable to regain root through setuid files.
 
-## The jailer
+An invocation cannot tamper with the supervisor or the next invocation on a warm instance. Only an image under `REGISTRY_TRUSTED`, such as a runtime's build image, runs as its own `USER`.
 
-Every microVM runs under Firecracker's jailer, which the host drives as root:
+## Under the hood
 
-- **chroot**: Firecracker runs inside its own directory under
-  `<DATA_DIR>/jail/firecracker/<id>/root`, holding hard links to the kernel and
-  the drives and nothing else. Its log stays outside the chroot.
-- **cgroup**: each microVM gets its own cgroup v2 under the host's, with
-  `cpu.max` set to its vCPU count, so it cannot take more CPU time than it asked
-  for.
-- **uid**: each microVM runs as its own unprivileged uid and gid, taken from a
-  range of 65536 after `UID_BASE`, 10000000 by default. Hosts on one node
-  each claim a range of their own. No two running microVMs on a node share a
-  uid, so a process that escaped one guest cannot signal or read another.
+<AccordionGroup>
+  <Accordion title="The jailer">
+
+Every microVM runs under Firecracker's jailer, which the host drives as root.
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">chroot</div>
+    <p>Firecracker runs inside its own directory under <code>&lt;DATA_DIR&gt;/jail/firecracker/&lt;id&gt;/root</code>, holding hard links to the kernel and the drives and nothing else. Its log stays outside the chroot.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">cgroup</div>
+    <p>Each microVM gets its own cgroup v2 under the host's. It is held to its vCPU count, to its memory plus 128 MiB for Firecracker and the page cache of its drives, and to its vCPUs plus 16 threads. The host needs the cpu, memory and pids controllers delegated to its cgroup, which a Kubernetes pod or a systemd scope with <code>Delegate=yes</code> gives it.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">uid</div>
+    <p>Each microVM runs as its own unprivileged uid and gid, taken from a range of 65536 after <code>UID_BASE</code>, 10000000 by default. Hosts on one node each claim a range of their own. No two running microVMs on a node share a uid, so a process that escaped one guest cannot signal or read another.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Network namespace</div>
+    <p>Every microVM runs in a network namespace of its own, so no Firecracker process shares the host's. One without egress gets an empty namespace.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Rate limits</div>
+    <p>Each microVM's network is held to 128 MiB a second in each direction, and each of its drives to 256 MiB and 8000 operations a second, so one guest can't starve the node's network or disk. The <code>VM_*_PER_SEC</code> settings change them.</p>
+  </div>
+</div>
 
 When an instance is released, the host kills the Firecracker process and
-removes its cgroup, its jail and its uid.
+removes its cgroup, its namespace, its jail and its uid. A stopped sandbox's
+disk is given back to root, so it never stays owned by a uid the next microVM
+may get.
 
-## Snapshot restore
+  </Accordion>
 
-After a version builds, the host boots it once, waits for the supervisor to
-start, pauses the microVM and writes a full snapshot of its memory and device
-state. Each new instance restores that snapshot instead of booting a kernel. The
-memory file is shared read-only between restores, and each restore maps it
-privately, so what one instance writes no other sees.
+  <Accordion title="Builds">
+
+Images and layers are untrusted archives, so the host never parses them. A builder microVM with no network unpacks each one into a drive, behind the same jailer as any function. A hostile archive only ever reaches a guest kernel.
+
+| Limit | For each image layer | For a function's own files |
+| --- | --- | --- |
+| Size | 16 GiB | 2 GiB in all |
+| Files | One million | 262,144 in all |
+
+The builder also checks every archive against its digest.
+
+  </Accordion>
+
+  <Accordion title="Snapshot restore">
+
+After a version builds, the host boots it once, waits for the supervisor to start, pauses the microVM and writes a full snapshot of its memory and device state.
+
+Each new instance restores that snapshot instead of booting a kernel. The memory file is shared read-only between restores, and each restore maps it privately, so what one instance writes no other sees.
 
 A snapshot is only good for the Firecracker, kernel and supervisor it was taken
 with, so the cache is keyed by those three and older snapshots are dropped when
 a host starts. A restore that fails falls back to a cold boot. `SNAPSHOTS_ENABLED`
 turns snapshots off.
 
-Every instance restored from one snapshot wakes with the same kernel random
-state and the clock of the moment it was taken. Before each invocation the
-supervisor corrects the guest clock when it is more than a second off the
-host's, and reseeds the kernel's random generator from the virtio-rng device, so
-two instances never hand out the same random bytes.
+Every instance restored from one snapshot wakes with the same kernel random state and the clock of the moment it was taken.
 
-## Memory and vCPU budgeting
+Before each invocation the supervisor corrects the guest clock when it is more than a second off the host's, and reseeds the kernel's random generator from the virtio-rng device, so two instances never hand out the same random bytes. When the reseed fails, the invocation fails. It never runs with a generator its siblings share.
+
+  </Accordion>
+
+  <Accordion title="Memory and vCPU budgeting">
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -103,6 +144,10 @@ instance would go over either budget, the host evicts warm instances of other ar
 recently used first. When there is nothing left to evict, it hands the
 invocation back to the queue for another host.
 
+  </Accordion>
+
+</AccordionGroup>
+
 ## What is shared between invocations
 
 A host keeps an instance warm after an invocation, for `WARM_INSTANCE_TTL`, 5
@@ -114,7 +159,7 @@ That makes the next call fast, and it decides what two invocations can share.
 | Kernel, memory | Separate | The same guest kernel |
 | Root and layer drives | Shared read-only | Shared read-only |
 | Processes | Separate | None. The supervisor kills every process after each invocation |
-| `/tmp` and `/run` | Separate | Kept from one invocation to the next |
+| `/tmp` and `/run` | Separate | None. The supervisor empties both after each invocation |
 | Secret values | Passed per invocation | Passed per invocation |
 
 An instance belongs to one artifact, which is one version of one function in

@@ -1,78 +1,98 @@
 ---
-title: "What is Alchemy?"
-sidebarTitle: "Introduction"
-description: "Alchemy is an open-source (Apache 2.0) runtime by Galaxy for fast, isolated, strongly typed compute functions, each call in its own Firecracker microVM."
+title: "Run any code right beside your data with Alchemy"
+sidebarTitle: "Welcome"
+description: "Alchemy is an open source compute sandbox by Galaxy with two building blocks, serverless functions and long-lived sandboxes, each in its own microVM."
 ---
 
-Alchemy is a runtime for fast, isolated, strongly typed compute functions. It
-is built by [Galaxy](https://www.getgalaxy.io), written in Go, licensed under
-Apache 2.0 and developed in the open on
-[GitHub](https://github.com/galaxy-io/alchemy).
-
-A function is an OCI image plus a contract. Alchemy builds the image into a
-root filesystem once, boots it once and snapshots the microVM, then starts
-new microVMs from that snapshot and keeps them warm between calls. You can bring your own image, or write a
-handler in Python, TypeScript, Go or Rust and let Alchemy build it on one of
-its runtime images.
-
-## Why Alchemy
-
-- **Isolation per call.** Every invocation runs in its own Firecracker
-  microVM, under Firecracker's jailer, in its own cgroup and as its own
-  unprivileged user. See [Isolation](/pages/concepts/isolation) for
-  what a warm microVM keeps between calls.
-- **Typed contracts.** Each version carries a contract, a JSON Schema or an
-  Arrow schema for its input and output. Alchemy checks the input before any
-  compute is acquired and the output before it reaches the caller.
-- **Full lifecycle records.** Every invocation is recorded with its status,
-  attempts, timings and error, and everything the function writes to stderr
-  is kept as its log.
-
-## How it fits together
-
-The server accepts functions and invocations over a ConnectRPC API and a
-plain HTTP invoke endpoint, and queues every invocation in a NATS JetStream
-stream. Hosts own the KVM machines and take invocations from the queue
-whenever they have a free slot, so a busy fleet makes calls wait rather than
-fail. A host builds a function's root filesystem the first time it takes one
-of its invocations, and a supervisor inside each guest runs the function.
-PostgreSQL stores functions, versions and finished invocations, and NATS
-carries everything between servers and hosts, so any number of servers run
-side by side and nothing is written to the database while a call runs.
-
-The web UI ships inside the server binary and as the npm module
-`@galaxy-io/alchemy-ui` for apps that mount it. Read
-[Architecture](/pages/concepts/architecture) to follow an invocation
-through these pieces.
-
-## Where to go next
+Alchemy runs code you don't have to trust, next to your data. It gives you two things, and everything in these docs sits under one of them.
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" icon="play" href="/pages/get-started/quickstart">
-    Run Alchemy locally, create a Python function and invoke it.
+  <Card href="/pages/functions/overview">
+    <span className="card-kicker">Run once, get an answer</span>
+    <span className="card-name">Functions</span>
+    Serverless functions with typed input and output. Each call gets a fresh microVM, then it's gone.
   </Card>
-  <Card title="Write a Python function" icon="python" href="/pages/guides/python-function">
-    Write a handler, give it a contract and call it over HTTP.
-  </Card>
-  <Card title="Concepts" icon="book" href="/pages/concepts/overview">
-    Functions, versions, contracts, invocations and how isolation works.
-  </Card>
-  <Card title="Deployment" icon="server" href="/pages/deployment/overview">
-    Run the server and hosts on Kubernetes with KVM nodes.
-  </Card>
-  <Card title="Installation" icon="download" href="/pages/get-started/installation">
-    The Helm chart and the published container images.
-  </Card>
-  <Card title="API reference" icon="code" href="/pages/api-reference/introduction">
-    Every RPC on the API and the HTTP invoke endpoint.
+  <Card href="/pages/sandboxes/overview">
+    <span className="card-kicker">Stay up, keep working</span>
+    <span className="card-name">Sandboxes</span>
+    MicroVMs that stay up and keep their disk. Run commands in them or open a shell.
   </Card>
 </CardGroup>
 
-<Card title="Join the Slack community" icon="slack" href="https://join.slack.com/t/galaxy-io-community/shared_invite/zt-45qln0zg5-9CTvKVXugvh3sEhpD6KzJQ">
-  Ask questions, report what breaks, and hear about releases before they land.
-</Card>
+<img className="shot" src="/images/screenshots/functions.png" alt="The Functions page in the Alchemy web app, with a card for each function" />
+
+## Which one do I need
+
+| | Functions | Sandboxes |
+| --- | --- | --- |
+| Lives for | One call | Until you stop or delete it |
+| You send | Typed input | Commands and terminal sessions |
+| You get | Typed output, a record and a log | Output streams and exit codes |
+| State | None between calls | A disk that survives a stop and a start |
+| Reach for it when | You want a step in a pipeline or an API-style call | An agent or a person needs a machine to work in |
+
+Both run in Firecracker microVMs, isolated from each other and from your cluster.
+
+## Start here
+
+<CardGroup cols={2}>
+  <Card href="/pages/get-started/quickstart">
+    <span className="card-kicker">Functions</span>
+    <span className="card-name">Run your first function</span>
+    Write a Python handler, call it and see the call in the web app.
+  </Card>
+  <Card href="/pages/guides/sandbox">
+    <span className="card-kicker">Sandboxes</span>
+    <span className="card-name">Run your first sandbox</span>
+    Create a microVM, run a command in it and open a shell.
+  </Card>
+  <Card href="/pages/guides/filament-source">
+    <span className="card-kicker">Functions</span>
+    <span className="card-name">Feed a pipeline from a function</span>
+    Turn any API, search or page into a table Filament loads into your warehouse.
+  </Card>
+  <Card href="/pages/sandboxes/agents">
+    <span className="card-kicker">Sandboxes</span>
+    <span className="card-name">Give a coding agent a sandbox</span>
+    Let an agent clone, build and run code where it can't hurt anything.
+  </Card>
+</CardGroup>
+
+## Use it your way
+
+<CardGroup cols={2}>
+  <Card href="/pages/usage/web">
+    <span className="card-kicker">Point and click</span>
+    <span className="card-name">Web app</span>
+    Write functions in the browser and work in a sandbox's terminal.
+  </Card>
+  <Card href="/pages/usage/cli">
+    <span className="card-kicker">Terminal</span>
+    <span className="card-name">CLI</span>
+    Call functions, read logs and run sandboxes.
+  </Card>
+  <Card href="/pages/sdks/python">
+    <span className="card-kicker">Code</span>
+    <span className="card-name">Python and TypeScript</span>
+    Create, ship and call functions from the code you already have.
+  </Card>
+  <Card href="/pages/usage/http">
+    <span className="card-kicker">HTTP</span>
+    <span className="card-name">Plain POST</span>
+    Call a function from any language with one request.
+  </Card>
+</CardGroup>
+
+## Run it your way
+
+| | Best for | What it needs |
+| --- | --- | --- |
+| [Kubernetes](/pages/deployment/kubernetes) | Production | KVM nodes, PostgreSQL and NATS JetStream |
+| [From source](/pages/contributing/local-development) | Trying Alchemy and working on it | An Apple silicon Mac, M3 or later |
+| [Galaxy Cloud](https://docs.getgalaxy.io) | Not running it yourself | A Galaxy account |
+
+Alchemy is licensed under Apache 2.0 and developed in the open on [GitHub](https://github.com/galaxy-io/alchemy).
 
 <Note>
-  Alchemy is pre-1.0. The API, the protos and the chart values may still
-  change between releases.
+  Alchemy is pre-1.0. The API and the chart values may still change between releases.
 </Note>

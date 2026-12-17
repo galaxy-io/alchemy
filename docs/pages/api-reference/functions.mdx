@@ -25,6 +25,8 @@ the model.
 | `GetFunctionVersion` | Read one version, with its build status and source files |
 | `ListFunctionVersions` | Page through a function's versions, newest first |
 | `ListRuntimes` | List the runtimes for functions built from source, and the source limits |
+| `ListTemplates` | List the [templates](/pages/guides/templates) with their handlers, contracts and settings |
+| `GetVersion` | Report the build the server runs |
 
 ## FunctionSpec
 
@@ -45,13 +47,9 @@ Every version is built from a `FunctionSpec`.
 compile, is `invalid_argument`. See [Contracts](/pages/concepts/contracts)
 for writing one.
 
-A `Source` carries `files`, each with a `path` relative to `/app` and its
-`content`. The server packs them into a tar archive in the artifacts bucket,
-records the archive as `source.layer` (`key`, `sha256`), and keeps each file's
-`path` and `size` on the stored spec without its content. A spec that sends
-files with no content and names a `layer` reuses that archive, which is how a
-version's own spec is sent back to build it again. Source needs
-`ARTIFACTS_BUCKET` on the server, or the call is `failed_precondition`.
+A `Source` carries `files`, each with a `path` relative to `/app` and its `content`. The server packs them into a tar archive in the artifacts bucket, records the archive as `source.layer` (`key`, `sha256`), and keeps each file's `path` and `size` on the stored spec without its content.
+
+A spec that sends files with no content and names a `layer` reuses that archive, which is how a version's own spec is sent back to build it again. Source needs `ARTIFACTS_BUCKET` on the server, or the call is `failed_precondition`.
 
 | Source limit | Value |
 |---|---|
@@ -91,7 +89,7 @@ A name already in use is `already_exists`. If the function is saved but the
 server cannot hand its settings to the hosts, the call is `unavailable` and
 asks you to save again.
 
-```sh
+```sh Terminal
 curl -X POST http://localhost:8780/functions.v1.FunctionsService/CreateFunction \
   -H "Content-Type: application/json" \
   -d '{
@@ -112,12 +110,9 @@ curl -X POST http://localhost:8780/functions.v1.FunctionsService/CreateFunction 
 
 ## UpdateFunction
 
-Send `function_id` and the full `name` and `description`, which are always
-written. `timeout_ms`, `max_concurrency`, `resources`, `retries` and
-`network` change only when set, with the same defaults and bounds as on
-create. A resources or network change takes effect on the next invocation,
-and each host snapshots the function again the first time it runs it. An unknown
-`function_id` is `not_found`, and a name in use is `already_exists`.
+Send `function_id` and the full `name` and `description`, which are always written. `timeout_ms`, `max_concurrency`, `resources`, `retries` and `network` change only when set, with the same defaults and bounds as on create.
+
+A resources or network change takes effect on the next invocation, and each host snapshots the function again the first time it runs it. An unknown `function_id` is `not_found`, and a name in use is `already_exists`.
 
 ## GetFunction
 

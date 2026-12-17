@@ -1,0 +1,117 @@
+---
+title: "Alchemy frequently asked questions"
+sidebarTitle: "FAQ"
+description: "Short answers about what Alchemy is, how it isolates code, which languages it runs, how it works with Filament and how to run it."
+---
+
+## The basics
+
+<AccordionGroup>
+  <Accordion title="What is Alchemy?">
+
+    An open source compute sandbox by Galaxy. It runs your code next to your data, each call in its own Firecracker microVM, with typed input and output.
+
+  </Accordion>
+
+  <Accordion title="How is it different from a serverless function service?">
+
+    Three things. Every call is isolated in its own microVM. Every version has a typed contract that is checked on the way in and out. And it speaks Arrow, so it plugs into Filament pipelines without converting rows.
+
+  </Accordion>
+
+  <Accordion title="Is it open source?">
+
+    Yes, under Apache 2.0. The code is on [GitHub](https://github.com/galaxy-io/alchemy).
+
+  </Accordion>
+
+  <Accordion title="Is it ready for production?">
+
+    Alchemy is pre-1.0. The API and the chart values may still change between releases.
+
+  </Accordion>
+</AccordionGroup>
+
+## Writing functions
+
+<AccordionGroup>
+  <Accordion title="Which languages can I use?">
+
+    Python, TypeScript, Go and Rust from source. Anything else runs as an [OCI image](/pages/guides/image-function) whose entrypoint reads stdin and writes stdout.
+
+  </Accordion>
+
+  <Accordion title="Can I install packages?">
+
+    A function built from source gets its runtime's standard library and its Arrow library. For other packages, build an image on the runtime and add them there.
+
+  </Accordion>
+
+  <Accordion title="What is a contract?">
+
+    The shape of a function's input and output, as Arrow fields or as JSON Schema. Alchemy rejects input that doesn't match before any compute is used. See [Contracts](/pages/concepts/contracts).
+
+  </Accordion>
+
+  <Accordion title="How do I give a function an API key?">
+
+    Add it as a secret on the function. It is encrypted at rest and reaches your code as an environment variable. See [Secrets](/pages/concepts/secrets).
+
+  </Accordion>
+
+  <Accordion title="Can a function reach the internet?">
+
+    Only when you turn on outbound access. Even then it can't reach private, loopback or link-local addresses. See [Isolation](/pages/concepts/isolation#egress).
+
+  </Accordion>
+</AccordionGroup>
+
+## Running and calling
+
+<AccordionGroup>
+  <Accordion title="How do I call a function?">
+
+    With one HTTP POST, from the [CLI](/pages/usage/cli), or from the [Python](/pages/sdks/python) and [TypeScript](/pages/sdks/typescript) SDKs.
+
+  </Accordion>
+
+  <Accordion title="What happens when a call fails?">
+
+    A crash or timeout is retried with backoff, up to the function's retry limit. Every attempt is recorded with its log. See [Invocations](/pages/concepts/invocations).
+
+  </Accordion>
+
+  <Accordion title="What is a sandbox?">
+
+    A microVM that stays up and keeps its disk, for work that spans many commands. See [Run a sandbox](/pages/guides/sandbox).
+
+  </Accordion>
+
+  <Accordion title="How does it work with Filament?">
+
+    Two ways. A function can be a [source](/pages/guides/filament-source) that fetches rows, or a [step](/pages/guides/filament-step) that changes rows inside a pipeline.
+
+  </Accordion>
+</AccordionGroup>
+
+## Deploying
+
+<AccordionGroup>
+  <Accordion title="What does Alchemy need to run?">
+
+    Kubernetes nodes with KVM, PostgreSQL, NATS JetStream and two object storage buckets. See [Deploying Alchemy](/pages/deployment/overview).
+
+  </Accordion>
+
+  <Accordion title="Can I run it on my laptop?">
+
+    On an Apple silicon Mac with an M3 chip or later, from source. See [Local development](/pages/contributing/local-development).
+
+  </Accordion>
+
+  <Accordion title="Is there a managed version?">
+
+    Yes. [Galaxy Cloud](https://docs.getgalaxy.io) runs Alchemy for you.
+
+  </Accordion>
+</AccordionGroup>

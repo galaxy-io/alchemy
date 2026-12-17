@@ -1,0 +1,59 @@
+---
+title: "Sandboxes vs containers vs functions"
+sidebarTitle: "Sandboxes vs containers"
+description: "How an Alchemy sandbox compares with a container and with a serverless function for isolation, state, startup and the work each one suits."
+---
+
+All three run your code. They differ in what separates that code from everything else, and in how long it lives.
+
+| | Container | Alchemy function | Alchemy sandbox |
+| --- | --- | --- | --- |
+| Isolation | Shares the host's kernel | Its own kernel, in a microVM | Its own kernel, in a microVM |
+| Lives for | As long as you run it | One call | Until you stop or delete it |
+| State | Whatever you mount | None between calls | A disk that survives a stop and a start |
+| You send | Whatever its process accepts | Typed input | Commands and terminal sessions |
+| Network by default | Usually on | Off | Off |
+| Safe for code you don't trust | Not on its own | Yes | Yes |
+
+## Why a microVM and not a container
+
+A container is a process on the host with a restricted view of it. Every container on a machine talks to the same kernel, so a kernel bug is a way out for all of them.
+
+A microVM has a kernel of its own. Code inside it talks to that guest kernel, and only a small virtual machine monitor sits between it and the host. Alchemy runs every function call and every sandbox this way, with [Firecracker](/pages/concepts/isolation).
+
+You still build with the tools you know. A sandbox boots a standard OCI image, the same thing a container runs.
+
+## Function or sandbox
+
+<CardGroup cols={2}>
+  <Card title="Pick a function" href="/pages/functions/overview">
+    When the work is one self-contained step with a clear input and output. Enrich a row, score a message, call an API.
+  </Card>
+  <Card title="Pick a sandbox" href="/pages/sandboxes/overview">
+    When the work spans many commands and needs its files. Clone, build, test, explore.
+  </Card>
+</CardGroup>
+
+| The work | Use |
+| --- | --- |
+| A step in a data pipeline | Function |
+| A tool that returns structured output | Function |
+| The same code run thousands of times | Function |
+| A coding agent working on a repository | Sandbox |
+| A code interpreter with files that persist | Sandbox |
+| An interactive session for a person | Sandbox |
+
+## What they share
+
+Functions and sandboxes run on the same hosts, behind the same jailer, with the same network rules and limits. Learn one and the other holds no surprises.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Run your first sandbox" href="/pages/guides/sandbox">
+    Create one, run a command and open a shell.
+  </Card>
+  <Card title="Isolation" href="/pages/concepts/isolation">
+    What a microVM can and can't reach.
+  </Card>
+</CardGroup>

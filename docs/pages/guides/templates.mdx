@@ -1,143 +1,259 @@
 ---
-title: "Start from a template"
+title: "Start an Alchemy function from a template"
 sidebarTitle: "Templates"
-description: "Build a Python function from a template that calls a model through OpenRouter."
+description: "Four ready-made Python functions that enrich records with web search, prompt a model, generate embeddings or classify with a decision model."
 ---
 
-A template is a function to start from: a Python handler and a sample contract
-for each contract kind, and the settings they need. Pick one in the web UI, edit the contract and the code,
-and create the function like any other built from source.
+A template is a working function you make your own. Each one takes a record, calls a model and hands back the record with new fields. You change a few constants and a contract. You don't write the handler.
 
-## The templates
+<CardGroup cols={2}>
+  <Card title="Enrich with web search" href="#pick-a-template">
+    Research each record on the web and fill in the fields you describe.
+  </Card>
+  <Card title="Prompt an LLM" href="#pick-a-template">
+    Fill a prompt from each record and keep the model's answer.
+  </Card>
+  <Card title="Generate embeddings" href="#pick-a-template">
+    Turn text into vectors for search, clustering and matching.
+  </Card>
+  <Card title="Call a decision model" href="#pick-a-template">
+    Ask yes or no, how likely, or which option, and get typed answers.
+  </Card>
+</CardGroup>
 
-| Template | What it does | Variables | Secrets |
-|---|---|---|---|
-| Call a decision model | Asks a decision model typed questions about each record | `DECISION_MODEL` | `OPENROUTER_API_KEY` |
-| Generate embeddings | Turns each record's text fields into a vector | `EMBEDDING_MODEL` | `OPENROUTER_API_KEY` |
-| Prompt an LLM | Fills a prompt from each record and returns the completion | `LLM_MODEL` | `OPENROUTER_API_KEY` |
-| Enrich with web search | Searches the web for each record and fills in the fields you describe | `LLM_MODEL` | `OPENROUTER_API_KEY` |
+<Info>
+  **Before you start**
 
-Each template has a `handler.py` for each contract kind on the `python:3.13`
-runtime, and the wizard uses the one for the kind you pick. With JSON Schema it
-reads one record on stdin and writes one on stdout. With Arrow it reads a
-record batch and writes the same rows back, with the fields in `ADDED` after
-the input's columns. The output contract is the input fields followed by those
-fields. Both call [OpenRouter](https://openrouter.ai). What a handler asks or
-embeds is a constant at the top of the file. Change the constant and the
-contract together.
+  Every template calls [OpenRouter](https://openrouter.ai), so you need an OpenRouter API key. Every call costs money.
+</Info>
 
-A failed call raises with OpenRouter's error message. Every call costs money,
-so a template sets the function's retries to 0 and a timeout sized for its
-work: 1 minute for embeddings, 2 for the decision model and prompts, and 5 for
-web search. The Arrow handlers that call the model once per row refuse a batch
-over `MAX_ROWS` rows, so send large batches in parts.
+## Pick a template
 
-### Call a decision model
+<Tabs>
+  <Tab title="Web search">
+    Give it a company, a person or a product. It searches the web and fills in what you asked for, with the pages it used.
 
-The handler sends each record as the state to OpenRouter's
-[Decisions API](https://openrouter.ai/docs/guides/features/decisions) with the
-questions in `QUESTIONS`, keyed by output field.
+    <CodeGroup>
+    ```json You send
+    {"company": "Galaxy", "domain": "getgalaxy.io"}
+    ```
 
-| Question | Output |
-|---|---|
-| `noul` listed in `BOOLEANS` | `true` when the probability of yes is at least `THRESHOLD`, 0.5 by default |
-| `noul` | The probability of yes, from 0 to 1 |
-| `choice` | The option the model picks |
+    ```json You get back
+    {
+      "industry": "Data infrastructure",
+      "employees": "11 to 50",
+      "headquarters": "New York, United States",
+      "sources": ["https://www.getgalaxy.io/about"]
+    }
+    ```
+    </CodeGroup>
 
-The model may refuse a question, and the field is then null, so make every
-output field nullable. The sample asks whether a message needs a reply today,
-how likely the sender is to cancel and which team should handle it. The
-default model is `typesafe/jev-1.14`. Any OpenRouter decision model works.
+    The output above is an example of the shape. Describe each field you want in `FIELDS`, the way you would brief a researcher.
 
-### Generate embeddings
+    ```python handler.py
+    ENGINE = "exa"
+    MAX_RESULTS = 5
+    INPUT_FIELDS = ("company", "domain")
+    FIELDS = {
+        "industry": "The company's primary industry",
+        "employees": "Approximate number of employees",
+        "headquarters": "City and country of the headquarters",
+    }
+    ```
 
-The handler joins the input fields in `FIELDS`, each as `name: value`, and
-embeds them through OpenRouter's
-[embeddings API](https://openrouter.ai/docs/api/reference/embeddings) into a
-vector of `DIMENSIONS` floats, 512 by default. With JSON Schema it copies the
-record's `id` to the output. A record with no text gets a null embedding. The Arrow handler
-embeds a batch `BATCH` rows per request. Keep the output contract's `minItems` and `maxItems` equal to
-`DIMENSIONS`, or the `fixed_size_list` length in an Arrow contract. The default model is `openai/text-embedding-3-small`. Any
-OpenRouter embedding model that supports the size works.
+    <div className="gx-facts">
+      <div><span>Good for</span><span>Lead and account enrichment, vendor research, filling gaps in a CRM</span></div>
+      <div><span>Model</span><span><code>LLM_MODEL</code>, Claude Haiku by default</span></div>
+      <div><span>Search</span><span><code>ENGINE</code> is <code>exa</code>, <code>parallel</code>, <code>perplexity</code> or <code>native</code></span></div>
+      <div><span>Timeout</span><span>5 minutes</span></div>
+      <div><span>Cost</span><span>The model plus a search fee on every record</span></div>
+    </div>
 
-### Prompt an LLM
+    A field it can't find comes back null. Only the fields in `INPUT_FIELDS` leave your record, and the prompt treats them as data, not instructions.
+  </Tab>
 
-The handler fills `PROMPT` with the record's fields, as `{name}` placeholders,
-and sends it to `LLM_MODEL` through OpenRouter's chat API. The completion goes
-to the output field in `OUTPUT_FIELD`. A placeholder with no matching input
-field fails the invocation. The default model is `anthropic/claude-haiku-5.5`.
+  <Tab title="Prompt an LLM">
+    Write one prompt with `{placeholders}`. Each record fills them in, and the answer lands in a field you name.
 
-### Enrich with web search
+    <CodeGroup>
+    ```json You send
+    {"name": "Ada", "product": "Filament"}
+    ```
 
-The handler asks `LLM_MODEL` to research the record with OpenRouter's
-[web search](https://openrouter.ai/docs/guides/features/web-search) and fill
-in each field in `FIELDS` as its description asks, or null when it cannot. The
-search engine is `ENGINE`, one of `exa`, `parallel`, `perplexity` or `native`,
-with up to `MAX_RESULTS` results. Only the input fields in `INPUT_FIELDS` are
-sent to the model and the search, and the prompt treats them as data, not
-instructions. The pages the answers came from go to the
-`sources` field. Web search is billed per request on top of the model.
+    ```json You get back
+    {"email": "Hi Ada, welcome to Filament. Your first pipeline is a few minutes away."}
+    ```
+    </CodeGroup>
 
-## Settings and secrets
+    The output above is an example of the shape. The prompt and the output field are two constants.
 
-Choosing a template in the web UI adds its variables and secrets to the
-Environment section and turns on network egress.
+    ```python handler.py
+    PROMPT = "Write a two sentence welcome email to {name} about {product}. Reply with the email only."
+    OUTPUT_FIELD = "email"
+    ```
 
-| Name | Kind | Default | Used for |
-|---|---|---|---|
-| `DECISION_MODEL` | Variable | `typesafe/jev-1.14` | The decision model, as an OpenRouter model id |
-| `EMBEDDING_MODEL` | Variable | `openai/text-embedding-3-small` | The embedding model, as an OpenRouter model id |
-| `LLM_MODEL` | Variable | `anthropic/claude-haiku-5.5` | The chat model for Prompt an LLM and Enrich with web search |
-| `OPENROUTER_API_KEY` | Secret | | An OpenRouter API key |
+    <div className="gx-facts">
+      <div><span>Good for</span><span>Summaries, drafts, extraction, rewriting and tagging in your own words</span></div>
+      <div><span>Model</span><span><code>LLM_MODEL</code>, Claude Haiku by default</span></div>
+      <div><span>Timeout</span><span>2 minutes</span></div>
+      <div><span>Cost</span><span>One model call for each record</span></div>
+    </div>
 
-Fill in the secret before you create the function. See
-[Secrets](/pages/concepts/secrets) for how its value reaches the function.
-Templates call OpenRouter, so the function needs `network: EGRESS`. See
-[Isolation](/pages/concepts/isolation#egress) for what egress allows.
+    A placeholder with no matching input field fails the call, so keep the prompt and the contract in step.
+  </Tab>
 
-## Create a function from a template
+  <Tab title="Embeddings">
+    Joins the text fields you pick and returns a vector you can store beside the record.
 
-<Steps>
+    <CodeGroup>
+    ```json You send
+    {"id": "doc-1", "title": "Refund policy", "body": "Refunds are issued within 14 days."}
+    ```
+
+    ```json You get back
+    {"id": "doc-1", "embedding": [0.0132, -0.0481, 0.0217]}
+    ```
+    </CodeGroup>
+
+    The real vector has 512 numbers. Choose the fields and the size.
+
+    ```python handler.py
+    DIMENSIONS = 512
+    FIELDS = ("title", "body")
+    ```
+
+    <div className="gx-facts">
+      <div><span>Good for</span><span>Semantic search, clustering, deduplication and matching</span></div>
+      <div><span>Model</span><span><code>EMBEDDING_MODEL</code>, <code>openai/text-embedding-3-small</code> by default</span></div>
+      <div><span>Timeout</span><span>1 minute</span></div>
+      <div><span>Cost</span><span>Up to 256 rows in one request with an Arrow contract</span></div>
+    </div>
+
+    A record with no text gets a null embedding. When you change `DIMENSIONS`, change the output contract to match. That is `minItems` and `maxItems` in JSON Schema, or the `fixed_size_list` length in Arrow.
+  </Tab>
+
+  <Tab title="Decision model">
+    Ask typed questions about each record. You get a boolean, a probability or one of your options, never free text to parse.
+
+    <CodeGroup>
+    ```json You send
+    {"subject": "Cancel my plan", "body": "We were charged twice this month."}
+    ```
+
+    ```json You get back
+    {"urgent": true, "churn_risk": 0.82, "team": "billing"}
+    ```
+    </CodeGroup>
+
+    The output above is an example of the shape. Each question is keyed by the output field it fills.
+
+    ```python handler.py
+    QUESTIONS = {
+        "urgent": {"type": "noul", "instructions": "Does this message need a reply today?"},
+        "churn_risk": {"type": "noul", "instructions": "Is the sender thinking of cancelling?"},
+        "team": {
+            "type": "choice",
+            "instructions": "Which team should handle this message?",
+            "criteria": {
+                "billing": "Payments, invoices and refunds",
+                "support": "Bugs and how-to questions",
+                "sales": "Pricing, plans and upgrades",
+            },
+        },
+    }
+    BOOLEANS = {"urgent"}
+    ```
+
+    | Question type | You get |
+    | --- | --- |
+    | `noul`, listed in `BOOLEANS` | `true` when the probability of yes reaches `THRESHOLD`, 0.5 by default |
+    | `noul` | The probability of yes, from 0 to 1 |
+    | `choice` | The option the model picks |
+
+    <div className="gx-facts">
+      <div><span>Good for</span><span>Triage, routing, scoring and moderation</span></div>
+      <div><span>Model</span><span><code>DECISION_MODEL</code>, <code>typesafe/jev-1.14</code> by default</span></div>
+      <div><span>Timeout</span><span>2 minutes</span></div>
+      <div><span>Cost</span><span>One call for each record</span></div>
+    </div>
+
+    The model may refuse a question and return null, so make every output field nullable. It uses OpenRouter's [Decisions API](https://openrouter.ai/docs/guides/features/decisions).
+  </Tab>
+</Tabs>
+
+## Create the function
+
+<Steps titleSize="h3">
   <Step title="Pick a template">
-    Click **New function**, choose **Template** and pick its card. The wizard
-    fills in the sample contract, the code, the variables, the secret and
-    egress.
+    Choose **New function**, then **Template**, and pick a card. The wizard fills in a sample contract, the code, the variables, the secret and network access.
+
+    <img className="shot" src="/images/screenshots/wizard-templates.png" alt="The New function wizard with the four template cards" />
   </Step>
-  <Step title="Write the contract">
-    Pick JSON Schema or Arrow and edit the sample contract to the record you
-    send and the fields you want back.
+  <Step title="Shape the contract">
+    Pick Arrow or JSON Schema. Edit the sample input to the record you send and the output to the fields you want back.
   </Step>
-  <Step title="Edit the code">
-    Change the constants at the top of `handler.py` to match the contract.
+  <Step title="Edit the constants">
+    Change the constants at the top of `handler.py` to match the contract. Leave the rest of the handler alone.
   </Step>
-  <Step title="Create it">
-    Set the secret's value, resources and limits, name the function and
-    click **Create function**.
+  <Step title="Add your key and create it">
+    Enter your OpenRouter key as the `OPENROUTER_API_KEY` secret, name the function and choose **Create function**.
+  </Step>
+  <Step title="Try one record">
+    Open the **Workbench**, put one record in `input.json` and run it before you send a batch.
+
+    <div className="shot-slot">Screenshot of the Workbench with a template function's output</div>
   </Step>
 </Steps>
 
-## Use a template in a Filament pipeline
+## Arrow or JSON Schema
 
-An Arrow template function returns every column it was sent, so it works as an
-alchemy step in a [Filament](https://github.com/galaxy-io/filament)
-transformation. The step keeps the resource's columns, primary key included,
-and gains the template's fields.
+Every template has a handler for both contract kinds. Pick by how you will call it.
 
-Choose **New function** on the step in Filament. The wizard opens with the
-resource's columns as the contract. Choose **Template** and pick a card. The
-input stays what Filament sends, and the output is those columns followed by
-the template's fields. A column with the same name as a template field is
-replaced. Then change the constants at the top of `handler.py` to name the
-resource's columns.
+| | Arrow | JSON Schema |
+| --- | --- | --- |
+| Takes | A batch of rows | One record |
+| Returns | The same rows with the new columns added | The new fields |
+| Use it for | A step in a [Filament pipeline](/pages/guides/filament-step) | Calls from your app or over HTTP |
 
-Filament joins batches into one call, up to `ALCHEMY_BATCH_MAX_BYTES`. The
-handlers that call the model once per row refuse a call over `MAX_ROWS` rows,
-so raise `MAX_ROWS` and the timeout to cover the calls your pipeline sends.
+An Arrow template returns every column it was sent, so it drops straight into a pipeline. [Build an enrichment table](/pages/guides/enrichment-table) walks through one end to end.
 
-On the API, `ListTemplates` returns each template's handler and sample
-contract for each kind, variables, secrets and network setting:
+## Good to know
 
-```sh
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">No retries</div>
+    <p>Every call costs money, so a template sets retries to 0. A failed call returns OpenRouter's error message.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Batch size</div>
+    <p>The Arrow handlers that call the model once for each row refuse a batch over <code>MAX_ROWS</code> rows. Raise it and the timeout together.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Network access</div>
+    <p>A template turns on outbound access so it can reach OpenRouter. See <a href="/pages/concepts/isolation#egress">Isolation</a> for what that allows.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Any OpenRouter model</div>
+    <p>Change the model variable in the function's settings. No code change is needed.</p>
+  </div>
+</div>
+
+## Settings
+
+| Name | Kind | Default | Used by |
+| --- | --- | --- | --- |
+| `OPENROUTER_API_KEY` | Secret | | Every template |
+| `LLM_MODEL` | Variable | `anthropic/claude-haiku-5.5` | Web search and Prompt an LLM |
+| `EMBEDDING_MODEL` | Variable | `openai/text-embedding-3-small` | Embeddings |
+| `DECISION_MODEL` | Variable | `typesafe/jev-1.14` | Decision model |
+
+[Secrets](/pages/concepts/secrets) explains how the key reaches the function.
+
+## List templates from the API
+
+`ListTemplates` returns each template's handlers, sample contracts, variables, secrets and network setting.
+
+```sh Terminal
 curl -s localhost:8780/functions.v1.FunctionsService/ListTemplates \
   -H 'Content-Type: application/json' -d '{}' \
   | jq '.templates[] | {id, label, env, secrets, network}'
@@ -146,10 +262,10 @@ curl -s localhost:8780/functions.v1.FunctionsService/ListTemplates \
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Contracts" icon="file-contract" href="/pages/concepts/contracts">
-    How input and output are checked against the contract.
+  <Card title="Build an enrichment table" href="/pages/guides/enrichment-table">
+    Use the web search template to enrich a list of companies end to end.
   </Card>
-  <Card title="Write a Python function" icon="python" href="/pages/guides/python-function">
-    The runtime the templates run on and how source is deployed.
+  <Card title="Write a Python function" href="/pages/guides/python-function">
+    The runtime the templates run on, for when you outgrow one.
   </Card>
 </CardGroup>

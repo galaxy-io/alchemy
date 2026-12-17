@@ -1,0 +1,76 @@
+---
+title: "How sandboxes work"
+sidebarTitle: "Lifecycle and limits"
+description: "A sandbox is a long-lived Alchemy microVM with a disk of its own that takes commands and terminal sessions, built for coding agents."
+---
+
+A sandbox is a microVM that stays up and keeps a disk. Commands run in it side by side, and what they write is still there after a stop and a start.
+
+## Function or sandbox
+
+| | Function | Sandbox |
+| --- | --- | --- |
+| Lives for | One call | Until you stop or delete it |
+| Disk | Fresh for each version | Its own, kept between starts |
+| You send | Typed input | Commands and terminal sessions |
+| You get | Typed output | Output streams and exit codes |
+| Best for | Steps in a pipeline, API-style work | Coding agents, builds, exploration |
+
+<img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page with two running sandboxes and one stopped" />
+
+## Lifecycle
+
+| Status | Meaning |
+| --- | --- |
+| `STARTING` | A host is pulling the image and booting the microVM |
+| `RUNNING` | It takes commands |
+| `STOPPED` | The microVM is gone and the disk is kept on its host |
+| `FAILED` | A start didn't finish. The status message says why, and starting it again retries |
+| `LOST` | The host that held the disk is gone. This is final |
+
+A sandbox lives on one host. Its disk stays there, so a stopped sandbox starts again on the same host.
+
+## What it runs
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Image</div>
+    <p>Any OCI image with the commands you want. Nothing in it starts on boot. The default is an Ubuntu 24.04 image with <code>git</code> and <code>curl</code>.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Resources</div>
+    <p>One vCPU, 512 MiB of memory and a 10 GiB disk unless you ask for more, up to 8 vCPUs, 8 GiB and 100 GiB. The disk size caps what the sandbox may write on top of its image.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Network</div>
+    <p>No outbound access unless you turn it on. With it on, the sandbox reaches the internet and never private or cluster addresses.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Environment</div>
+    <p>Variables you set apply to every command. They are not for secrets, since they are visible wherever the sandbox is.</p>
+  </div>
+</div>
+
+## Commands and shells
+
+<CardGroup cols={2}>
+  <Card title="Exec">
+    Runs one command and streams its stdout and stderr, then its exit code. A command killed by signal `n` exits with `128 + n`. A timeout kills it.
+  </Card>
+  <Card title="Shell">
+    Opens a process on a terminal of its own, a login shell by default. The session ends when the process exits or you disconnect.
+  </Card>
+</CardGroup>
+
+Commands run side by side, and what one leaves running outlives it.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Run a sandbox" href="/pages/guides/sandbox">
+    Create one, run commands and open a shell.
+  </Card>
+  <Card title="Sandboxes API" href="/pages/api-reference/sandboxes">
+    Every method and field.
+  </Card>
+</CardGroup>

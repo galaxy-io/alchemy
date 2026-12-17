@@ -10,7 +10,7 @@ same methods, and requires Python 3.10 or newer.
 
 ## Installation
 
-Install [alchemy-python from PyPI](https://pypi.org/project/alchemy-python/):
+Install [alchemy-python from PyPI](https://pypi.org/project/alchemy-python/).
 
 <CodeGroup>
 
@@ -30,7 +30,7 @@ poetry add alchemy-python
 
 ## Connect
 
-```python
+```python Python
 import os
 
 from alchemy import Alchemy
@@ -59,7 +59,7 @@ client id and a client secret, and the secret is shown once.
 Pass them to the client. It mints an access token through the server and mints
 again as the token nears expiry.
 
-```python
+```python Python
 alchemy = Alchemy(
     base_url=os.getenv("ALCHEMY_URL", "http://localhost:8780"),
     client_id=os.getenv("ALCHEMY_CLIENT_ID"),
@@ -75,7 +75,7 @@ A token minted elsewhere works as `token`.
 input as JSON and returns the output with no envelope, so it fits functions
 with a JSON Schema contract.
 
-```python
+```python Python
 output = alchemy.function.invoke(
     "<function-id>",
     request={"id": "abc"},
@@ -90,7 +90,7 @@ safe to retry.
 status and error, and it carries the input and output as base64, which is how
 an Arrow contract's IPC stream travels over JSON.
 
-```python
+```python Python
 import base64
 import json
 
@@ -107,7 +107,7 @@ result later with `invocation.get`.
 
 `AsyncAlchemy` exposes the same groups and methods.
 
-```python
+```python Python
 import asyncio
 import os
 
@@ -159,7 +159,7 @@ numbers and timestamps, can be decimal strings. Use `int(value)` when needed.
 
 ## Errors and retries
 
-```python
+```python Python
 from alchemy.core.api_error import ApiError
 
 try:

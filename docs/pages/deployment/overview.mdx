@@ -31,7 +31,9 @@ flowchart LR
     host -->|result| server
 ```
 
-The server that accepts a call holds it in memory and waits for its result. Hosts publish each invocation's record to a JetStream stream when it ends, and the servers write records to PostgreSQL in batches, so nothing is written to the database while an invocation runs. A call only reads its function and version. A busy fleet makes calls wait in the queue rather than fail. See [Architecture](/pages/concepts/architecture).
+The server that accepts a call holds it in memory and waits for its result. Hosts publish each invocation's record to a JetStream stream when it ends, and the servers write records to PostgreSQL in batches, so nothing is written to the database while an invocation runs.
+
+A call only reads its function and version. A busy fleet makes calls wait in the queue rather than fail. See [Architecture](/pages/concepts/architecture).
 
 ## What scales how
 
@@ -46,23 +48,23 @@ A host holds nothing durable. Its data volume caches the kernel, built root file
 
 ## One tenant per cluster
 
-Run one deployment per tenant: its own servers, hosts, NATS and PostgreSQL. Nothing is shared between deployments, so a tenant's queue, hosts and data are its own.
+Run one deployment per tenant. Its own servers, hosts, NATS and PostgreSQL. Nothing is shared between deployments, so a tenant's queue, hosts and data are its own.
 
 Inside a deployment, the server still scopes functions, invocations and secrets to the caller's tenant. With authentication off, every request runs in a built-in default tenant. With the `proxy` provider, `AUTH_PROXY_TENANT` pins the one tenant a deployment serves and refuses any other. See [Authentication](/pages/deployment/authentication).
 
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Kubernetes" icon="dharmachakra" href="/pages/deployment/kubernetes">
+  <Card title="Kubernetes" href="/pages/deployment/kubernetes">
     Install the Helm chart.
   </Card>
-  <Card title="KVM nodes" icon="microchip" href="/pages/deployment/kvm-nodes">
+  <Card title="KVM nodes" href="/pages/deployment/kvm-nodes">
     Prepare the nodes hosts run on.
   </Card>
-  <Card title="Storage" icon="database" href="/pages/deployment/storage">
+  <Card title="Storage" href="/pages/deployment/storage">
     PostgreSQL, NATS and the buckets.
   </Card>
-  <Card title="Configuration" icon="sliders" href="/pages/deployment/configuration">
+  <Card title="Configuration" href="/pages/deployment/configuration">
     Every environment variable.
   </Card>
 </CardGroup>

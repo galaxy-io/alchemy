@@ -12,7 +12,7 @@ Before you install, label and taint the nodes hosts run on. See [KVM nodes](/pag
 
 Every release publishes the chart to `oci://ghcr.io/galaxy-io/charts/alchemy`, with server and host images of the same version under `ghcr.io/galaxy-io/alchemy`. Without `--version`, Helm installs the newest release.
 
-Alchemy needs three values:
+Alchemy needs three values.
 
 | Secret key | Chart value | Purpose |
 |---|---|---|
@@ -22,9 +22,9 @@ Alchemy needs three values:
 
 Without `ENCRYPTION_KEY` the server still starts, with a warning, and refuses any function that uses secrets. The key must decode to 16, 24 or 32 bytes.
 
-The recommended setup keeps them in a Secret you manage, named by `existingSecret`:
+The recommended setup keeps them in a Secret you manage, named by `existingSecret`.
 
-```sh
+```sh Terminal
 kubectl create secret generic alchemy-runtime \
   --from-literal=PERSISTENCE_DSN='postgresql://USER:PASSWORD@HOST:5432/alchemy?sslmode=require' \
   --from-literal=NATS_URL='nats://nats.example.com:4222' \
@@ -44,11 +44,39 @@ Keep `ENCRYPTION_KEY` safe and stable. Changing it makes every stored secret unr
 
 To keep tenant secrets in AWS Secrets Manager or GCP Secret Manager instead, set `secrets.type`. The server then uses the SDK's default credentials, such as its IRSA role or workload identity, and needs no `ENCRYPTION_KEY`. See [Configuration](/pages/deployment/configuration#secrets).
 
-## Test clusters
+## Upgrade
 
-For a local or test cluster, the chart vendors the Bitnami PostgreSQL and NATS charts:
+Upgrade in place with the same command and a new `--version`.
 
-```sh
+```sh Terminal
+helm upgrade alchemy oci://ghcr.io/galaxy-io/charts/alchemy --version <version> \
+  --reuse-values
+```
+
+Both Deployments carry checksums of their ConfigMap and the chart-created Secret, so changing a value through Helm rolls them even when the image tag stays the same. A Secret named by `existingSecret` is not checksummed. After you change it, restart both Deployments.
+
+```sh Terminal
+kubectl rollout restart deployment/alchemy-server deployment/alchemy-host
+```
+
+The chart applies any new migrations in a hook Job, before the new servers start when `existingSecret` is set. Read the release notes before you upgrade.
+
+## Verify a release
+
+The release workflows attach build provenance attestations to the chart and the images. Verify the chart before you install it.
+
+```sh Terminal
+gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/charts/alchemy:<version>
+```
+
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Test clusters">
+
+For a local or test cluster, the chart vendors the Bitnami PostgreSQL and NATS charts.
+
+```sh Terminal
 helm dependency build charts/alchemy
 PG_PASSWORD="$(openssl rand -hex 24)"
 
@@ -62,7 +90,9 @@ helm upgrade --install alchemy charts/alchemy \
 
 The vendored NATS is already set to `max_payload: 64MB`, which covers the 8 MiB messages Alchemy sends, with JetStream file storage on a 10Gi volume for the queue and records and 1Gi of memory storage for function logs. The password must match the one in the DSN.
 
-## What the chart creates
+  </Accordion>
+
+  <Accordion title="What the chart creates">
 
 | Resource | Notes |
 |---|---|
@@ -76,7 +106,7 @@ The vendored NATS is already set to `max_payload: 64MB`, which covers the 8 MiB 
 
 The server runs as a non-root user with a read-only root filesystem and no capabilities. It needs no KVM and can run on any node. Hosts run privileged, with the node's `/dev/kvm` and an `emptyDir` for the kernel, the root filesystem cache and microVM jails. `host.data.sizeLimit` caps that volume.
 
-### Server
+**Server**
 
 Every server applies database migrations before it listens, one at a time under a PostgreSQL lock. There is no separate migration Job. The startup probe allows two minutes for a slow first install.
 
@@ -84,7 +114,7 @@ The server answers `/healthz` with `204` once it listens. The startup, readiness
 
 To expose the API and UI, enable the Ingress and set its hosts, class and TLS:
 
-```yaml
+```yaml YAML
 server:
   ingress:
     enabled: true
@@ -98,19 +128,21 @@ server:
 
 A sync call holds its connection open until its result, for up to `server.invoke.deadline` (5 minutes by default), and the UI follows live logs over open streams. Set the load balancer's idle timeout above that deadline.
 
-### Hosts
+**Hosts**
 
 Hosts are a Deployment, not a DaemonSet, so pending hosts are what make a node autoscaler add KVM nodes. The scheduler packs hosts onto nodes by `host.resources`, and each host is named after its pod. `host.podAntiAffinityPreset` spreads them instead: `soft` when there is room, `hard` at most one per node.
 
 Rolling updates replace `host.maxUnavailable` hosts at a time and surge one, or none with `host.podAntiAffinityPreset: hard`, since a surged host would then need a node of its own. On shutdown a host stops taking work, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that.
 
-Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#resources-and-the-memory-budget).
+Size `host.resources` for the microVMs, not the host process. See [KVM nodes](/pages/deployment/kvm-nodes#more-detail).
 
-## Cloud identity
+  </Accordion>
 
-The server and hosts reach the buckets, and hosts reach ECR, Artifact Registry and GCR, through their ServiceAccounts' cloud identity. Annotate each one:
+  <Accordion title="Cloud identity">
 
-```yaml
+The server and hosts reach the buckets, and hosts reach ECR, Artifact Registry and GCR, through their ServiceAccounts' cloud identity. Annotate each one.
+
+```yaml YAML
 server:
   serviceAccount:
     annotations:
@@ -123,34 +155,11 @@ host:
 
 On GKE use `iam.gke.io/gcp-service-account` instead. See [Storage](/pages/deployment/storage) for which identity needs which access.
 
-## Upgrade
+  </Accordion>
 
-Upgrade in place with the same command and a new `--version`:
+  <Accordion title="Values">
 
-```sh
-helm upgrade alchemy oci://ghcr.io/galaxy-io/charts/alchemy --version <version> \
-  --reuse-values
-```
-
-Both Deployments carry checksums of their ConfigMap and the chart-created Secret, so changing a value through Helm rolls them even when the image tag stays the same. A Secret named by `existingSecret` is not checksummed. After you change it, restart both Deployments:
-
-```sh
-kubectl rollout restart deployment/alchemy-server deployment/alchemy-host
-```
-
-The chart applies any new migrations in a hook Job, before the new servers start when `existingSecret` is set. Read the release notes before you upgrade.
-
-## Verify a release
-
-The release workflows attach build provenance attestations to the chart and the images. Verify the chart before you install it:
-
-```sh
-gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/charts/alchemy:<version>
-```
-
-## Values
-
-Every value is documented in `charts/alchemy/values.yaml`. The ones most deployments set:
+Every value is documented in `charts/alchemy/values.yaml`. Most deployments set these.
 
 | Value | Default | Purpose |
 |---|---|---|
@@ -168,3 +177,7 @@ Every value is documented in `charts/alchemy/values.yaml`. The ones most deploym
 | `auth.enabled` | `false` | Turn on authentication |
 
 [Configuration](/pages/deployment/configuration) maps every value to the environment variable it sets.
+
+  </Accordion>
+
+</AccordionGroup>

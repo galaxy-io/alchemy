@@ -1,7 +1,7 @@
 ---
 title: "Contracts"
 sidebarTitle: "Contracts"
-description: "Every version has a JSON Schema or Arrow contract for its input and output, and Alchemy checks both sides of every invocation against it."
+description: "Every version has an Arrow or JSON Schema contract for its input and output, and Alchemy checks both sides of every invocation against it."
 ---
 
 A contract is the typed boundary of a version. Alchemy checks the input before
@@ -11,6 +11,35 @@ pinned one.
 
 A contract is one of two kinds.
 
+## Arrow
+
+An `arrow` contract types the boundary with Arrow schemas, for functions that
+work on a batch of rows at a time. `input_schema` and `output_schema` are each
+an Arrow IPC stream holding only the schema message, such as pyarrow's
+`schema.serialize()`. Over HTTP the content type is
+`application/vnd.apache.arrow.stream`.
+
+An input is an Arrow IPC stream holding exactly one record batch. An output is
+an Arrow IPC stream holding one or more. Each schema is matched against the
+contract field by field.
+
+- Names and types must be equal. Field metadata is ignored, except the name of
+  an extension type.
+- Arrow's canonical `arrow.json` and `arrow.uuid` extension types are types of
+  their own. A `utf8` column does not match `arrow.json`, so a function builds
+  it with pyarrow's `pa.json_()` or `pa.uuid()`. The web app calls them `json`
+  and `uuid`.
+- A field the contract marks nullable accepts a non-nullable column. A nullable
+  column where the contract says non-nullable is a violation.
+- For list types, the child field's name and nullability are ignored, since
+  Arrow libraries disagree on their defaults.
+
+The output may hold any number of rows. A function that maps each input row to
+one output row returns them in the same order, and a caller that depends on
+that checks the row count itself.
+
+<img className="shot" src="/images/screenshots/fn-contract.png" alt="A function's Contract tab with its input and output signatures" />
+
 ## JSON Schema
 
 A `json_schema` contract has an `input` and an `output` schema, both JSON Schema
@@ -18,7 +47,7 @@ draft 2020-12. The input is one JSON value and so is the output, on the API and
 on the function's stdin and stdout alike. Over HTTP the content type is
 `application/json`.
 
-```json
+```json JSON
 {
   "json_schema": {
     "input": {
@@ -39,46 +68,6 @@ Each schema must be self-contained. A `$ref` may point inside its own document,
 and one that points anywhere else fails the version instead of reading a file
 or a URL.
 
-## Arrow
-
-An `arrow` contract types the boundary with Arrow schemas, for functions that
-work on a batch of rows at a time. `input_schema` and `output_schema` are each
-an Arrow IPC stream holding only the schema message, such as pyarrow's
-`schema.serialize()`. Over HTTP the content type is
-`application/vnd.apache.arrow.stream`.
-
-An input is an Arrow IPC stream holding exactly one record batch. An output is
-an Arrow IPC stream holding one or more. Each schema is matched against the
-contract field by field:
-
-- Names and types must be equal. Field metadata is ignored, except the name of
-  an extension type.
-- Arrow's canonical `arrow.json` and `arrow.uuid` extension types are types of
-  their own. A `utf8` column does not match `arrow.json`, so a function builds
-  it with pyarrow's `pa.json_()` or `pa.uuid()`. The web UI calls them `json`
-  and `uuid`.
-- A field the contract marks nullable accepts a non-nullable column. A nullable
-  column where the contract says non-nullable is a violation.
-- For list types, the child field's name and nullability are ignored, since
-  Arrow libraries disagree on their defaults.
-
-The output may hold any number of rows. A function that maps each input row to
-one output row returns them in the same order, and a caller that depends on
-that checks the row count itself.
-
-## Where checks happen
-
-The server compiles the contract when a version is created, and a contract that
-does not compile is `INVALID_ARGUMENT`. Hosts check every invocation, in
-`internal/contract`, and keep each compiled contract in memory.
-
-1. The host takes the invocation from the queue and checks the input. An input
-   that breaks the contract ends the invocation here. No microVM is acquired and
-   the function never runs.
-2. The function runs and writes its output to stdout.
-3. The host checks the output against the contract and the size limit. What
-   passes is what the caller receives, byte for byte.
-
 ## Violations
 
 Each violation names where it is. `instancePath` is a JSON Pointer into the
@@ -88,9 +77,9 @@ differ.
 
 An input violation is the caller's mistake. The invocation is `REJECTED` and the
 call fails with `INVALID_ARGUMENT`, one `ContractViolation` error detail per
-violation. Over HTTP it is a 400 with the violations in the body:
+violation. Over HTTP it is a 400 with the violations in the body.
 
-```json
+```json JSON
 {
   "code": "invalid_argument",
   "message": "input violates the version's input schema",
@@ -111,7 +100,25 @@ functions that raised, crashed or timed out, and to attempts the platform could
 not run. See [Invocations](/pages/concepts/invocations).
 </Warning>
 
-## Content types and size limits
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Where checks happen">
+
+The server compiles the contract when a version is created, and a contract that
+does not compile is `INVALID_ARGUMENT`. Hosts check every invocation, in
+`internal/contract`, and keep each compiled contract in memory.
+
+1. The host takes the invocation from the queue and checks the input. An input
+   that breaks the contract ends the invocation here. No microVM is acquired and
+   the function never runs.
+2. The function runs and writes its output to stdout.
+3. The host checks the output against the contract and the size limit. What
+   passes is what the caller receives, byte for byte.
+
+  </Accordion>
+
+  <Accordion title="Content types and size limits">
 
 A call over HTTP must carry the content type its version's contract takes. Any
 other is a 415.
@@ -121,5 +128,8 @@ other is a 415.
 | Input | 64 MiB | HTTP 413, or `INVALID_ARGUMENT` on the API |
 | Output | 64 MiB | The supervisor stops reading stdout and fails the attempt as crashed |
 
-Inputs and outputs over 8 MiB still work: they travel between servers and hosts
+Inputs and outputs over 8 MiB still work. They travel between servers and hosts
 through a NATS object store instead of inside the queue message.
+
+  </Accordion>
+</AccordionGroup>

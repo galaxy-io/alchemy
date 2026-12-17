@@ -1,0 +1,102 @@
+---
+title: "Run commands and shells in a sandbox"
+sidebarTitle: "Commands and shells"
+description: "Run one command in an Alchemy sandbox and read its exit code, pipe input to it, set its environment and timeout, or open an interactive shell."
+---
+
+There are two ways to work in a running sandbox. `exec` runs one command and gives you its exit code. `shell` gives you a terminal.
+
+<CardGroup cols={2}>
+  <Card title="Exec" href="#run-one-command">
+    For scripts and agents. Output streams back, then the exit code.
+  </Card>
+  <Card title="Shell" href="#open-a-shell">
+    For people. A login shell that follows your window.
+  </Card>
+</CardGroup>
+
+## Run one command
+
+Everything after `--` is the command.
+
+```sh Terminal
+alchemy sandbox exec dev -- git clone https://github.com/galaxy-io/filament
+alchemy sandbox exec dev --workdir /root/filament -- go build ./...
+```
+
+`exec` prints the command's stdout and stderr as they are written and exits with the command's own exit code, so it works in a script.
+
+```sh Terminal
+if alchemy sandbox exec dev -- test -f /root/filament/go.mod; then
+  echo "cloned"
+fi
+```
+
+### Send it input
+
+Whatever you pipe in becomes the command's stdin.
+
+```sh Terminal
+echo hello | alchemy sandbox exec dev -- tr a-z A-Z
+cat patch.diff | alchemy sandbox exec dev --workdir /root/filament -- git apply
+```
+
+### Options
+
+| Flag | What it does |
+| --- | --- |
+| `--workdir DIR` | Runs the command in that directory. The default is the image's working directory |
+| `--env KEY=VALUE` | Sets a variable for this command, on top of the sandbox's. Repeat it for more |
+| `--timeout DURATION` | Kills the command after that long, such as `30s` or `5m` |
+
+### Exit codes
+
+| You see | It means |
+| --- | --- |
+| The command's own code | It ran to an end |
+| `128 + n` | It was killed by signal `n` |
+| An error from the CLI | The command never ran to an end, for example because the sandbox isn't running |
+
+## Open a shell
+
+```sh Terminal
+alchemy sandbox shell dev
+alchemy sandbox shell dev --workdir /root/filament
+alchemy sandbox shell dev -- python3
+```
+
+You get a login shell, or the command after `--`. It follows your window's size and exits with the session's exit code. The web app has the same terminal on each sandbox's page.
+
+<img className="shot" src="/images/screenshots/sandbox-shell.png" alt="A sandbox page with a shell session that clones a repository, next to its details and usage" />
+
+## Good to know
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Commands run side by side</div>
+    <p>Several execs and shells can be open on one sandbox at once.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Background work keeps going</div>
+    <p>What a command leaves running outlives it, until the sandbox stops.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Stopping ends everything</div>
+    <p>A stop ends every process. Files on the disk are kept.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Names or IDs</div>
+    <p>Every command takes a sandbox's name or its ID.</p>
+  </div>
+</div>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Images, size and network" href="/pages/sandboxes/configure">
+    Choose what a sandbox boots and what it can reach.
+  </Card>
+  <Card title="Sandboxes API" href="/pages/api-reference/sandboxes">
+    The same calls from your own code.
+  </Card>
+</CardGroup>

@@ -25,7 +25,7 @@ Each invocation starts the command as a new process in the image's working
 directory, as the `alchemy` user (uid 10001) whatever the image's `USER`,
 with the image's `Env` plus `spec.env`. Files the function reads must be
 readable by it. The guest is not a normal
-container host:
+container host.
 
 - The root filesystem is read-only. `/tmp` is a writable in-memory
   filesystem, and `/run` is writable by root only, so what you write there counts against the microVM's memory.
@@ -38,7 +38,7 @@ container host:
 
 ## The spec
 
-An image function's spec has no `source`:
+An image function's spec has no `source`.
 
 | Field | Purpose |
 |---|---|
@@ -49,10 +49,12 @@ An image function's spec has no `source`:
 | `protocol` | Required. `INVOCATION_PROTOCOL_EXEC` is the only protocol implemented |
 | `contract` | A `jsonSchema` or an `arrow` contract. See [Contracts](/pages/concepts/contracts) |
 
-Create the function with the API or the web UI, where you choose **Image** and
-enter the reference:
+Create the function with the API or the web app, where you choose **Image** and
+enter the reference.
 
-```sh
+<img className="shot" src="/images/screenshots/wizard-image.png" alt="The Choose source step with an image reference entered" />
+
+```sh Terminal
 jq -n '{
   name: "enrich",
   spec: {
@@ -76,25 +78,28 @@ the version's `imageDigest` and always runs that digest. Pushing a new image
 under the same tag changes nothing until you create a new version with
 `CreateFunctionVersion` or **New version** in the UI.
 
-Then invoke it like any function:
+Then invoke it like any function.
 
-```sh
+```sh Terminal
 curl -i localhost:8780/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' -d '{"id": "abc"}'
 ```
 
-## Private registries
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Private registries">
 
 Hosts pull images themselves, in process, without a container daemon. For
-each registry they look for credentials in this order:
+each registry they look for credentials in this order.
 
 1. **Docker config.** `config.json` in `$DOCKER_CONFIG`, or `~/.docker` when
    it is unset, including its credential helpers. Explicit credentials here
    win over the cloud providers.
-2. **Amazon ECR.** The AWS credential chain of the host process: EKS Pod
+2. **Amazon ECR.** The AWS credential chain of the host process. EKS Pod
    Identity, IRSA or the instance role.
 3. **Google Artifact Registry and Container Registry.** Application Default
-   Credentials: Workload Identity or the node's service account.
+   Credentials. Workload Identity or the node's service account.
 
 A registry none of them claims is pulled anonymously. On Kubernetes, give the
 host ServiceAccount pull access through workload identity for ECR, Artifact
@@ -105,16 +110,18 @@ the host Deployment yourself.
 A pull that fails, such as an image that does not exist or credentials the
 registry refuses, fails the version's build. Its `statusMessage` starts with
 `resolve <reference>:` and carries the registry's error. See
-[Troubleshooting](/pages/guides/troubleshooting#image-pull-failures).
+[Troubleshooting](/pages/guides/troubleshooting#build-problems).
 
 <Note>
   Function images are pulled by hosts, not by Kubernetes, so
   `imagePullSecrets` on the host pod do not apply to them.
 </Note>
 
-## Image size and start time
+  </Accordion>
 
-A host turns the image into a root filesystem once per image digest:
+  <Accordion title="Image size and start time">
+
+A host turns the image into a root filesystem once per image digest.
 
 1. It resolves the reference and pulls the image's layers.
 2. It flattens them into an ext4 file with the supervisor inside, plus 64 MiB
@@ -122,31 +129,29 @@ A host turns the image into a root filesystem once per image digest:
    `rootfsBytes`.
 3. It boots a microVM on it and snapshots it.
 
-The root filesystem is cached on the host under `DATA_DIR` and shared by every
-version on the same digest. One host builds it when the version is created,
-and every other host builds it the first time it takes an invocation of the
-version. That first call on each host pays for the pull and the flattening,
-so a larger image makes it slower and takes more disk on every host.
+The root filesystem is cached on the host under `DATA_DIR` and shared by every version on the same digest. One host builds it when the version is created, and every other host builds it the first time it takes an invocation of the version.
 
-After that, size matters little. An invocation runs on a warm instance of the
-version when one is idle, or restores the version's snapshot. The cost that
-remains on every call is starting the process, which is why an interpreter
-with heavy imports is slower per call than a static binary. Each invocation
-reports how its microVM started as `startKind`: `START_KIND_WARM`,
-`START_KIND_SNAPSHOT_RESTORE` or `START_KIND_COLD_BOOT`.
+That first call on each host pays for the pull and the flattening, so a larger image makes it slower and takes more disk on every host.
+
+After that, size matters little. An invocation runs on a warm instance of the version when one is idle, or restores the version's snapshot.
+
+The cost that remains on every call is starting the process, which is why an interpreter with heavy imports is slower per call than a static binary. Each invocation reports how its microVM started as `startKind`: `START_KIND_WARM`, `START_KIND_SNAPSHOT_RESTORE` or `START_KIND_COLD_BOOT`.
 
 To keep images small, start from a slim base such as the Alchemy runtimes or
 `static:13`, and leave build tools in a separate build stage as the
 [Go](/pages/guides/go-function) and [Rust](/pages/guides/rust-function)
 guides do.
 
+  </Accordion>
+</AccordionGroup>
+
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Runtimes and builds" icon="hammer" href="/pages/concepts/runtimes-and-builds">
+  <Card title="Runtimes and builds" href="/pages/concepts/runtimes-and-builds">
     The full build path from spec to snapshot.
   </Card>
-  <Card title="Isolation" icon="shield" href="/pages/concepts/isolation">
+  <Card title="Isolation" href="/pages/concepts/isolation">
     What separates one microVM from another and from the host.
   </Card>
 </CardGroup>

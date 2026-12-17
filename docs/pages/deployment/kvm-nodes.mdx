@@ -14,31 +14,25 @@ Hosts boot Firecracker microVMs, so they need KVM. Every node a host runs on mus
 | cgroup v2 at `/sys/fs/cgroup` | Each microVM runs in its own cgroup, capped at its vCPUs. The host refuses to start without cgroup v2 |
 | Privileged pods allowed | The jailer chroots each microVM, makes its device nodes, manages its cgroup and drops it to its own uid |
 
-Bare-metal nodes have KVM. Cloud VMs have it only when the instance type and hypervisor offer nested virtualization and it is enabled. Check from a shell on the node:
+Bare-metal nodes have KVM. Cloud VMs have it only when the instance type and hypervisor offer nested virtualization and it is enabled. Check from a shell on the node.
 
-```sh
+```sh Terminal
 ls -l /dev/kvm
 stat -fc %T /sys/fs/cgroup   # cgroup2fs on cgroup v2
 ```
 
-## Architecture
-
-The host and server images are published for `linux/amd64` and `linux/arm64`. All hosts in a cluster must share one architecture. A version is built once and every host reuses its artifact, including the layer compiled from Go or Rust source, so a host of the other architecture cannot run it. The server can run on either.
-
-To move a cluster to the other architecture, replace every host, then create a new version of each function built from Go or Rust source and of each function whose image holds one architecture.
-
 ## Label and taint the nodes
 
-Label the KVM nodes so hosts schedule there, and taint them so nothing else does:
+Label the KVM nodes so hosts schedule there, and taint them so nothing else does.
 
-```sh
+```sh Terminal
 kubectl label node <node> alchemy.getgalaxy.io/kvm=true
 kubectl taint node <node> alchemy.getgalaxy.io/kvm=true:NoSchedule
 ```
 
-The chart's defaults match:
+The chart's defaults match.
 
-```yaml
+```yaml YAML
 host:
   nodeSelector:
     alchemy.getgalaxy.io/kvm: "true"
@@ -51,11 +45,24 @@ host:
 
 For a managed node pool, set the label and taint on the pool, so every node it adds has them. With [host autoscaling](/pages/deployment/autoscaling), the node autoscaler must launch nodes with them too.
 
-Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by their `host.resources`, hosts of different releases included. A 64-core node holds about seven hosts of the default size. Each host is named after its pod. Set `host.podAntiAffinityPreset` to `soft` to spread hosts across nodes when there is room, or to `hard` to keep at most one host per node. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
+Hosts are pods of a fixed size, and the scheduler packs them onto KVM nodes by their `host.resources`, hosts of different releases included. A 64-core node holds about seven hosts of the default size. Each host is named after its pod.
 
-## How the host isolates microVMs
+Set `host.podAntiAffinityPreset` to `soft` to spread hosts across nodes when there is room, or to `hard` to keep at most one host per node. `host.affinity` is merged with that rule, so you can add zone or instance-type preferences without losing it.
 
-The host container runs as root with every capability. That privilege is what isolates the microVMs. Each one runs under Firecracker's jailer:
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Architecture">
+
+The host and server images are published for `linux/amd64` and `linux/arm64`. All hosts in a cluster must share one architecture. A version is built once and every host reuses its artifact, including the layer compiled from Go or Rust source, so a host of the other architecture cannot run it. The server can run on either.
+
+To move a cluster to the other architecture, replace every host, then create a new version of each function built from Go or Rust source and of each function whose image holds one architecture.
+
+  </Accordion>
+
+  <Accordion title="How the host isolates microVMs">
+
+The host container runs as root with every capability. That privilege is what isolates the microVMs. Each one runs under Firecracker's jailer.
 
 - chrooted into its own directory under the host's data volume,
 - in its own cgroup, with `cpu.max` capped at its vCPUs,
@@ -65,11 +72,15 @@ Hosts on one node share the directory `host.uidRangesPath` on the node. Each hos
 
 An escaped guest lands in a process that sees only its own kernel and root filesystem and cannot signal or read any other microVM. See [Isolation](/pages/concepts/isolation).
 
-## Resources and the budget
+  </Accordion>
 
-Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default limits are 8 CPUs and 16 GiB. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
+  <Accordion title="Resources and the budget">
 
-Three settings bound what a host commits:
+Guest memory and vCPUs are charged to the host pod, not to the host process. Size `host.resources` for the microVMs a host runs at once. The default limits are 8 CPUs and 16 GiB.
+
+Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB.
+
+Three settings bound what a host commits.
 
 | Value | Variable | Default | Effect |
 |---|---|---|---|
@@ -77,13 +88,15 @@ Three settings bound what a host commits:
 | `host.memoryBudgetMiB` | `MEMORY_BUDGET_MIB` | `0` | Guest memory in MiB a host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
 | `host.vcpuBudget` | `VCPU_BUDGET` | `0` | Guest vCPUs a host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
 
-A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left. An invocation larger than the whole budget goes back too, for a larger host to take. A host stops taking invocations while it has no room for the smallest function there can be, 64 MiB and 1 vCPU.
+A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left.
+
+An invocation larger than the whole budget goes back too, for a larger host to take. A host stops taking invocations while it has no room for the smallest function there can be, 64 MiB and 1 vCPU.
 
 The default budget comes from the pod's limits. With no memory limit on the pod, it is the node's memory, which other pods share, so keep limits on hosts that share a node.
 
-To run larger hosts, raise both requests and limits:
+To run larger hosts, raise both requests and limits.
 
-```yaml
+```yaml YAML
 host:
   resources:
     requests:
@@ -98,6 +111,12 @@ When `memoryBudgetMiB` is set and `host.resources` names no memory request or li
 
 The data volume is an `emptyDir` holding the kernel, the root filesystem cache and the jails. It must be one filesystem, since jails hard-link the kernel and root filesystems. Cap it with `host.data.sizeLimit`. Losing it only means rebuilding on the next invocation.
 
-## Images and registries
+  </Accordion>
+
+  <Accordion title="Images and registries">
 
 Hosts pull function and runtime images themselves, with no container daemon. ECR, Artifact Registry and GCR authenticate with the host ServiceAccount's cloud identity. Other registries are pulled anonymously unless a Docker config on the host carries credentials. `host.image.pullSecrets` applies only to the host image itself.
+
+  </Accordion>
+
+</AccordionGroup>

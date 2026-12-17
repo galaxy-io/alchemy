@@ -7,13 +7,13 @@ description: "The repository layout, the toolchain and the just recipes for buil
 ## Toolchain
 
 The `Brewfile` installs Go, `just`, `buf`, `golangci-lint`, `jq`, the RustFS
-`rc` client and Lima:
+`rc` client and Lima.
 
-```sh
+```sh Terminal
 brew bundle
 ```
 
-You also need:
+You also need.
 
 - Docker. The recipes use its `default` context for Compose and image builds.
 - Node.js 22 or later and pnpm, for the UI and the docs.
@@ -43,12 +43,12 @@ later. See the [Quickstart](/pages/get-started/quickstart) for why.
 | `charts/alchemy` | The Helm chart |
 | `docs/` | This site |
 
-The repository has three Go modules: the root, `api` and `runtimes/go`.
+The repository has three Go modules. The root, `api` and `runtimes/go`.
 Recipes that run per module set `GOWORK=off`.
 
 ## How the pieces run in development
 
-`just dev` runs everything at once. Each piece also has its own recipe:
+`just dev` runs everything at once. Each piece also has its own recipe.
 
 | Piece | Recipe | Where it runs |
 |---|---|---|
@@ -58,12 +58,9 @@ Recipes that run per module set `GOWORK=off`.
 | Server | `just server [mode]` | On the Mac with `go run ./cmd/server`, on `:8780` |
 | UI | `just ui` | Vite on `:5174`, proxying the API to `:8780` |
 
-`just host` cross-compiles the host and supervisor into `bin/linux-arm64/`
-first, then stops any running hosts and starts `count` new ones (1 by
-default) with `memory` MiB each (512). `warm` is how long an instance is kept
-for reuse (`5m`, and `0s` always cold boots) and `prewarm` how many to keep
-booted per function (0). `just dev` passes the same arguments after its mode
-and defaults to 3 hosts. The hosts reach Compose at `host.lima.internal`.
+`just host` cross-compiles the host and supervisor into `bin/linux-arm64/` first, then stops any running hosts and starts `count` new ones (1 by default) with `memory` MiB each (512).
+
+`warm` is how long an instance is kept for reuse (`5m`, and `0s` always cold boots) and `prewarm` how many to keep booted per function (0). `just dev` passes the same arguments after its mode and defaults to 3 hosts. The hosts reach Compose at `host.lima.internal`.
 
 The VM keeps the packages from the `lima.yaml` it was created with. When
 `lima.yaml` changes, or a host logs that it needs a tool such as `conntrack`,
@@ -86,9 +83,9 @@ them from GitHub.
 To try a change under `runtimes/`, `just images` builds every runtime and pushes
 it to the Compose registry as `localhost:5001/galaxy-io/alchemy/runtime/<tag>`.
 Hosts in the VM reach that registry at `192.168.5.2:5001`, the Mac's address on
-the Lima network, which needs no TLS. Run Alchemy on the local builds with:
+the Lima network, which needs no TLS. Run Alchemy on the local builds with this command.
 
-```sh
+```sh Terminal
 RUNTIME_IMAGE_PREFIX=192.168.5.2:5001/galaxy-io/alchemy/runtime just dev
 ```
 
@@ -125,12 +122,12 @@ local development.
 
 ## Building the UI in
 
-The server serves the web UI from `ui.Handler()`. Built with `-tags embedui`,
+The server serves the web app from `ui.Handler()`. Built with `-tags embedui`,
 it embeds `ui/build` and serves the app. Without the tag it serves a
 placeholder page, so `go build ./...` needs no Node toolchain. `just binaries`
-and the release images build the server with the tag:
+and the release images build the server with the tag.
 
-```sh
+```sh Terminal
 just ui-build
 go build -tags embedui -o bin/server ./cmd/server
 ```

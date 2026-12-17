@@ -12,13 +12,18 @@ runs and afterwards for as long as the logs bucket keeps it.
 
 The supervisor streams the function's stderr to the host over vsock as the
 function writes it. A write blocks while the host is not reading. The host
-sends each piece two ways at once:
+sends each piece two ways at once.
 
-- **to NATS**, on `logs.<tenant>.<invocation>` for the first attempt and
-  `logs.<tenant>.<invocation>.<attempt>` for later ones, where the `LOGS` stream
-  keeps the latest pieces for live and recent reads,
-- **to the logs bucket**, gzipped and uploaded in 5 MiB parts, completed when
-  the attempt ends.
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">To NATS</div>
+    <p>On a subject for each invocation, with the attempt number added for later attempts. The <code>LOGS</code> stream keeps the latest pieces for live and recent reads.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">To the logs bucket</div>
+    <p>Gzipped and uploaded in 5 MiB parts, completed when the attempt ends.</p>
+  </div>
+</div>
 
 The end of each attempt's log is marked on its subject, so a reader following
 it knows when to stop. A failing upload is logged by the host and stops only
@@ -27,7 +32,12 @@ the upload. The function never sees an error.
 The last 4 KiB of stderr also go into the error message of an attempt that
 exited non-zero, so a crash explains itself in the invocation's record.
 
-## Live logs on NATS
+<img className="shot" src="/images/screenshots/invocation-failed-open.png" alt="A failed invocation with its traceback in the log" />
+
+## More detail
+
+<AccordionGroup>
+  <Accordion title="Live logs on NATS">
 
 The `LOGS` stream lives in memory. The bucket is what keeps logs, so a NATS
 restart loses nothing a finished invocation needs.
@@ -41,13 +51,15 @@ restart loses nothing a finished invocation needs.
 Without a logs bucket (`LOGS_BUCKET` unset), the stream is the only copy, and a
 log is gone once the stream drops it.
 
-## The logs bucket
+  </Accordion>
+
+  <Accordion title="The logs bucket">
 
 `LOGS_BUCKET` is a bucket URL: `s3://`, `gs://` or `file://`. Each attempt's log
 is one gzipped object, keyed by tenant, function and the UTC day the invocation
-was created, so one prefix lists a function's logs for a day:
+was created, so one prefix lists a function's logs for a day.
 
-```text
+```text Output
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.log.gz      first attempt
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.2.log.gz    second attempt
 <tenant>/<function>/<yyyy>/<mm>/<dd>/<invocation>.out         output of a keyed call
@@ -58,6 +70,10 @@ a later call with the key can replay it. Only keyed calls write one.
 
 Alchemy never deletes from the bucket. Use the bucket's own lifecycle rules to
 move old logs to colder storage or expire them.
+
+  </Accordion>
+
+</AccordionGroup>
 
 ## Reading logs
 
@@ -71,5 +87,5 @@ line boundaries.
 - With `follow`, the call stays open while the attempt runs and ends when it
   does.
 
-The web UI shows the same logs on each invocation. See
-[the web UI](/pages/usage/web).
+The web app shows the same logs on each invocation. See
+[the web app](/pages/usage/web).

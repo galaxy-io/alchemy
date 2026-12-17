@@ -23,9 +23,9 @@ They are registered in `cmd/server/main.go` and implemented in
 the response body is the output, both in the contract's encoding, with no
 envelope. With `Prefer: respond-async` it is `FunctionsService.InvokeAsync`
 instead. Only `POST` is routed. Other methods on this path fall through to the
-web UI.
+web app.
 
-```sh
+```sh Terminal
 curl -X POST localhost:8780/functions/<function-id>/invoke \
   -H 'Content-Type: application/json' \
   -d '{"id":"abc"}'
@@ -68,15 +68,15 @@ Disconnecting cancels the wait.
 | 504 | The `FunctionError` as JSON | The function ran past its `timeout_ms` |
 | 4xx, 5xx | The [error body](#error-body) | The call was refused or the platform failed. See the table below |
 
-A `FunctionError` body uses the protobuf JSON names:
+A `FunctionError` body uses the protobuf JSON names.
 
-```json
+```json JSON
 {"kind": "FUNCTION_ERROR_KIND_RAISED", "message": "company not found", "type": "LookupError"}
 ```
 
 ### Response headers
 
-On a sync call that ran (200, 500 or 504):
+On a sync call that ran (200, 500 or 504).
 
 | Header | Value |
 |---|---|
@@ -103,9 +103,9 @@ The `Location` on a 202 names `/invocations/<id>`, which
 
 ### Error body
 
-Every failure that is not a function's own error answers `application/json`:
+Every failure that is not a function's own error answers `application/json`.
 
-```json
+```json JSON
 {
   "code": "invalid_argument",
   "message": "input violates the version's input schema",
@@ -138,7 +138,7 @@ The status follows the Connect protocol's mapping for the code.
 | 503 | `unavailable` | The platform could not run it, or NATS was unreachable |
 | 504 | `deadline_exceeded` | No result came within `INVOKE_DEADLINE` |
 
-The checks run in this order: authentication, the `version` query, the
+The checks run in this order. Authentication, the `version` query, the
 function and version lookup, `Alchemy-Retries`, `Content-Type`, then the body.
 
 ## GET /invocations/\{id\}
@@ -148,7 +148,7 @@ invocation as JSON, the same message `GetInvocation` returns, while it waits,
 runs and after it ends. An unknown id, or one in another tenant, answers 404
 with the error body above.
 
-```sh
+```sh Terminal
 curl https://alchemy.example.com/invocations/<invocation-id> \
   -H 'Authorization: Bearer <token>'
 ```
@@ -164,7 +164,7 @@ The demand KEDA's metrics-api scaler sizes the host Deployment on
 (`host.autoscaling` in the Helm chart). Every server gives the same answer,
 since the queue depth is read from NATS. It is not authenticated.
 
-```json
+```json JSON
 {"hosts": 2, "slots": 64, "slotsInUse": 30, "waiting": 8, "sandboxes": 1, "demand": 145, "keep": 2}
 ```
 
@@ -181,8 +181,8 @@ since the queue depth is read from NATS. It is not authenticated.
 If the queue cannot be read, it answers 503 with the error as plain text. See
 [Autoscaling](/pages/deployment/autoscaling).
 
-## The web UI
+## The web app
 
-Every other path is the web UI. A binary built with `-tags embedui` serves
+Every other path is the web app. A binary built with `-tags embedui` serves
 `ui/build` with a fallback to `index.html` for client routes. Without the tag
 it serves a placeholder page that says how to build the UI.

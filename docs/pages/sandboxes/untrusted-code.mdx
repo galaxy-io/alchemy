@@ -1,0 +1,85 @@
+---
+title: "Run AI-generated code safely in a sandbox"
+sidebarTitle: "Run untrusted code"
+description: "Run code written by an LLM or a customer inside an Alchemy sandbox, a Firecracker microVM with no network by default, hard limits and its own kernel."
+---
+
+Code from a model or a customer should never run on a machine you care about. A sandbox gives that code its own kernel, no network unless you allow it, and limits it can't raise.
+
+## What keeps it contained
+
+<div className="gx-points">
+  <div>
+    <div className="gx-point-label">Its own kernel</div>
+    <p>A sandbox is a Firecracker microVM. A container shares the host's kernel. A microVM doesn't.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">No network by default</div>
+    <p>A sandbox created without outbound access has no network device at all.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Never your cluster</div>
+    <p>With outbound access on, private, loopback and link-local addresses stay unreachable. That includes cloud metadata and your other services.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Hard limits</div>
+    <p>vCPUs, memory and disk are fixed when you create it. Network and disk are rate limited, so one sandbox can't starve its neighbors.</p>
+  </div>
+  <div>
+    <div className="gx-point-label">Throwaway</div>
+    <p>Delete the sandbox and its disk goes with it.</p>
+  </div>
+</div>
+
+## Run a snippet
+
+<Steps titleSize="h3">
+  <Step title="Create a sandbox with no network">
+    ```sh Terminal
+    alchemy sandbox create --name untrusted --image python:3.13
+    ```
+  </Step>
+
+  <Step title="Send the code on stdin">
+    Piping keeps the code out of your shell, so nothing in it is interpreted on your machine.
+
+    ```sh Terminal
+    cat generated.py | alchemy sandbox exec untrusted --timeout 30s -- python3 -
+    ```
+  </Step>
+
+  <Step title="Read the result">
+    The output streams back and the exit code is the code's own. A timeout kills it.
+  </Step>
+
+  <Step title="Delete it">
+    ```sh Terminal
+    alchemy sandbox delete untrusted --force
+    ```
+  </Step>
+</Steps>
+
+## Rules worth keeping
+
+| Do | Why |
+| --- | --- |
+| Create the sandbox without `--egress` unless the code needs the internet | Code with no network can't send your data anywhere |
+| Set `--timeout` on every command | Generated code loops |
+| Use one sandbox for each user or task | What one writes, the next can read |
+| Keep secrets out of the sandbox's environment | Its variables are visible wherever the sandbox is shown |
+| Treat the output as untrusted too | It came from the code you didn't trust |
+
+## Sandbox or function
+
+A [function](/pages/functions/overview) gives each call a fresh microVM and a typed result, which is the better fit when the code is one self-contained step. Use a sandbox when the code needs files, several commands or a long session.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build a code interpreter" href="/pages/sandboxes/code-interpreter">
+    Turn this into a tool a model can call.
+  </Card>
+  <Card title="Isolation" href="/pages/concepts/isolation">
+    Exactly what a microVM can and can't reach.
+  </Card>
+</CardGroup>

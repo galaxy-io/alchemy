@@ -17,9 +17,9 @@ The chart's version matches the release, and it deploys the server and host
 images of that same version.
 
 Alchemy needs a PostgreSQL DSN, a NATS URL and an encryption key for tenant
-secrets. Put them in a Secret and point the chart at it:
+secrets. Put them in a Secret and point the chart at it.
 
-```sh
+```sh Terminal
 kubectl create secret generic alchemy-runtime \
   --from-literal=PERSISTENCE_DSN='postgresql://USER:PASSWORD@HOST:5432/alchemy?sslmode=require' \
   --from-literal=NATS_URL='nats://nats.example.com:4222' \
@@ -34,9 +34,9 @@ JetStream enabled with file and memory storage and a `max_payload` above
 8 MiB. See [Storage](/pages/deployment/storage).
 
 Before the hosts can schedule, label and taint the KVM nodes. The chart's
-hosts select and tolerate `alchemy.getgalaxy.io/kvm=true` by default:
+hosts select and tolerate `alchemy.getgalaxy.io/kvm=true` by default.
 
-```sh
+```sh Terminal
 kubectl label node <node> alchemy.getgalaxy.io/kvm=true
 kubectl taint node <node> alchemy.getgalaxy.io/kvm=true:NoSchedule
 ```
@@ -47,7 +47,7 @@ including the vendored PostgreSQL and NATS for test clusters, and
 
 ## Container images
 
-The images live under `ghcr.io/galaxy-io/alchemy`:
+The images live under `ghcr.io/galaxy-io/alchemy`.
 
 | Image | Purpose |
 |---|---|
@@ -74,7 +74,7 @@ there. See [Runtimes and builds](/pages/concepts/runtimes-and-builds).
 The chart and every published image carry a build provenance attestation.
 Verify them with the GitHub CLI:
 
-```sh
+```sh Terminal
 gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/charts/alchemy:<version>
 gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/alchemy/server:<version>
 gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/alchemy/host:<version>
@@ -82,9 +82,14 @@ gh attestation verify --owner galaxy-io oci://ghcr.io/galaxy-io/alchemy/host:<ve
 
 ## Next steps
 
-- [Deployment overview](/pages/deployment/overview) to choose how to
-  size and run the server and hosts.
-- [Configuration](/pages/deployment/configuration) for every
-  environment variable the server and host read.
-- [Authentication](/pages/deployment/authentication) to put the API
-  behind an identity provider.
+<CardGroup cols={2}>
+  <Card title="Deployment overview" href="/pages/deployment/overview">
+    To choose how to size and run the server and hosts.
+  </Card>
+  <Card title="Configuration" href="/pages/deployment/configuration">
+    For every environment variable the server and host read.
+  </Card>
+  <Card title="Authentication" href="/pages/deployment/authentication">
+    To put the API behind an identity provider.
+  </Card>
+</CardGroup>
