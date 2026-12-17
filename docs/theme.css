@@ -42,3 +42,10 @@ html:root {
 
 /* Facts are followed by a paragraph on some pages. */
 #content .gx-facts { margin-bottom: 20px; }
+
+/* Text right after a set of steps gets a paragraph's worth of room. */
+#content .steps + span,
+#content .steps + p { display: block; margin-top: 24px !important; }
+#content .steps + .callout,
+#content .steps + .accordion-group,
+#content .steps + .code-group { margin-top: 24px !important; }
