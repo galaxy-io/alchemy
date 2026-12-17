@@ -82,20 +82,24 @@ type vmNet struct {
 // hasEgress reports whether n links its microVM out of the host.
 func (n *vmNet) hasEgress() bool { return n != nil && n.egress }
 
-// isolate makes id's empty namespace, for a microVM without egress.
-func isolate(ctx context.Context, id string) (*vmNet, error) {
-	n := &vmNet{ns: netnsPrefix + id}
+// isolate makes the empty namespace ns, for a microVM without egress.
+func isolate(ctx context.Context, ns string) (*vmNet, error) {
+	n := &vmNet{ns: ns}
 	if err := run(ctx, nil, "ip", "netns", "add", n.ns); err != nil {
 		return nil, err
 	}
 	return n, nil
 }
 
-// dropNamespaces removes the namespaces a previous run left.
-func dropNamespaces(ctx context.Context) {
+// nsPrefix names a host's namespaces by its uid base, so hosts sharing a
+// node never touch each other's.
+func nsPrefix(uidBase int) string { return netnsPrefix + strconv.Itoa(uidBase) + "-" }
+
+// dropNamespaces removes the namespaces a previous run with prefix left.
+func dropNamespaces(ctx context.Context, prefix string) {
 	entries, _ := os.ReadDir(netnsDir)
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), netnsPrefix) {
+		if strings.HasPrefix(e.Name(), prefix) {
 			_ = run(ctx, nil, "ip", "netns", "del", e.Name())
 		}
 	}
@@ -212,13 +216,13 @@ func (e *egress) bootArgs() string {
 	return fmt.Sprintf(" ip=%s::%s:%s::%s:off:%s", guestIP, guestGateway, mask, guestIfName, strings.Join(dns, ":"))
 }
 
-// add makes id's namespace with the tap Firecracker, running as uid, opens.
-func (e *egress) add(ctx context.Context, id string, uid int) (*vmNet, error) {
+// add makes id's namespace ns with the tap Firecracker, running as uid, opens.
+func (e *egress) add(ctx context.Context, ns, id string, uid int) (*vmNet, error) {
 	slot, err := e.take()
 	if err != nil {
 		return nil, err
 	}
-	n := &vmNet{ns: netnsPrefix + id, slot: slot, egress: true}
+	n := &vmNet{ns: ns, slot: slot, egress: true}
 	hostIf := hostIfPrefix + id[:min(len(id), maxIfName-len(hostIfPrefix))]
 	hostAddr, nsAddr := e.slotAddrs(slot)
 	u := strconv.Itoa(uid)

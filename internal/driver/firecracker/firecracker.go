@@ -116,6 +116,8 @@ type Driver struct {
 	sandboxes   map[string]bool
 	// uidLock holds this host's uid range for as long as it stays open.
 	uidLock *os.File
+	// nsPrefix starts the names of this host's network namespaces.
+	nsPrefix string
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -189,7 +191,8 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	if _, err := exec.LookPath("ip"); err != nil {
 		return nil, fmt.Errorf("network namespaces need ip: %w", err)
 	}
-	dropNamespaces(context.Background())
+	d.nsPrefix = nsPrefix(base)
+	dropNamespaces(context.Background(), d.nsPrefix)
 	if err := checkRegistryAllow(cfg.RegistryAllow); err != nil {
 		return nil, err
 	}
@@ -277,11 +280,11 @@ func (d *Driver) start(ctx context.Context, a *driver.Artifact, extra map[string
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress is unavailable on this host: %w", d.egressErr)
 		}
-		if sb.net, err = d.egress.add(ctx, sb.id, uid); err != nil {
+		if sb.net, err = d.egress.add(ctx, d.nsPrefix+sb.id, sb.id, uid); err != nil {
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress: %w", err)
 		}
-	} else if sb.net, err = isolate(ctx, sb.id); err != nil {
+	} else if sb.net, err = isolate(ctx, d.nsPrefix+sb.id); err != nil {
 		sb.Release(context.WithoutCancel(ctx))
 		return nil, fmt.Errorf("network namespace: %w", err)
 	}
