@@ -40,6 +40,8 @@ const (
 var (
 	gzipMagic = []byte{0x1f, 0x8b}
 	zstdMagic = []byte{0x28, 0xb5, 0x2f, 0xfd}
+	// zstdSkippable ends a skippable frame's magic, 0x184d2a5? in little endian.
+	zstdSkippable = []byte{0x2a, 0x4d, 0x18}
 	// minSize is resize2fs -P's estimate, in blocks.
 	minSize = regexp.MustCompile(`minimum size of the filesystem: (\d+)`)
 )
@@ -192,7 +194,7 @@ func (a *archive) open() error {
 			return fmt.Errorf("layer %s: %w", a.digest, err)
 		}
 		a.tar = gz
-	case bytes.HasPrefix(magic, zstdMagic):
+	case isZstd(magic):
 		zr, err := zstd.NewReader(a.body, zstd.WithDecoderConcurrency(1), zstd.WithDecoderLowmem(true), zstd.WithDecoderMaxWindow(zstdMaxWindow))
 		if err != nil {
 			return fmt.Errorf("layer %s: %w", a.digest, err)
@@ -217,6 +219,13 @@ func (a *archive) Verify() error {
 		return fmt.Errorf("layer %s: content has digest %s", a.digest, got)
 	}
 	return nil
+}
+
+// isZstd reports whether magic starts a zstd frame or a skippable one.
+func isZstd(magic []byte) bool {
+	const skippableNibble, nibbleMask = 0x50, 0xf0
+	return bytes.HasPrefix(magic, zstdMagic) ||
+		len(magic) == len(zstdMagic) && magic[0]&nibbleMask == skippableNibble && bytes.Equal(magic[1:], zstdSkippable)
 }
 
 func (a *archive) close() {
