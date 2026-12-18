@@ -16,6 +16,7 @@ import ListSearch from "@/components/ListSearch";
 import { FUNCTION_CARD_GRID_MIN_WIDTH } from "@/pages/functions/components/card/constants";
 import FunctionCard from "@/pages/functions/components/card/FunctionCard";
 import { useFunctionCardMetrics } from "@/pages/functions/hooks/useFunctionCardMetrics";
+import { useFunctionHosts } from "@/pages/functions/hooks/useFunctionHosts";
 
 import { useAlchemyFlowOpen, useFunctionsSearch } from "@/module/hooks";
 import { Flow } from "@/module/types";
@@ -30,6 +31,7 @@ const FunctionsPage: FC = () => {
   const openFlow = useAlchemyFlowOpen();
   const search = useFunctionsSearch();
   const metricsById = useFunctionCardMetrics();
+  const hostsById = useFunctionHosts();
   const { data: runtimesData } = useListRuntimesQuery();
   const runtimes = runtimesData?.runtimes ?? [];
 
@@ -79,6 +81,7 @@ const FunctionsPage: FC = () => {
                 key={alchemyFunction.id}
                 alchemyFunction={alchemyFunction}
                 metrics={metricsById.get(alchemyFunction.id)}
+                hosts={hostsById.get(alchemyFunction.id) ?? []}
                 runtimes={runtimes}
               />
             ))}

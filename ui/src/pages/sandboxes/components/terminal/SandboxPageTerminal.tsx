@@ -4,10 +4,11 @@ import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 
 import { type Sandbox, SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
+import { SANDBOX_STARTABLE_STATUSES } from "@/components/sandboxes/constants";
+
 import SandboxStartButton from "@/pages/sandboxes/components/SandboxStartButton";
 import SandboxPageTerminalEmptyGraphic from "@/pages/sandboxes/components/terminal/SandboxPageTerminalEmptyGraphic";
 import SandboxPageTerminalSession from "@/pages/sandboxes/components/terminal/SandboxPageTerminalSession";
-import { SANDBOX_STARTABLE_STATUSES } from "@/pages/sandboxes/constants";
 
 import { useSandboxPendingActions } from "@/api/queries/sandboxes";
 

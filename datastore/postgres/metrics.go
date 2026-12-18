@@ -18,6 +18,8 @@ import (
 // metricSource is the table a kind of metric is aggregated from.
 type metricSource struct {
 	table string
+	// tenantColumn scopes rows to the caller, "" for cluster-wide rows.
+	tenantColumn string
 	// timeColumn places a row in the window and in a bucket.
 	timeColumn string
 	// columns are what the aggregates read.
@@ -26,56 +28,155 @@ type metricSource struct {
 }
 
 var invocationSource = &metricSource{
-	table:      "invocations",
-	timeColumn: "created_at",
-	columns:    "acquire_us, run_us, total_us, input_bytes, output_bytes",
+	table:        "invocations",
+	tenantColumn: "tenant_id",
+	timeColumn:   "created_at",
+	columns:      "acquire_us, run_us, total_us, input_bytes, output_bytes, status",
 	dimensions: map[metricsv1.MetricDimension]string{
 		metricsv1.MetricDimension_METRIC_DIMENSION_TENANT_ID:   "tenant_id",
 		metricsv1.MetricDimension_METRIC_DIMENSION_FUNCTION_ID: "function_id",
 		metricsv1.MetricDimension_METRIC_DIMENSION_STATUS:      "status",
 		metricsv1.MetricDimension_METRIC_DIMENSION_START_KIND:  "start_kind",
+		metricsv1.MetricDimension_METRIC_DIMENSION_HOST:        "host",
+		metricsv1.MetricDimension_METRIC_DIMENSION_INSTANCE_ID: "instance_id",
 	},
 }
 
 var sandboxSource = &metricSource{
-	table:      "sandbox_metrics",
-	timeColumn: "sampled_at",
-	columns:    "cpu_usage, memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes",
+	table:        "sandbox_metrics",
+	tenantColumn: "tenant_id",
+	timeColumn:   "sampled_at",
+	columns:      "cpu_usage, memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes, sampled_at, vcpus, memory_mib, disk_mib",
 	dimensions: map[metricsv1.MetricDimension]string{
 		metricsv1.MetricDimension_METRIC_DIMENSION_TENANT_ID:  "tenant_id",
 		metricsv1.MetricDimension_METRIC_DIMENSION_SANDBOX_ID: "sandbox_id",
+		metricsv1.MetricDimension_METRIC_DIMENSION_HOST:       "host",
 	},
 }
 
+var hostSource = &metricSource{
+	table:      "host_metrics",
+	timeColumn: "sampled_at",
+	columns:    "sampled_at, started_at, vcpus, vcpus_busy, memory_mib, memory_mib_busy, slots, function_slots, sandbox_slots, rootfs_cache_bytes, sandbox_vcpus, sandbox_memory_mib",
+	dimensions: map[metricsv1.MetricDimension]string{
+		metricsv1.MetricDimension_METRIC_DIMENSION_HOST: "host",
+	},
+}
+
+// gauge is the mean over a bucket of an expression's total across the hosts
+// sampled at each moment.
+func gauge(col string) string {
+	return fmt.Sprintf("sum(%s)::float8 / nullif(count(DISTINCT sampled_at), 0)", col)
+}
+
+// SandboxSampleInterval is how often every running sandbox is sampled.
+const SandboxSampleInterval = 30 * time.Second
+
+// samples stands for how many sample moments a bucket or window spans.
+const samples = "@samples"
+
+// sandboxGauge is gauge for sandboxes, where a moment with none has no rows.
+func sandboxGauge(col string) string {
+	return fmt.Sprintf("sum(%s)::float8 / nullif(%s, 0)", col, samples)
+}
+
+// sampleCount is how many sandbox sample moments lie in [from, to).
+func sampleCount(from, to string) string {
+	every := int(SandboxSampleInterval / time.Second)
+	return fmt.Sprintf("(ceil(extract(epoch FROM %s) / %d) - ceil(extract(epoch FROM %s) / %d))", to, every, from, every)
+}
+
+// withSamples fills in the sample count of the gauges that divide by it.
+func withSamples(exprs []string, count func() string) []string {
+	var filled string
+	for i, e := range exprs {
+		if !strings.Contains(e, samples) {
+			continue
+		}
+		if filled == "" {
+			filled = count()
+		}
+		exprs[i] = strings.ReplaceAll(e, samples, filled)
+	}
+	return exprs
+}
+
+// totalPercentile is a percentile of the total duration, in milliseconds.
+func totalPercentile(p float64) string {
+	return fmt.Sprintf("percentile_cont(%g) WITHIN GROUP (ORDER BY nullif(total_us, 0)) / 1000", p)
+}
+
 var metricSources = map[metricsv1.Metric]*metricSource{
-	metricsv1.Metric_METRIC_INVOCATION_COUNT:            invocationSource,
-	metricsv1.Metric_METRIC_INVOCATION_ACQUIRE_DURATION: invocationSource,
-	metricsv1.Metric_METRIC_INVOCATION_RUN_DURATION:     invocationSource,
-	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:   invocationSource,
-	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:      invocationSource,
-	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:     invocationSource,
-	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:           sandboxSource,
-	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:   sandboxSource,
-	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:  sandboxSource,
-	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:     sandboxSource,
-	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:    sandboxSource,
+	metricsv1.Metric_METRIC_INVOCATION_COUNT:              invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_ACQUIRE_DURATION:   invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_RUN_DURATION:       invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:     invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:        invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:       invocationSource,
+	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:             sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:     sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:    sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:       sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:      sandboxSource,
+	metricsv1.Metric_METRIC_HOST_VCPUS:                    hostSource,
+	metricsv1.Metric_METRIC_HOST_VCPUS_BUSY:               hostSource,
+	metricsv1.Metric_METRIC_HOST_MEMORY_MIB:               hostSource,
+	metricsv1.Metric_METRIC_HOST_MEMORY_MIB_BUSY:          hostSource,
+	metricsv1.Metric_METRIC_HOST_SLOTS:                    hostSource,
+	metricsv1.Metric_METRIC_HOST_FUNCTION_SLOTS:           hostSource,
+	metricsv1.Metric_METRIC_HOST_SANDBOX_SLOTS:            hostSource,
+	metricsv1.Metric_METRIC_HOST_ROOTFS_CACHE_BYTES:       hostSource,
+	metricsv1.Metric_METRIC_HOST_SAMPLES:                  hostSource,
+	metricsv1.Metric_METRIC_HOST_STARTS:                   hostSource,
+	metricsv1.Metric_METRIC_HOST_FUNCTION_VCPUS:           hostSource,
+	metricsv1.Metric_METRIC_HOST_SANDBOX_VCPUS:            hostSource,
+	metricsv1.Metric_METRIC_HOST_FUNCTION_MEMORY_MIB:      hostSource,
+	metricsv1.Metric_METRIC_HOST_SANDBOX_MEMORY_MIB:       hostSource,
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P50: invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P95: invocationSource,
+	metricsv1.Metric_METRIC_INVOCATION_SUCCESS_RATE:       invocationSource,
+	metricsv1.Metric_METRIC_SANDBOX_COUNT:                 sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_VCPUS:                 sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_MIB:            sandboxSource,
+	metricsv1.Metric_METRIC_SANDBOX_DISK_MIB:              sandboxSource,
 }
 
 // metricExprs maps each metric onto its aggregate. Durations average the
 // phases that happened: nullif routes zero (phase never ran) through avg()'s
 // NULL-ignoring path.
 var metricExprs = map[metricsv1.Metric]string{
-	metricsv1.Metric_METRIC_INVOCATION_COUNT:            "count(*)",
-	metricsv1.Metric_METRIC_INVOCATION_ACQUIRE_DURATION: "avg(nullif(acquire_us, 0)) / 1000",
-	metricsv1.Metric_METRIC_INVOCATION_RUN_DURATION:     "avg(nullif(run_us, 0)) / 1000",
-	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:   "avg(nullif(total_us, 0)) / 1000",
-	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:      "sum(input_bytes)",
-	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:     "sum(output_bytes)",
-	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:           "avg(cpu_usage)",
-	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:   "avg(memory_used_bytes)",
-	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:  "max(memory_total_bytes)",
-	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:     "avg(disk_used_bytes)",
-	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:    "max(disk_total_bytes)",
+	metricsv1.Metric_METRIC_INVOCATION_COUNT:              "count(*)",
+	metricsv1.Metric_METRIC_INVOCATION_ACQUIRE_DURATION:   "avg(nullif(acquire_us, 0)) / 1000",
+	metricsv1.Metric_METRIC_INVOCATION_RUN_DURATION:       "avg(nullif(run_us, 0)) / 1000",
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION:     "avg(nullif(total_us, 0)) / 1000",
+	metricsv1.Metric_METRIC_INVOCATION_INPUT_BYTES:        "sum(input_bytes)",
+	metricsv1.Metric_METRIC_INVOCATION_OUTPUT_BYTES:       "sum(output_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE:             "avg(cpu_usage)",
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_USED_BYTES:     "avg(memory_used_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES:    "max(memory_total_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_DISK_USED_BYTES:       "avg(disk_used_bytes)",
+	metricsv1.Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES:      "max(disk_total_bytes)",
+	metricsv1.Metric_METRIC_HOST_VCPUS:                    gauge("vcpus"),
+	metricsv1.Metric_METRIC_HOST_VCPUS_BUSY:               gauge("vcpus_busy"),
+	metricsv1.Metric_METRIC_HOST_MEMORY_MIB:               gauge("memory_mib"),
+	metricsv1.Metric_METRIC_HOST_MEMORY_MIB_BUSY:          gauge("memory_mib_busy"),
+	metricsv1.Metric_METRIC_HOST_SLOTS:                    gauge("slots"),
+	metricsv1.Metric_METRIC_HOST_FUNCTION_SLOTS:           gauge("function_slots"),
+	metricsv1.Metric_METRIC_HOST_SANDBOX_SLOTS:            gauge("sandbox_slots"),
+	metricsv1.Metric_METRIC_HOST_ROOTFS_CACHE_BYTES:       gauge("rootfs_cache_bytes"),
+	metricsv1.Metric_METRIC_HOST_SAMPLES:                  "count(*)",
+	metricsv1.Metric_METRIC_HOST_STARTS:                   "count(DISTINCT started_at)",
+	metricsv1.Metric_METRIC_HOST_FUNCTION_VCPUS:           gauge("vcpus_busy - sandbox_vcpus"),
+	metricsv1.Metric_METRIC_HOST_SANDBOX_VCPUS:            gauge("sandbox_vcpus"),
+	metricsv1.Metric_METRIC_HOST_FUNCTION_MEMORY_MIB:      gauge("memory_mib_busy - sandbox_memory_mib"),
+	metricsv1.Metric_METRIC_HOST_SANDBOX_MEMORY_MIB:       gauge("sandbox_memory_mib"),
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P50: totalPercentile(0.5),
+	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P95: totalPercentile(0.95),
+	metricsv1.Metric_METRIC_INVOCATION_SUCCESS_RATE:       "avg(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END)::float8",
+	metricsv1.Metric_METRIC_SANDBOX_COUNT:                 sandboxGauge("1"),
+	metricsv1.Metric_METRIC_SANDBOX_VCPUS:                 sandboxGauge("vcpus"),
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_MIB:            sandboxGauge("memory_mib"),
+	metricsv1.Metric_METRIC_SANDBOX_DISK_MIB:              sandboxGauge("disk_mib"),
 }
 
 var granularityUnits = map[metricsv1.MetricGranularity]string{
@@ -123,7 +224,7 @@ func metricList(ms []metricsv1.Metric) ([]string, *metricSource, error) {
 			return nil, nil, fmt.Errorf("metrics: unsupported metric %s", m)
 		}
 		if src != nil && metricSources[m] != src {
-			return nil, nil, fmt.Errorf("metrics: invocation and sandbox metrics cannot share a query")
+			return nil, nil, fmt.Errorf("metrics: metrics of different kinds cannot share a query")
 		}
 		src = metricSources[m]
 		exprs[i] = expr
@@ -135,7 +236,10 @@ func metricList(ms []metricsv1.Metric) ([]string, *metricSource, error) {
 // columns are compared as text so wire tokens match without a cast.
 func (b *queryBuilder) where(q MetricsQuery, src *metricSource) string {
 	var s strings.Builder
-	fmt.Fprintf(&s, "WHERE tenant_id = %s AND %s >= %s AND %s < %s", b.arg(q.Tenant), src.timeColumn, b.arg(q.Since), src.timeColumn, b.arg(q.Until))
+	fmt.Fprintf(&s, "WHERE %s >= %s AND %s < %s", src.timeColumn, b.arg(q.Since), src.timeColumn, b.arg(q.Until))
+	if src.tenantColumn != "" {
+		fmt.Fprintf(&s, " AND %s = %s", src.tenantColumn, b.arg(q.Tenant))
+	}
 	for _, f := range q.Filters {
 		col, ok := src.dimensions[f.GetDimension()]
 		if !ok || len(f.GetValues()) == 0 {
@@ -176,6 +280,9 @@ func (s *Store) QueryAggregate(ctx context.Context, q MetricsQuery) ([]*metricsv
 	}
 	b := &queryBuilder{}
 	where := b.where(q, src)
+	exprs = withSamples(exprs, func() string {
+		return sampleCount(b.arg(q.Since)+"::timestamptz", fmt.Sprintf("least(%s::timestamptz, now())", b.arg(q.Until)))
+	})
 	key, grouped := keyExpr(q.GroupBy, src)
 	sql := fmt.Sprintf("SELECT %s AS key, %s FROM %s %s", key, strings.Join(exprs, ", "), src.table, where)
 	if grouped {
@@ -224,6 +331,11 @@ func (s *Store) QueryTimeseries(ctx context.Context, q TimeseriesQuery) ([]*metr
 	bucketFrom := fmt.Sprintf("date_trunc('%s', %s::timestamptz + %s) - %s", unit, b.arg(q.Since), tz, tz)
 	bucketTo := fmt.Sprintf("date_trunc('%s', (%s::timestamptz - interval '1 microsecond') + %s) - %s", unit, b.arg(q.Until), tz, tz)
 
+	exprs = withSamples(exprs, func() string {
+		from := fmt.Sprintf("greatest(bucket, %s::timestamptz)", b.arg(q.Since))
+		to := fmt.Sprintf("least(bucket + interval '1 %s', %s::timestamptz, now())", unit, b.arg(q.Until))
+		return sampleCount(from, to)
+	})
 	aggSelect := make([]string, len(exprs))
 	aggCols := make([]string, len(exprs))
 	for i, e := range exprs {

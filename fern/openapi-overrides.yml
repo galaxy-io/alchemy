@@ -84,6 +84,11 @@ paths:
       parameters: *connect_headers
       x-fern-sdk-group-name: ["function", "version"]
       x-fern-sdk-method-name: list
+  /functions.v1.FunctionsService/ListEvents:
+    post:
+      parameters: *connect_headers
+      x-fern-sdk-group-name: "event"
+      x-fern-sdk-method-name: list
   /functions.v1.FunctionsService/ListFunctions:
     post:
       parameters: *connect_headers

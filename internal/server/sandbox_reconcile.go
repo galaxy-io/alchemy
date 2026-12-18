@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
@@ -64,6 +65,7 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 				s.log.Warn("fail abandoned sandbox start", "sandbox_id", row.ID, "err", err)
 				return
 			}
+			s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_FAILED, failed, failed.StatusMessage)
 			s.stopAbandoned(ctx, failed)
 		}
 		return
@@ -80,16 +82,24 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 			return
 		}
 		if now.Sub(since) > sandboxHostGrace {
-			if err := s.store.SetSandboxLost(ctx, sqlcgen.SetSandboxLostParams{ID: row.ID, StatusMessage: "host " + row.Host + " is gone, and the disk with it", Was: row.Status, Host: row.Host}); err != nil {
+			why := "host " + row.Host + " is gone, and the disk with it"
+			n, err := s.store.SetSandboxLost(ctx, sqlcgen.SetSandboxLostParams{ID: row.ID, StatusMessage: why, Was: row.Status, Host: row.Host})
+			if n > 0 {
+				s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_LOST, row, why)
+			}
+			if err != nil {
 				s.log.Warn("mark sandbox lost", "sandbox_id", row.ID, "err", err)
 			}
 		}
 		return
 	}
 	if row.Status == sqlcgen.SandboxStatusRunning && !runs && now.Sub(row.UpdatedAt.Time) > sandboxUnlistedGrace {
-		if _, err := s.store.SetSandboxStopped(ctx, row.ID); err != nil {
+		stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
+		if err != nil {
 			s.log.Warn("mark sandbox stopped", "sandbox_id", row.ID, "err", err)
+			return
 		}
+		s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, stopped, "No longer running on its host")
 	}
 }
 

@@ -13,19 +13,25 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as AppAlchemyRouteRouteImport } from './routes/_app/_alchemy/route'
 import { Route as AppAlchemyIndexRouteImport } from './routes/_app/_alchemy/index'
 import { Route as AppAlchemySplatRouteImport } from './routes/_app/_alchemy/$'
-import { Route as AppAlchemyHostsRouteImport } from './routes/_app/_alchemy/hosts'
-import { Route as AppAlchemyInvocationsRouteImport } from './routes/_app/_alchemy/invocations'
-import { Route as AppAlchemyObservabilityRouteImport } from './routes/_app/_alchemy/observability'
 import { Route as AppAlchemyFunctionsIndexRouteImport } from './routes/_app/_alchemy/functions/index'
 import { Route as AppAlchemyFunctionsIdRouteImport } from './routes/_app/_alchemy/functions/$id'
+import { Route as AppAlchemyFunctionsEventsRouteImport } from './routes/_app/_alchemy/functions/events'
+import { Route as AppAlchemyFunctionsOverviewRouteImport } from './routes/_app/_alchemy/functions/overview'
+import { Route as AppAlchemyHostsIndexRouteImport } from './routes/_app/_alchemy/hosts/index'
+import { Route as AppAlchemyHostsIdRouteImport } from './routes/_app/_alchemy/hosts/$id'
 import { Route as AppAlchemySandboxesIndexRouteImport } from './routes/_app/_alchemy/sandboxes/index'
 import { Route as AppAlchemySandboxesIdRouteImport } from './routes/_app/_alchemy/sandboxes/$id'
+import { Route as AppAlchemySandboxesOverviewRouteImport } from './routes/_app/_alchemy/sandboxes/overview'
 import { Route as AppAlchemyFunctionsIdIndexRouteImport } from './routes/_app/_alchemy/functions/$id/index'
 import { Route as AppAlchemyFunctionsIdContractRouteImport } from './routes/_app/_alchemy/functions/$id/contract'
 import { Route as AppAlchemyFunctionsIdInvocationsRouteImport } from './routes/_app/_alchemy/functions/$id/invocations'
 import { Route as AppAlchemyFunctionsIdSettingsRouteImport } from './routes/_app/_alchemy/functions/$id/settings'
 import { Route as AppAlchemyFunctionsIdVersionsRouteImport } from './routes/_app/_alchemy/functions/$id/versions'
 import { Route as AppAlchemyFunctionsIdWorkbenchRouteImport } from './routes/_app/_alchemy/functions/$id/workbench'
+import { Route as AppAlchemyHostsIdIndexRouteImport } from './routes/_app/_alchemy/hosts/$id/index'
+import { Route as AppAlchemyHostsIdEventsRouteImport } from './routes/_app/_alchemy/hosts/$id/events'
+import { Route as AppAlchemyHostsIdFunctionsRouteImport } from './routes/_app/_alchemy/hosts/$id/functions'
+import { Route as AppAlchemyHostsIdSandboxesRouteImport } from './routes/_app/_alchemy/hosts/$id/sandboxes'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -45,21 +51,6 @@ const AppAlchemySplatRoute = AppAlchemySplatRouteImport.update({
   path: '/$',
   getParentRoute: () => AppAlchemyRouteRoute,
 } as any)
-const AppAlchemyHostsRoute = AppAlchemyHostsRouteImport.update({
-  id: '/hosts',
-  path: '/hosts',
-  getParentRoute: () => AppAlchemyRouteRoute,
-} as any)
-const AppAlchemyInvocationsRoute = AppAlchemyInvocationsRouteImport.update({
-  id: '/invocations',
-  path: '/invocations',
-  getParentRoute: () => AppAlchemyRouteRoute,
-} as any)
-const AppAlchemyObservabilityRoute = AppAlchemyObservabilityRouteImport.update({
-  id: '/observability',
-  path: '/observability',
-  getParentRoute: () => AppAlchemyRouteRoute,
-} as any)
 const AppAlchemyFunctionsIndexRoute =
   AppAlchemyFunctionsIndexRouteImport.update({
     id: '/functions/',
@@ -69,6 +60,28 @@ const AppAlchemyFunctionsIndexRoute =
 const AppAlchemyFunctionsIdRoute = AppAlchemyFunctionsIdRouteImport.update({
   id: '/functions/$id',
   path: '/functions/$id',
+  getParentRoute: () => AppAlchemyRouteRoute,
+} as any)
+const AppAlchemyFunctionsEventsRoute =
+  AppAlchemyFunctionsEventsRouteImport.update({
+    id: '/functions/events',
+    path: '/functions/events',
+    getParentRoute: () => AppAlchemyRouteRoute,
+  } as any)
+const AppAlchemyFunctionsOverviewRoute =
+  AppAlchemyFunctionsOverviewRouteImport.update({
+    id: '/functions/overview',
+    path: '/functions/overview',
+    getParentRoute: () => AppAlchemyRouteRoute,
+  } as any)
+const AppAlchemyHostsIndexRoute = AppAlchemyHostsIndexRouteImport.update({
+  id: '/hosts/',
+  path: '/hosts/',
+  getParentRoute: () => AppAlchemyRouteRoute,
+} as any)
+const AppAlchemyHostsIdRoute = AppAlchemyHostsIdRouteImport.update({
+  id: '/hosts/$id',
+  path: '/hosts/$id',
   getParentRoute: () => AppAlchemyRouteRoute,
 } as any)
 const AppAlchemySandboxesIndexRoute =
@@ -82,6 +95,12 @@ const AppAlchemySandboxesIdRoute = AppAlchemySandboxesIdRouteImport.update({
   path: '/sandboxes/$id',
   getParentRoute: () => AppAlchemyRouteRoute,
 } as any)
+const AppAlchemySandboxesOverviewRoute =
+  AppAlchemySandboxesOverviewRouteImport.update({
+    id: '/sandboxes/overview',
+    path: '/sandboxes/overview',
+    getParentRoute: () => AppAlchemyRouteRoute,
+  } as any)
 const AppAlchemyFunctionsIdIndexRoute =
   AppAlchemyFunctionsIdIndexRouteImport.update({
     id: '/',
@@ -118,113 +137,169 @@ const AppAlchemyFunctionsIdWorkbenchRoute =
     path: '/workbench',
     getParentRoute: () => AppAlchemyFunctionsIdRoute,
   } as any)
+const AppAlchemyHostsIdIndexRoute = AppAlchemyHostsIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAlchemyHostsIdRoute,
+} as any)
+const AppAlchemyHostsIdEventsRoute = AppAlchemyHostsIdEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AppAlchemyHostsIdRoute,
+} as any)
+const AppAlchemyHostsIdFunctionsRoute =
+  AppAlchemyHostsIdFunctionsRouteImport.update({
+    id: '/functions',
+    path: '/functions',
+    getParentRoute: () => AppAlchemyHostsIdRoute,
+  } as any)
+const AppAlchemyHostsIdSandboxesRoute =
+  AppAlchemyHostsIdSandboxesRouteImport.update({
+    id: '/sandboxes',
+    path: '/sandboxes',
+    getParentRoute: () => AppAlchemyHostsIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppAlchemyIndexRoute
   '/$': typeof AppAlchemySplatRoute
-  '/hosts': typeof AppAlchemyHostsRoute
-  '/invocations': typeof AppAlchemyInvocationsRoute
-  '/observability': typeof AppAlchemyObservabilityRoute
   '/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
+  '/functions/events': typeof AppAlchemyFunctionsEventsRoute
+  '/functions/overview': typeof AppAlchemyFunctionsOverviewRoute
+  '/hosts/$id': typeof AppAlchemyHostsIdRouteWithChildren
   '/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
+  '/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
   '/functions/': typeof AppAlchemyFunctionsIndexRoute
+  '/hosts/': typeof AppAlchemyHostsIndexRoute
   '/sandboxes/': typeof AppAlchemySandboxesIndexRoute
   '/functions/$id/contract': typeof AppAlchemyFunctionsIdContractRoute
   '/functions/$id/invocations': typeof AppAlchemyFunctionsIdInvocationsRoute
   '/functions/$id/settings': typeof AppAlchemyFunctionsIdSettingsRoute
   '/functions/$id/versions': typeof AppAlchemyFunctionsIdVersionsRoute
   '/functions/$id/workbench': typeof AppAlchemyFunctionsIdWorkbenchRoute
+  '/hosts/$id/events': typeof AppAlchemyHostsIdEventsRoute
+  '/hosts/$id/functions': typeof AppAlchemyHostsIdFunctionsRoute
+  '/hosts/$id/sandboxes': typeof AppAlchemyHostsIdSandboxesRoute
   '/functions/$id/': typeof AppAlchemyFunctionsIdIndexRoute
+  '/hosts/$id/': typeof AppAlchemyHostsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppAlchemyIndexRoute
   '/$': typeof AppAlchemySplatRoute
-  '/hosts': typeof AppAlchemyHostsRoute
-  '/invocations': typeof AppAlchemyInvocationsRoute
-  '/observability': typeof AppAlchemyObservabilityRoute
+  '/functions/events': typeof AppAlchemyFunctionsEventsRoute
+  '/functions/overview': typeof AppAlchemyFunctionsOverviewRoute
   '/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
+  '/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
   '/functions': typeof AppAlchemyFunctionsIndexRoute
+  '/hosts': typeof AppAlchemyHostsIndexRoute
   '/sandboxes': typeof AppAlchemySandboxesIndexRoute
   '/functions/$id/contract': typeof AppAlchemyFunctionsIdContractRoute
   '/functions/$id/invocations': typeof AppAlchemyFunctionsIdInvocationsRoute
   '/functions/$id/settings': typeof AppAlchemyFunctionsIdSettingsRoute
   '/functions/$id/versions': typeof AppAlchemyFunctionsIdVersionsRoute
   '/functions/$id/workbench': typeof AppAlchemyFunctionsIdWorkbenchRoute
+  '/hosts/$id/events': typeof AppAlchemyHostsIdEventsRoute
+  '/hosts/$id/functions': typeof AppAlchemyHostsIdFunctionsRoute
+  '/hosts/$id/sandboxes': typeof AppAlchemyHostsIdSandboxesRoute
   '/functions/$id': typeof AppAlchemyFunctionsIdIndexRoute
+  '/hosts/$id': typeof AppAlchemyHostsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteRouteWithChildren
   '/_app/_alchemy': typeof AppAlchemyRouteRouteWithChildren
   '/_app/_alchemy/$': typeof AppAlchemySplatRoute
-  '/_app/_alchemy/hosts': typeof AppAlchemyHostsRoute
-  '/_app/_alchemy/invocations': typeof AppAlchemyInvocationsRoute
-  '/_app/_alchemy/observability': typeof AppAlchemyObservabilityRoute
   '/_app/_alchemy/': typeof AppAlchemyIndexRoute
   '/_app/_alchemy/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
+  '/_app/_alchemy/functions/events': typeof AppAlchemyFunctionsEventsRoute
+  '/_app/_alchemy/functions/overview': typeof AppAlchemyFunctionsOverviewRoute
+  '/_app/_alchemy/hosts/$id': typeof AppAlchemyHostsIdRouteWithChildren
   '/_app/_alchemy/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
+  '/_app/_alchemy/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
   '/_app/_alchemy/functions/': typeof AppAlchemyFunctionsIndexRoute
+  '/_app/_alchemy/hosts/': typeof AppAlchemyHostsIndexRoute
   '/_app/_alchemy/sandboxes/': typeof AppAlchemySandboxesIndexRoute
   '/_app/_alchemy/functions/$id/contract': typeof AppAlchemyFunctionsIdContractRoute
   '/_app/_alchemy/functions/$id/invocations': typeof AppAlchemyFunctionsIdInvocationsRoute
   '/_app/_alchemy/functions/$id/settings': typeof AppAlchemyFunctionsIdSettingsRoute
   '/_app/_alchemy/functions/$id/versions': typeof AppAlchemyFunctionsIdVersionsRoute
   '/_app/_alchemy/functions/$id/workbench': typeof AppAlchemyFunctionsIdWorkbenchRoute
+  '/_app/_alchemy/hosts/$id/events': typeof AppAlchemyHostsIdEventsRoute
+  '/_app/_alchemy/hosts/$id/functions': typeof AppAlchemyHostsIdFunctionsRoute
+  '/_app/_alchemy/hosts/$id/sandboxes': typeof AppAlchemyHostsIdSandboxesRoute
   '/_app/_alchemy/functions/$id/': typeof AppAlchemyFunctionsIdIndexRoute
+  '/_app/_alchemy/hosts/$id/': typeof AppAlchemyHostsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/$'
-    | '/hosts'
-    | '/invocations'
-    | '/observability'
     | '/functions/$id'
+    | '/functions/events'
+    | '/functions/overview'
+    | '/hosts/$id'
     | '/sandboxes/$id'
+    | '/sandboxes/overview'
     | '/functions/'
+    | '/hosts/'
     | '/sandboxes/'
     | '/functions/$id/contract'
     | '/functions/$id/invocations'
     | '/functions/$id/settings'
     | '/functions/$id/versions'
     | '/functions/$id/workbench'
+    | '/hosts/$id/events'
+    | '/hosts/$id/functions'
+    | '/hosts/$id/sandboxes'
     | '/functions/$id/'
+    | '/hosts/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
-    | '/hosts'
-    | '/invocations'
-    | '/observability'
+    | '/functions/events'
+    | '/functions/overview'
     | '/sandboxes/$id'
+    | '/sandboxes/overview'
     | '/functions'
+    | '/hosts'
     | '/sandboxes'
     | '/functions/$id/contract'
     | '/functions/$id/invocations'
     | '/functions/$id/settings'
     | '/functions/$id/versions'
     | '/functions/$id/workbench'
+    | '/hosts/$id/events'
+    | '/hosts/$id/functions'
+    | '/hosts/$id/sandboxes'
     | '/functions/$id'
+    | '/hosts/$id'
   id:
     | '__root__'
     | '/_app'
     | '/_app/_alchemy'
     | '/_app/_alchemy/$'
-    | '/_app/_alchemy/hosts'
-    | '/_app/_alchemy/invocations'
-    | '/_app/_alchemy/observability'
     | '/_app/_alchemy/'
     | '/_app/_alchemy/functions/$id'
+    | '/_app/_alchemy/functions/events'
+    | '/_app/_alchemy/functions/overview'
+    | '/_app/_alchemy/hosts/$id'
     | '/_app/_alchemy/sandboxes/$id'
+    | '/_app/_alchemy/sandboxes/overview'
     | '/_app/_alchemy/functions/'
+    | '/_app/_alchemy/hosts/'
     | '/_app/_alchemy/sandboxes/'
     | '/_app/_alchemy/functions/$id/contract'
     | '/_app/_alchemy/functions/$id/invocations'
     | '/_app/_alchemy/functions/$id/settings'
     | '/_app/_alchemy/functions/$id/versions'
     | '/_app/_alchemy/functions/$id/workbench'
+    | '/_app/_alchemy/hosts/$id/events'
+    | '/_app/_alchemy/hosts/$id/functions'
+    | '/_app/_alchemy/hosts/$id/sandboxes'
     | '/_app/_alchemy/functions/$id/'
+    | '/_app/_alchemy/hosts/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -261,27 +336,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAlchemySplatRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
     }
-    '/_app/_alchemy/hosts': {
-      id: '/_app/_alchemy/hosts'
-      path: '/hosts'
-      fullPath: '/hosts'
-      preLoaderRoute: typeof AppAlchemyHostsRouteImport
-      parentRoute: typeof AppAlchemyRouteRoute
-    }
-    '/_app/_alchemy/invocations': {
-      id: '/_app/_alchemy/invocations'
-      path: '/invocations'
-      fullPath: '/invocations'
-      preLoaderRoute: typeof AppAlchemyInvocationsRouteImport
-      parentRoute: typeof AppAlchemyRouteRoute
-    }
-    '/_app/_alchemy/observability': {
-      id: '/_app/_alchemy/observability'
-      path: '/observability'
-      fullPath: '/observability'
-      preLoaderRoute: typeof AppAlchemyObservabilityRouteImport
-      parentRoute: typeof AppAlchemyRouteRoute
-    }
     '/_app/_alchemy/functions/': {
       id: '/_app/_alchemy/functions/'
       path: '/functions'
@@ -296,6 +350,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAlchemyFunctionsIdRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
     }
+    '/_app/_alchemy/functions/events': {
+      id: '/_app/_alchemy/functions/events'
+      path: '/functions/events'
+      fullPath: '/functions/events'
+      preLoaderRoute: typeof AppAlchemyFunctionsEventsRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/functions/overview': {
+      id: '/_app/_alchemy/functions/overview'
+      path: '/functions/overview'
+      fullPath: '/functions/overview'
+      preLoaderRoute: typeof AppAlchemyFunctionsOverviewRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/hosts/': {
+      id: '/_app/_alchemy/hosts/'
+      path: '/hosts'
+      fullPath: '/hosts/'
+      preLoaderRoute: typeof AppAlchemyHostsIndexRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/hosts/$id': {
+      id: '/_app/_alchemy/hosts/$id'
+      path: '/hosts/$id'
+      fullPath: '/hosts/$id'
+      preLoaderRoute: typeof AppAlchemyHostsIdRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
     '/_app/_alchemy/sandboxes/': {
       id: '/_app/_alchemy/sandboxes/'
       path: '/sandboxes'
@@ -308,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/sandboxes/$id'
       fullPath: '/sandboxes/$id'
       preLoaderRoute: typeof AppAlchemySandboxesIdRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/sandboxes/overview': {
+      id: '/_app/_alchemy/sandboxes/overview'
+      path: '/sandboxes/overview'
+      fullPath: '/sandboxes/overview'
+      preLoaderRoute: typeof AppAlchemySandboxesOverviewRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
     }
     '/_app/_alchemy/functions/$id/': {
@@ -352,6 +441,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAlchemyFunctionsIdWorkbenchRouteImport
       parentRoute: typeof AppAlchemyFunctionsIdRoute
     }
+    '/_app/_alchemy/hosts/$id/': {
+      id: '/_app/_alchemy/hosts/$id/'
+      path: '/'
+      fullPath: '/hosts/$id/'
+      preLoaderRoute: typeof AppAlchemyHostsIdIndexRouteImport
+      parentRoute: typeof AppAlchemyHostsIdRoute
+    }
+    '/_app/_alchemy/hosts/$id/events': {
+      id: '/_app/_alchemy/hosts/$id/events'
+      path: '/events'
+      fullPath: '/hosts/$id/events'
+      preLoaderRoute: typeof AppAlchemyHostsIdEventsRouteImport
+      parentRoute: typeof AppAlchemyHostsIdRoute
+    }
+    '/_app/_alchemy/hosts/$id/functions': {
+      id: '/_app/_alchemy/hosts/$id/functions'
+      path: '/functions'
+      fullPath: '/hosts/$id/functions'
+      preLoaderRoute: typeof AppAlchemyHostsIdFunctionsRouteImport
+      parentRoute: typeof AppAlchemyHostsIdRoute
+    }
+    '/_app/_alchemy/hosts/$id/sandboxes': {
+      id: '/_app/_alchemy/hosts/$id/sandboxes'
+      path: '/sandboxes'
+      fullPath: '/hosts/$id/sandboxes'
+      preLoaderRoute: typeof AppAlchemyHostsIdSandboxesRouteImport
+      parentRoute: typeof AppAlchemyHostsIdRoute
+    }
   }
 }
 
@@ -378,27 +495,48 @@ const AppAlchemyFunctionsIdRouteWithChildren =
     AppAlchemyFunctionsIdRouteChildren,
   )
 
+interface AppAlchemyHostsIdRouteChildren {
+  AppAlchemyHostsIdEventsRoute: typeof AppAlchemyHostsIdEventsRoute
+  AppAlchemyHostsIdFunctionsRoute: typeof AppAlchemyHostsIdFunctionsRoute
+  AppAlchemyHostsIdSandboxesRoute: typeof AppAlchemyHostsIdSandboxesRoute
+  AppAlchemyHostsIdIndexRoute: typeof AppAlchemyHostsIdIndexRoute
+}
+
+const AppAlchemyHostsIdRouteChildren: AppAlchemyHostsIdRouteChildren = {
+  AppAlchemyHostsIdEventsRoute: AppAlchemyHostsIdEventsRoute,
+  AppAlchemyHostsIdFunctionsRoute: AppAlchemyHostsIdFunctionsRoute,
+  AppAlchemyHostsIdSandboxesRoute: AppAlchemyHostsIdSandboxesRoute,
+  AppAlchemyHostsIdIndexRoute: AppAlchemyHostsIdIndexRoute,
+}
+
+const AppAlchemyHostsIdRouteWithChildren =
+  AppAlchemyHostsIdRoute._addFileChildren(AppAlchemyHostsIdRouteChildren)
+
 interface AppAlchemyRouteRouteChildren {
   AppAlchemySplatRoute: typeof AppAlchemySplatRoute
-  AppAlchemyHostsRoute: typeof AppAlchemyHostsRoute
-  AppAlchemyInvocationsRoute: typeof AppAlchemyInvocationsRoute
-  AppAlchemyObservabilityRoute: typeof AppAlchemyObservabilityRoute
   AppAlchemyIndexRoute: typeof AppAlchemyIndexRoute
   AppAlchemyFunctionsIdRoute: typeof AppAlchemyFunctionsIdRouteWithChildren
+  AppAlchemyFunctionsEventsRoute: typeof AppAlchemyFunctionsEventsRoute
+  AppAlchemyFunctionsOverviewRoute: typeof AppAlchemyFunctionsOverviewRoute
+  AppAlchemyHostsIdRoute: typeof AppAlchemyHostsIdRouteWithChildren
   AppAlchemySandboxesIdRoute: typeof AppAlchemySandboxesIdRoute
+  AppAlchemySandboxesOverviewRoute: typeof AppAlchemySandboxesOverviewRoute
   AppAlchemyFunctionsIndexRoute: typeof AppAlchemyFunctionsIndexRoute
+  AppAlchemyHostsIndexRoute: typeof AppAlchemyHostsIndexRoute
   AppAlchemySandboxesIndexRoute: typeof AppAlchemySandboxesIndexRoute
 }
 
 const AppAlchemyRouteRouteChildren: AppAlchemyRouteRouteChildren = {
   AppAlchemySplatRoute: AppAlchemySplatRoute,
-  AppAlchemyHostsRoute: AppAlchemyHostsRoute,
-  AppAlchemyInvocationsRoute: AppAlchemyInvocationsRoute,
-  AppAlchemyObservabilityRoute: AppAlchemyObservabilityRoute,
   AppAlchemyIndexRoute: AppAlchemyIndexRoute,
   AppAlchemyFunctionsIdRoute: AppAlchemyFunctionsIdRouteWithChildren,
+  AppAlchemyFunctionsEventsRoute: AppAlchemyFunctionsEventsRoute,
+  AppAlchemyFunctionsOverviewRoute: AppAlchemyFunctionsOverviewRoute,
+  AppAlchemyHostsIdRoute: AppAlchemyHostsIdRouteWithChildren,
   AppAlchemySandboxesIdRoute: AppAlchemySandboxesIdRoute,
+  AppAlchemySandboxesOverviewRoute: AppAlchemySandboxesOverviewRoute,
   AppAlchemyFunctionsIndexRoute: AppAlchemyFunctionsIndexRoute,
+  AppAlchemyHostsIndexRoute: AppAlchemyHostsIndexRoute,
   AppAlchemySandboxesIndexRoute: AppAlchemySandboxesIndexRoute,
 }
 

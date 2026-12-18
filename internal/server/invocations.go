@@ -86,17 +86,21 @@ func (s *Service) ListInvocations(ctx context.Context, req *connect.Request[func
 	if functionIDs == nil {
 		functionIDs = []string{}
 	}
+	hosts := req.Msg.GetHosts()
+	if hosts == nil {
+		hosts = []string{}
+	}
 	since, until := nullMillis(req.Msg.GetSinceMs()), nullMillis(req.Msg.GetUntilMs())
 
 	rows, err := s.store.ListInvocations(ctx, sqlcgen.ListInvocationsParams{
-		TenantID: tenant, FunctionIds: functionIDs, Statuses: statuses, StartKinds: startKinds,
+		TenantID: tenant, FunctionIds: functionIDs, Statuses: statuses, StartKinds: startKinds, Hosts: hosts,
 		Since: since, Until: until, RowLimit: pg.limit, RowOffset: pg.offset,
 	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	total, err := s.store.CountInvocations(ctx, sqlcgen.CountInvocationsParams{
-		TenantID: tenant, FunctionIds: functionIDs, Statuses: statuses, StartKinds: startKinds,
+		TenantID: tenant, FunctionIds: functionIDs, Statuses: statuses, StartKinds: startKinds, Hosts: hosts,
 		Since: since, Until: until,
 	})
 	if err != nil {

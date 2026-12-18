@@ -28,10 +28,11 @@ import { formatCount, formatMillis, formatRatio } from "@/utils/format";
 interface FunctionCardProps {
   alchemyFunction: AlchemyFunction;
   metrics: FunctionCardMetrics | undefined;
+  hosts: string[];
   runtimes: Runtime[];
 }
 
-const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, runtimes }) => {
+const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, hosts, runtimes }) => {
   const navigate = useAlchemyNavigate();
   const currentVersion = getFunctionCurrentVersion(alchemyFunction);
   const runtime = getFunctionVersionRuntime(runtimes, currentVersion);
@@ -53,13 +54,13 @@ const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, runtime
       ariaLabel={alchemyFunction.name}
       isInteractive
       onClick={handleOpen}
-      actions={<FunctionVersionChip version={currentVersion?.version} size={ChipSize.X_SMALL} />}
+      actions={<FunctionVersionChip version={currentVersion?.version} size={ChipSize.SMALL} />}
       footer={<FunctionCardRecentInvocations functionId={alchemyFunction.id} />}
     >
       <Flex direction={FlexDirection.COLUMN} gap={12}>
         <Box minHeight={FUNCTION_CARD_DESCRIPTION_HEIGHT}>
           <Text
-            size={TextSize.BODY_SM}
+            size={TextSize.BODY_MD}
             variant={alchemyFunction.description ? TextVariant.SECONDARY : TextVariant.TERTIARY}
             lineClamp={2}
           >
@@ -70,6 +71,7 @@ const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, runtime
           <Stat label="Last 24 hours" value={formatCount(metrics?.count ?? 0)} />
           <Stat label="Success" value={formatRatio(metrics?.successRatio)} />
           <Stat label="Avg" value={formatMillis(metrics?.meanDurationMs)} />
+          <Stat label="Hosts" value={hosts.join(", ") || EMPTY_VALUE} />
         </Flex>
       </Flex>
     </Widget>

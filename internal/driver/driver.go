@@ -5,6 +5,7 @@ package driver
 import (
 	"context"
 	"io"
+	"time"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
@@ -142,6 +143,17 @@ type HostInfo struct {
 	Kernel             string
 	RootfsCacheBytes   int64
 	RootfsCacheImages  int32
+	// Images are the root filesystems in the cache, largest first.
+	Images []CachedImage
+}
+
+// CachedImage is one root filesystem in the cache.
+type CachedImage struct {
+	Digest    string
+	SizeBytes int64
+	UsedAt    time.Time
+	// IsBuilder marks the image the driver builds others in.
+	IsBuilder bool
 }
 
 // SupervisorProtocol maps the public protocol enum onto the supervisor's.

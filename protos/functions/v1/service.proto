@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package functions.v1;
 
+import "functions/v1/events.proto";
 import "functions/v1/functions.proto";
 import "functions/v1/host.proto";
 import "functions/v1/invocations.proto";
@@ -54,6 +55,9 @@ service FunctionsService {
   // Invocations; the persisted record of every Invoke, newest first.
   rpc GetInvocation(GetInvocationRequest) returns (GetInvocationResponse);
   rpc ListInvocations(ListInvocationsRequest) returns (ListInvocationsResponse);
+
+  // Events; invocations together with what changed around them.
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 
   // Logs; an invocation's stderr, live while it runs and kept after.
   rpc GetInvocationLogs(GetInvocationLogsRequest) returns (stream GetInvocationLogsResponse);

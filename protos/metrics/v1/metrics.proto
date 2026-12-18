@@ -33,6 +33,35 @@ enum Metric {
   METRIC_SANDBOX_MEMORY_TOTAL_BYTES = 9;
   METRIC_SANDBOX_DISK_USED_BYTES = 10;
   METRIC_SANDBOX_DISK_TOTAL_BYTES = 11;
+  // The host metrics are what live hosts reported, a mean over the bucket of
+  // the total across the hosts in each group.
+  METRIC_HOST_VCPUS = 12;
+  METRIC_HOST_VCPUS_BUSY = 13;
+  METRIC_HOST_MEMORY_MIB = 14;
+  METRIC_HOST_MEMORY_MIB_BUSY = 15;
+  METRIC_HOST_SLOTS = 16;
+  METRIC_HOST_FUNCTION_SLOTS = 17;
+  METRIC_HOST_SANDBOX_SLOTS = 18;
+  METRIC_HOST_ROOTFS_CACHE_BYTES = 19;
+  // How many samples the hosts sent, 0 for a bucket they were down.
+  METRIC_HOST_SAMPLES = 20;
+  // How many times the hosts started, more than 1 when one restarted.
+  METRIC_HOST_STARTS = 21;
+  METRIC_HOST_FUNCTION_VCPUS = 22;
+  METRIC_HOST_SANDBOX_VCPUS = 23;
+  METRIC_HOST_FUNCTION_MEMORY_MIB = 24;
+  METRIC_HOST_SANDBOX_MEMORY_MIB = 25;
+  // Percentiles of the total duration, in milliseconds.
+  METRIC_INVOCATION_TOTAL_DURATION_P50 = 26;
+  METRIC_INVOCATION_TOTAL_DURATION_P95 = 27;
+  // The share of invocations that succeeded, 0 to 1.
+  METRIC_INVOCATION_SUCCESS_RATE = 28;
+  // What running sandboxes hold, a mean over the bucket of the total across
+  // the sandboxes in each group.
+  METRIC_SANDBOX_COUNT = 29;
+  METRIC_SANDBOX_VCPUS = 30;
+  METRIC_SANDBOX_MEMORY_MIB = 31;
+  METRIC_SANDBOX_DISK_MIB = 32;
 }
 
 // MetricDimension names an invocations column usable for grouping and
@@ -45,6 +74,8 @@ enum MetricDimension {
   METRIC_DIMENSION_STATUS = 3;
   METRIC_DIMENSION_START_KIND = 4;
   METRIC_DIMENSION_SANDBOX_ID = 5; // sandbox metrics only
+  METRIC_DIMENSION_HOST = 6;
+  METRIC_DIMENSION_INSTANCE_ID = 7; // invocation metrics only
 }
 
 // MetricGranularity is the bucket width for timeseries queries.

@@ -9,12 +9,14 @@ SELECT * FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted;
 -- name: ListSandboxes :many
 SELECT * FROM sandboxes
 WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%')
+  AND (sqlc.arg('host')::text = '' OR host = sqlc.arg('host'))
 ORDER BY created_at, id
 LIMIT sqlc.arg('row_limit') OFFSET sqlc.arg('row_offset');
 
 -- name: CountSandboxes :one
 SELECT count(*) FROM sandboxes
-WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%');
+WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%')
+  AND (sqlc.arg('host')::text = '' OR host = sqlc.arg('host'));
 
 -- name: ClaimSandboxStart :one
 -- Moves a stopped or failed sandbox to starting, so one caller starts it.
@@ -49,7 +51,7 @@ SET status = 'stopped', stopped_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running'
 RETURNING *;
 
--- name: SetSandboxLost :exec
+-- name: SetSandboxLost :execrows
 UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()
 WHERE id = $1 AND status = sqlc.arg('was')::sandbox_status AND host = sqlc.arg('host');
@@ -73,9 +75,10 @@ SELECT count(*) FROM sandboxes WHERE NOT is_deleted AND status IN ('starting', '
 -- One sample per sandbox and moment, whichever server took it.
 INSERT INTO sandbox_metrics (
   sandbox_id, tenant_id, sampled_at, cpu_usage,
-  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes
+  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes,
+  host, vcpus, memory_mib, disk_mib
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (sandbox_id, sampled_at) DO NOTHING;
 
 -- name: DeleteSandboxMetricsBefore :exec

@@ -9,11 +9,12 @@ import Menu, { MenuItem, MenuItemVariant } from "@galaxy-io/dls/menu/Menu";
 
 import { type Sandbox, SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
-import SandboxDeleteDialog from "@/pages/sandboxes/components/SandboxDeleteDialog";
+import { SANDBOX_STARTABLE_STATUSES } from "@/components/sandboxes/constants";
+import { useSandboxActions } from "@/components/sandboxes/hooks/useSandboxActions";
+import SandboxDeleteDialog from "@/components/sandboxes/SandboxDeleteDialog";
+import SandboxStatusLabel from "@/components/sandboxes/SandboxStatusLabel";
+
 import SandboxStartButton from "@/pages/sandboxes/components/SandboxStartButton";
-import SandboxStatusLabel from "@/pages/sandboxes/components/SandboxStatusLabel";
-import { SANDBOX_STARTABLE_STATUSES } from "@/pages/sandboxes/constants";
-import { useSandboxActions } from "@/pages/sandboxes/hooks/useSandboxActions";
 
 import { useAlchemyNavigate } from "@/module/hooks";
 import { AlchemyPath } from "@/module/paths";

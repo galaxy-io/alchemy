@@ -9,6 +9,7 @@
 package firecracker
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -23,6 +24,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -284,7 +286,9 @@ func (d *Driver) start(ctx context.Context, a *driver.Artifact, extra map[string
 	if err != nil {
 		return nil, err
 	}
-	links := map[string]string{d.rootfsPath(a.Digest): jailRootfs}
+	rootfs := d.rootfsPath(a.Digest)
+	d.markUsed(rootfs)
+	links := map[string]string{rootfs: jailRootfs}
 	if layers := d.layersPath(a.Layers); layers != "" {
 		links[layers] = jailLayers
 	}
@@ -599,10 +603,17 @@ func (d *Driver) Info(ctx context.Context) driver.HostInfo {
 				info.RootfsCacheBytes += fi.Size()
 				if dir == d.rootfsDir() {
 					info.RootfsCacheImages++
+					digest := d.rootfsDigest(e.Name())
+					info.Images = append(info.Images, driver.CachedImage{
+						Digest: digest, SizeBytes: fi.Size(), UsedAt: fi.ModTime(), IsBuilder: digest == builderDigest,
+					})
 				}
 			}
 		}
 	}
+	slices.SortFunc(info.Images, func(a, b driver.CachedImage) int {
+		return cmp.Or(cmp.Compare(b.SizeBytes, a.SizeBytes), cmp.Compare(a.Digest, b.Digest))
+	})
 	return info
 }
 

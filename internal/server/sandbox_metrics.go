@@ -10,12 +10,13 @@ import (
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
+	"github.com/galaxy-io/alchemy/datastore/postgres"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 )
 
 const (
 	// sandboxMetricsInterval is how often every running sandbox is sampled.
-	sandboxMetricsInterval = 30 * time.Second
+	sandboxMetricsInterval = postgres.SandboxSampleInterval
 	// sandboxMetricsTimeout is how long one sandbox may take to answer.
 	sandboxMetricsTimeout = 5 * time.Second
 	// sandboxMetricsRetention is how long samples are kept.
@@ -85,5 +86,9 @@ func (s *Service) sampleSandbox(streams *http.Client, addr string, row *sqlcgen.
 		MemoryTotalBytes: int64(stats.GetMemoryTotalBytes()), //nolint:gosec // far below the limit
 		DiskUsedBytes:    int64(stats.GetDiskUsedBytes()),    //nolint:gosec // far below the limit
 		DiskTotalBytes:   int64(stats.GetDiskTotalBytes()),   //nolint:gosec // far below the limit
+		Host:             row.Host,
+		Vcpus:            row.Vcpus,
+		MemoryMib:        row.MemoryMib,
+		DiskMib:          row.DiskMib,
 	})
 }

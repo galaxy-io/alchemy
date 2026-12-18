@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package functions.v1;
+
+import "functions/v1/invocations.proto";
+import "functions/v1/pagination.proto";
+
+// EventKind is what happened, to a function, a sandbox or a host.
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_INVOCATION = 1;
+  EVENT_KIND_FUNCTION_CREATED = 2;
+  EVENT_KIND_FUNCTION_UPDATED = 3;
+  EVENT_KIND_FUNCTION_DELETED = 4;
+  EVENT_KIND_VERSION_READY = 5;
+  EVENT_KIND_VERSION_FAILED = 6;
+  EVENT_KIND_INSTANCE_STARTED = 7;
+  EVENT_KIND_INSTANCE_RELEASED = 8;
+  EVENT_KIND_SANDBOX_STARTED = 9;
+  EVENT_KIND_SANDBOX_STOPPED = 10;
+  EVENT_KIND_SANDBOX_FAILED = 11;
+  EVENT_KIND_SANDBOX_LOST = 12;
+  EVENT_KIND_SANDBOX_DELETED = 13;
+  EVENT_KIND_HOST_JOINED = 14;
+  EVENT_KIND_HOST_MEMORY_HIGH = 15;
+  EVENT_KIND_IMAGE_CACHED = 16;
+}
+
+// Event is one thing that happened. An INVOCATION's id is the invocation's,
+// and only it has a status.
+message Event {
+  string id = 1;
+  EventKind kind = 2;
+  int64 created_at = 3;
+  string host = 4;
+  string function_id = 5;
+  int64 version = 6;
+  string sandbox_id = 7;
+  // workload is the name of the function or sandbox, empty for a host's own.
+  string workload = 8;
+  InvocationStatus status = 9;
+  StartKind start_kind = 10;
+  int64 duration_us = 11;
+  // detail says more in a few words, such as an error or what changed.
+  string detail = 12;
+  // tenant_id is empty for a host's own events, which every tenant sees.
+  string tenant_id = 13;
+}
+
+message ListEventsRequest {
+  // Empty lists match everything. statuses leaves only invocations.
+  repeated EventKind kinds = 1;
+  repeated string hosts = 2;
+  repeated string function_ids = 3;
+  repeated InvocationStatus statuses = 4;
+  int64 since_ms = 5;
+  // search matches the start of an id, or part of a workload or detail.
+  string search = 6;
+  PaginationRequest pagination = 7;
+}
+
+message ListEventsResponse {
+  // Newest first.
+  repeated Event events = 1;
+  PaginationResponse pagination = 2;
+}

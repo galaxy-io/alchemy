@@ -193,6 +193,7 @@ message ListInvocationsRequest {
   PaginationRequest pagination = 4;
   int64 since_ms = 5;
   int64 until_ms = 6;
+  repeated string hosts = 7;
 }
 
 message ListInvocationsResponse {

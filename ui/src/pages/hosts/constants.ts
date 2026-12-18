@@ -1,29 +1,131 @@
 import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
+import type { PaletteColor } from "@galaxy-io/dls/theme/tokens/types";
 
-import { InstanceStatus } from "@/gen/functions/v1/host_pb";
+import type { EventKind } from "@/gen/functions/v1/events_pb";
+import { HostImageKind, InstanceStatus } from "@/gen/functions/v1/host_pb";
+import { Metric } from "@/gen/metrics/v1/metrics_pb";
+
+import { HOST_EVENT_KINDS, SANDBOX_EVENT_KINDS } from "@/components/events/constants";
+import { MetricGroup } from "@/components/metrics/types";
+
+import {
+  HostsActivityFilter,
+  HostsHealth,
+  HostsSlotKind,
+  HostsUptimeState,
+  HostsWorkloadFilter,
+} from "@/pages/hosts/types";
 
 import type { StatusTone } from "@/types";
 
-export const HOSTS_CARD_WIDTH = 480;
-export const HOSTS_SECTION_HEADER_HEIGHT = 40;
-export const HOSTS_CARD_STATS_COLUMNS = "repeat(4, minmax(0, 1fr))";
-export const HOSTS_CARD_USAGE_COLUMNS = "repeat(2, minmax(0, 1fr))";
+const HOSTS_CARD_MIN_WIDTH = 320;
+const HOSTS_CARDS_PER_VIEW = 3;
+export const HOSTS_CARD_GAP = 12;
+export const HOSTS_CARD_WIDTH = `max(${HOSTS_CARD_MIN_WIDTH}px, calc((100% - ${HOSTS_CARD_GAP * (HOSTS_CARDS_PER_VIEW - 1)}px) / ${HOSTS_CARDS_PER_VIEW}))`;
+export const HOSTS_CARD_FOOTER_COLUMNS = "repeat(2, minmax(0, 1fr))";
 export const HOSTS_SLOT_HEIGHT = 20;
 export const HOSTS_PERCENT = 100;
-export const HOSTS_FIRECRACKER_PREFIX = /^firecracker\s+/i;
+export const HOSTS_UPTIME_UNITS = 2;
+export const HOSTS_UPTIME_STEP_MS = 1000;
+export const HOSTS_USAGE_WARNING_PERCENT = 80;
+export const HOSTS_CHART_HEIGHT = 120;
+export const HOSTS_CHART_ALL_LABEL = "All hosts";
+export const HOSTS_CHART_WORKLOADS_KEY = "workloads";
+export const HOSTS_UPTIME_HOURS = 24;
+export const HOSTS_STRIP_HEIGHT = 14;
+export const HOST_CHART_HEIGHT = 160;
+export const HOSTS_DEFAULT_VCPU_GROUP: MetricGroup = MetricGroup.HOST;
+export const HOSTS_DEFAULT_MEMORY_GROUP: MetricGroup = MetricGroup.NONE;
+export const HOSTS_DEFAULT_WORKLOADS_GROUP: MetricGroup = MetricGroup.TYPE;
+export const HOST_DEFAULT_VCPU_GROUP: MetricGroup = MetricGroup.TYPE;
+export const HOST_DEFAULT_MEMORY_GROUP: MetricGroup = MetricGroup.NONE;
+export const HOST_DEFAULT_SLOTS_GROUP: MetricGroup = MetricGroup.TYPE;
+export const HOST_DEFAULT_WORKLOAD_FILTER: HostsWorkloadFilter = HostsWorkloadFilter.ALL;
+export const HOST_DEFAULT_ACTIVITY_FILTER: HostsActivityFilter = HostsActivityFilter.ALL;
+
+export const HOSTS_HOST_GROUPS = [MetricGroup.HOST];
+export const HOSTS_WORKLOADS_GROUPS = [MetricGroup.TYPE, MetricGroup.HOST];
+export const HOST_TYPE_GROUPS = [MetricGroup.TYPE];
+
+export const HOSTS_SLOT_METRICS = [Metric.HOST_FUNCTION_SLOTS, Metric.HOST_SANDBOX_SLOTS];
+
+export const HOSTS_UPTIME_METRICS = [Metric.HOST_SAMPLES, Metric.HOST_STARTS];
+
+export const HOSTS_UPTIME_STATE_TO_LABEL_MAP: Record<HostsUptimeState, string> = {
+  [HostsUptimeState.UP]: "Up",
+  [HostsUptimeState.RESTARTED]: "Restarted",
+  [HostsUptimeState.DOWN]: "No heartbeat",
+};
+
+export const HOSTS_HEALTH_TO_LABEL_MAP: Record<HostsHealth, string> = {
+  [HostsHealth.HEALTHY]: "Healthy",
+  [HostsHealth.DEGRADED]: "Degraded",
+};
+
+export const HOSTS_HEALTH_TO_TONE_MAP: Record<HostsHealth, StatusTone> = {
+  [HostsHealth.HEALTHY]: { color: "success" },
+  [HostsHealth.DEGRADED]: { color: "warning" },
+};
+
+export const HOSTS_SLOT_KINDS: HostsSlotKind[] = [HostsSlotKind.FUNCTION, HostsSlotKind.SANDBOX];
+
+export const HOSTS_SLOT_KIND_TO_COLOR_MAP: Record<HostsSlotKind, PaletteColor> = {
+  [HostsSlotKind.FUNCTION]: "sky",
+  [HostsSlotKind.SANDBOX]: "fuchsia",
+};
+
+export const HOSTS_SLOT_KIND_TO_LABEL_MAP: Record<HostsSlotKind, string> = {
+  [HostsSlotKind.FUNCTION]: "Function",
+  [HostsSlotKind.SANDBOX]: "Sandbox",
+};
+
+export const HOSTS_SLOT_KIND_TO_PLURAL_LABEL_MAP: Record<HostsSlotKind, string> = {
+  [HostsSlotKind.FUNCTION]: "Functions",
+  [HostsSlotKind.SANDBOX]: "Sandboxes",
+};
+
+export const HOSTS_HEALTH_TO_REASON_MAP: Record<HostsHealth, string | undefined> = {
+  [HostsHealth.HEALTHY]: undefined,
+  [HostsHealth.DEGRADED]: `Memory above ${HOSTS_USAGE_WARNING_PERCENT}%`,
+};
+
+export const HOSTS_IMAGE_KIND_TO_TONE_MAP: Record<HostImageKind, StatusTone> = {
+  [HostImageKind.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
+  [HostImageKind.FUNCTION]: { color: "sky" },
+  [HostImageKind.SANDBOX]: { color: "fuchsia" },
+  [HostImageKind.BUILDER]: { variant: SquareVariant.TERTIARY },
+};
+
+export const HOSTS_IMAGE_KIND_TO_NAME_MAP: Record<HostImageKind, string> = {
+  [HostImageKind.UNSPECIFIED]: "Other image",
+  [HostImageKind.FUNCTION]: "Function image",
+  [HostImageKind.SANDBOX]: "Sandbox image",
+  [HostImageKind.BUILDER]: "Image builder",
+};
+
+export const HOSTS_RUNTIME_IMAGE_PATTERN = /\/runtime\/([^/:@]+)/;
+
+export const HOSTS_SLOT_KIND_TO_NOUN_MAP: Record<HostsSlotKind, { one: string; other: string }> = {
+  [HostsSlotKind.FUNCTION]: { one: "function", other: "functions" },
+  [HostsSlotKind.SANDBOX]: { one: "sandbox", other: "sandboxes" },
+};
 
 export const HOSTS_INSTANCE_STATUS_TO_LABEL_MAP: Record<InstanceStatus, string> = {
   [InstanceStatus.UNSPECIFIED]: "Unknown",
   [InstanceStatus.BOOTING]: "Booting",
-  [InstanceStatus.READY]: "Ready",
-  [InstanceStatus.BUSY]: "Busy",
+  [InstanceStatus.READY]: "Idle",
+  [InstanceStatus.BUSY]: "Running",
   [InstanceStatus.RELEASING]: "Releasing",
 };
 
 export const HOSTS_INSTANCE_STATUS_TO_TONE_MAP: Record<InstanceStatus, StatusTone> = {
   [InstanceStatus.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
   [InstanceStatus.BOOTING]: { color: "yellow" },
-  [InstanceStatus.READY]: { color: "success" },
+  [InstanceStatus.READY]: { variant: SquareVariant.TERTIARY },
   [InstanceStatus.BUSY]: { color: "blue" },
   [InstanceStatus.RELEASING]: { variant: SquareVariant.TERTIARY },
 };
+
+export const HOSTS_EVENTS_PREVIEW_COUNT = 5;
+
+export const HOSTS_EVENT_KINDS: EventKind[] = [...SANDBOX_EVENT_KINDS, ...HOST_EVENT_KINDS];

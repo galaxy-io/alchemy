@@ -32,12 +32,18 @@ import {
   functionOverviewRouteOptions,
   functionRouteOptions,
   functionSettingsRouteOptions,
+  functionsEventsRouteOptions,
+  functionsOverviewRouteOptions,
   functionsRouteOptions,
   functionVersionsRouteOptions,
   functionWorkbenchRouteOptions,
+  hostEventsRouteOptions,
+  hostFunctionsRouteOptions,
+  hostOverviewRouteOptions,
+  hostRouteOptions,
+  hostSandboxesRouteOptions,
   hostsRouteOptions,
-  invocationsRouteOptions,
-  observabilityRouteOptions,
+  sandboxesOverviewRouteOptions,
   sandboxesRouteOptions,
   sandboxRouteOptions,
 } from "@galaxy-io/alchemy-ui/routes";
@@ -116,15 +122,15 @@ const mountIndexRoute = createRoute({
   getParentRoute: () => mountRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: `/${MOUNT_PATH}/observability` });
+    throw redirect({ to: `/${MOUNT_PATH}/hosts` });
   },
 });
 
-const observabilityRoute = createRoute({
+const functionsOverviewRoute = createRoute({
   getParentRoute: () => mountRoute,
-  path: "observability",
-  ...observabilityRouteOptions,
-  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/ObservabilityPage")),
+  path: "functions/overview",
+  ...functionsOverviewRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/FunctionsOverviewPage")),
 });
 
 const notFoundRoute = createRoute({
@@ -192,11 +198,18 @@ const functionSettingsRoute = createRoute({
   component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/FunctionSettingsPage")),
 });
 
-const invocationsRoute = createRoute({
+const functionsEventsRoute = createRoute({
   getParentRoute: () => mountRoute,
-  path: "invocations",
-  ...invocationsRouteOptions,
-  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/InvocationsPage")),
+  path: "functions/events",
+  ...functionsEventsRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/EventsPage")),
+});
+
+const sandboxesOverviewRoute = createRoute({
+  getParentRoute: () => mountRoute,
+  path: "sandboxes/overview",
+  ...sandboxesOverviewRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/SandboxesOverviewPage")),
 });
 
 const sandboxesRoute = createRoute({
@@ -220,11 +233,46 @@ const hostsRoute = createRoute({
   component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostsPage")),
 });
 
+const hostRoute = createRoute({
+  getParentRoute: () => mountRoute,
+  path: "hosts/$id",
+  ...hostRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostPage")),
+});
+
+const hostOverviewRoute = createRoute({
+  getParentRoute: () => hostRoute,
+  path: "/",
+  ...hostOverviewRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostOverviewPage")),
+});
+
+const hostFunctionsRoute = createRoute({
+  getParentRoute: () => hostRoute,
+  path: "functions",
+  ...hostFunctionsRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostFunctionsPage")),
+});
+
+const hostSandboxesRoute = createRoute({
+  getParentRoute: () => hostRoute,
+  path: "sandboxes",
+  ...hostSandboxesRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostSandboxesPage")),
+});
+
+const hostEventsRoute = createRoute({
+  getParentRoute: () => hostRoute,
+  path: "events",
+  ...hostEventsRouteOptions,
+  component: lazyRouteComponent(() => import("@galaxy-io/alchemy-ui/pages/HostEventsPage")),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   mountRoute.addChildren([
     mountIndexRoute,
-    observabilityRoute,
+    functionsOverviewRoute,
     functionsRoute,
     functionRoute.addChildren([
       functionOverviewRoute,
@@ -234,10 +282,17 @@ const routeTree = rootRoute.addChildren([
       functionInvocationsRoute,
       functionSettingsRoute,
     ]),
-    invocationsRoute,
+    functionsEventsRoute,
+    sandboxesOverviewRoute,
     sandboxesRoute,
     sandboxRoute,
     hostsRoute,
+    hostRoute.addChildren([
+      hostOverviewRoute,
+      hostFunctionsRoute,
+      hostSandboxesRoute,
+      hostEventsRoute,
+    ]),
     notFoundRoute,
   ]),
 ]);

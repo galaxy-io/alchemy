@@ -18,7 +18,7 @@ const NotFoundPage: FC = () => (
       <Button
         label="Go back to app"
         icon={ArrowLeftIcon}
-        href={createAlchemyHref(AlchemyPath.OBSERVABILITY)}
+        href={createAlchemyHref(AlchemyPath.HOSTS)}
         as={RouterLink}
       />
     }

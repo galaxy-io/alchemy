@@ -42,6 +42,35 @@ const (
 	Metric_METRIC_SANDBOX_MEMORY_TOTAL_BYTES Metric = 9
 	Metric_METRIC_SANDBOX_DISK_USED_BYTES    Metric = 10
 	Metric_METRIC_SANDBOX_DISK_TOTAL_BYTES   Metric = 11
+	// The host metrics are what live hosts reported, a mean over the bucket of
+	// the total across the hosts in each group.
+	Metric_METRIC_HOST_VCPUS              Metric = 12
+	Metric_METRIC_HOST_VCPUS_BUSY         Metric = 13
+	Metric_METRIC_HOST_MEMORY_MIB         Metric = 14
+	Metric_METRIC_HOST_MEMORY_MIB_BUSY    Metric = 15
+	Metric_METRIC_HOST_SLOTS              Metric = 16
+	Metric_METRIC_HOST_FUNCTION_SLOTS     Metric = 17
+	Metric_METRIC_HOST_SANDBOX_SLOTS      Metric = 18
+	Metric_METRIC_HOST_ROOTFS_CACHE_BYTES Metric = 19
+	// How many samples the hosts sent, 0 for a bucket they were down.
+	Metric_METRIC_HOST_SAMPLES Metric = 20
+	// How many times the hosts started, more than 1 when one restarted.
+	Metric_METRIC_HOST_STARTS              Metric = 21
+	Metric_METRIC_HOST_FUNCTION_VCPUS      Metric = 22
+	Metric_METRIC_HOST_SANDBOX_VCPUS       Metric = 23
+	Metric_METRIC_HOST_FUNCTION_MEMORY_MIB Metric = 24
+	Metric_METRIC_HOST_SANDBOX_MEMORY_MIB  Metric = 25
+	// Percentiles of the total duration, in milliseconds.
+	Metric_METRIC_INVOCATION_TOTAL_DURATION_P50 Metric = 26
+	Metric_METRIC_INVOCATION_TOTAL_DURATION_P95 Metric = 27
+	// The share of invocations that succeeded, 0 to 1.
+	Metric_METRIC_INVOCATION_SUCCESS_RATE Metric = 28
+	// What running sandboxes hold, a mean over the bucket of the total across
+	// the sandboxes in each group.
+	Metric_METRIC_SANDBOX_COUNT      Metric = 29
+	Metric_METRIC_SANDBOX_VCPUS      Metric = 30
+	Metric_METRIC_SANDBOX_MEMORY_MIB Metric = 31
+	Metric_METRIC_SANDBOX_DISK_MIB   Metric = 32
 )
 
 // Enum value maps for Metric.
@@ -59,20 +88,62 @@ var (
 		9:  "METRIC_SANDBOX_MEMORY_TOTAL_BYTES",
 		10: "METRIC_SANDBOX_DISK_USED_BYTES",
 		11: "METRIC_SANDBOX_DISK_TOTAL_BYTES",
+		12: "METRIC_HOST_VCPUS",
+		13: "METRIC_HOST_VCPUS_BUSY",
+		14: "METRIC_HOST_MEMORY_MIB",
+		15: "METRIC_HOST_MEMORY_MIB_BUSY",
+		16: "METRIC_HOST_SLOTS",
+		17: "METRIC_HOST_FUNCTION_SLOTS",
+		18: "METRIC_HOST_SANDBOX_SLOTS",
+		19: "METRIC_HOST_ROOTFS_CACHE_BYTES",
+		20: "METRIC_HOST_SAMPLES",
+		21: "METRIC_HOST_STARTS",
+		22: "METRIC_HOST_FUNCTION_VCPUS",
+		23: "METRIC_HOST_SANDBOX_VCPUS",
+		24: "METRIC_HOST_FUNCTION_MEMORY_MIB",
+		25: "METRIC_HOST_SANDBOX_MEMORY_MIB",
+		26: "METRIC_INVOCATION_TOTAL_DURATION_P50",
+		27: "METRIC_INVOCATION_TOTAL_DURATION_P95",
+		28: "METRIC_INVOCATION_SUCCESS_RATE",
+		29: "METRIC_SANDBOX_COUNT",
+		30: "METRIC_SANDBOX_VCPUS",
+		31: "METRIC_SANDBOX_MEMORY_MIB",
+		32: "METRIC_SANDBOX_DISK_MIB",
 	}
 	Metric_value = map[string]int32{
-		"METRIC_UNSPECIFIED":                 0,
-		"METRIC_INVOCATION_COUNT":            1,
-		"METRIC_INVOCATION_ACQUIRE_DURATION": 2,
-		"METRIC_INVOCATION_RUN_DURATION":     3,
-		"METRIC_INVOCATION_TOTAL_DURATION":   4,
-		"METRIC_INVOCATION_INPUT_BYTES":      5,
-		"METRIC_INVOCATION_OUTPUT_BYTES":     6,
-		"METRIC_SANDBOX_CPU_USAGE":           7,
-		"METRIC_SANDBOX_MEMORY_USED_BYTES":   8,
-		"METRIC_SANDBOX_MEMORY_TOTAL_BYTES":  9,
-		"METRIC_SANDBOX_DISK_USED_BYTES":     10,
-		"METRIC_SANDBOX_DISK_TOTAL_BYTES":    11,
+		"METRIC_UNSPECIFIED":                   0,
+		"METRIC_INVOCATION_COUNT":              1,
+		"METRIC_INVOCATION_ACQUIRE_DURATION":   2,
+		"METRIC_INVOCATION_RUN_DURATION":       3,
+		"METRIC_INVOCATION_TOTAL_DURATION":     4,
+		"METRIC_INVOCATION_INPUT_BYTES":        5,
+		"METRIC_INVOCATION_OUTPUT_BYTES":       6,
+		"METRIC_SANDBOX_CPU_USAGE":             7,
+		"METRIC_SANDBOX_MEMORY_USED_BYTES":     8,
+		"METRIC_SANDBOX_MEMORY_TOTAL_BYTES":    9,
+		"METRIC_SANDBOX_DISK_USED_BYTES":       10,
+		"METRIC_SANDBOX_DISK_TOTAL_BYTES":      11,
+		"METRIC_HOST_VCPUS":                    12,
+		"METRIC_HOST_VCPUS_BUSY":               13,
+		"METRIC_HOST_MEMORY_MIB":               14,
+		"METRIC_HOST_MEMORY_MIB_BUSY":          15,
+		"METRIC_HOST_SLOTS":                    16,
+		"METRIC_HOST_FUNCTION_SLOTS":           17,
+		"METRIC_HOST_SANDBOX_SLOTS":            18,
+		"METRIC_HOST_ROOTFS_CACHE_BYTES":       19,
+		"METRIC_HOST_SAMPLES":                  20,
+		"METRIC_HOST_STARTS":                   21,
+		"METRIC_HOST_FUNCTION_VCPUS":           22,
+		"METRIC_HOST_SANDBOX_VCPUS":            23,
+		"METRIC_HOST_FUNCTION_MEMORY_MIB":      24,
+		"METRIC_HOST_SANDBOX_MEMORY_MIB":       25,
+		"METRIC_INVOCATION_TOTAL_DURATION_P50": 26,
+		"METRIC_INVOCATION_TOTAL_DURATION_P95": 27,
+		"METRIC_INVOCATION_SUCCESS_RATE":       28,
+		"METRIC_SANDBOX_COUNT":                 29,
+		"METRIC_SANDBOX_VCPUS":                 30,
+		"METRIC_SANDBOX_MEMORY_MIB":            31,
+		"METRIC_SANDBOX_DISK_MIB":              32,
 	}
 )
 
@@ -115,6 +186,8 @@ const (
 	MetricDimension_METRIC_DIMENSION_STATUS      MetricDimension = 3
 	MetricDimension_METRIC_DIMENSION_START_KIND  MetricDimension = 4
 	MetricDimension_METRIC_DIMENSION_SANDBOX_ID  MetricDimension = 5 // sandbox metrics only
+	MetricDimension_METRIC_DIMENSION_HOST        MetricDimension = 6
+	MetricDimension_METRIC_DIMENSION_INSTANCE_ID MetricDimension = 7 // invocation metrics only
 )
 
 // Enum value maps for MetricDimension.
@@ -126,6 +199,8 @@ var (
 		3: "METRIC_DIMENSION_STATUS",
 		4: "METRIC_DIMENSION_START_KIND",
 		5: "METRIC_DIMENSION_SANDBOX_ID",
+		6: "METRIC_DIMENSION_HOST",
+		7: "METRIC_DIMENSION_INSTANCE_ID",
 	}
 	MetricDimension_value = map[string]int32{
 		"METRIC_DIMENSION_UNSPECIFIED": 0,
@@ -134,6 +209,8 @@ var (
 		"METRIC_DIMENSION_STATUS":      3,
 		"METRIC_DIMENSION_START_KIND":  4,
 		"METRIC_DIMENSION_SANDBOX_ID":  5,
+		"METRIC_DIMENSION_HOST":        6,
+		"METRIC_DIMENSION_INSTANCE_ID": 7,
 	}
 )
 
@@ -834,7 +911,7 @@ const file_metrics_v1_metrics_proto_rawDesc = "" +
 	"\ffunction_ids\x18\x01 \x03(\tR\vfunctionIds\"D\n" +
 	"\x10GetQueueResponse\x12\x16\n" +
 	"\x06queued\x18\x01 \x01(\x03R\x06queued\x12\x18\n" +
-	"\arunning\x18\x02 \x01(\x03R\arunning*\xaa\x03\n" +
+	"\arunning\x18\x02 \x01(\x03R\arunning*\xb5\b\n" +
 	"\x06Metric\x12\x16\n" +
 	"\x12METRIC_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17METRIC_INVOCATION_COUNT\x10\x01\x12&\n" +
@@ -848,14 +925,37 @@ const file_metrics_v1_metrics_proto_rawDesc = "" +
 	"!METRIC_SANDBOX_MEMORY_TOTAL_BYTES\x10\t\x12\"\n" +
 	"\x1eMETRIC_SANDBOX_DISK_USED_BYTES\x10\n" +
 	"\x12#\n" +
-	"\x1fMETRIC_SANDBOX_DISK_TOTAL_BYTES\x10\v*\xd4\x01\n" +
+	"\x1fMETRIC_SANDBOX_DISK_TOTAL_BYTES\x10\v\x12\x15\n" +
+	"\x11METRIC_HOST_VCPUS\x10\f\x12\x1a\n" +
+	"\x16METRIC_HOST_VCPUS_BUSY\x10\r\x12\x1a\n" +
+	"\x16METRIC_HOST_MEMORY_MIB\x10\x0e\x12\x1f\n" +
+	"\x1bMETRIC_HOST_MEMORY_MIB_BUSY\x10\x0f\x12\x15\n" +
+	"\x11METRIC_HOST_SLOTS\x10\x10\x12\x1e\n" +
+	"\x1aMETRIC_HOST_FUNCTION_SLOTS\x10\x11\x12\x1d\n" +
+	"\x19METRIC_HOST_SANDBOX_SLOTS\x10\x12\x12\"\n" +
+	"\x1eMETRIC_HOST_ROOTFS_CACHE_BYTES\x10\x13\x12\x17\n" +
+	"\x13METRIC_HOST_SAMPLES\x10\x14\x12\x16\n" +
+	"\x12METRIC_HOST_STARTS\x10\x15\x12\x1e\n" +
+	"\x1aMETRIC_HOST_FUNCTION_VCPUS\x10\x16\x12\x1d\n" +
+	"\x19METRIC_HOST_SANDBOX_VCPUS\x10\x17\x12#\n" +
+	"\x1fMETRIC_HOST_FUNCTION_MEMORY_MIB\x10\x18\x12\"\n" +
+	"\x1eMETRIC_HOST_SANDBOX_MEMORY_MIB\x10\x19\x12(\n" +
+	"$METRIC_INVOCATION_TOTAL_DURATION_P50\x10\x1a\x12(\n" +
+	"$METRIC_INVOCATION_TOTAL_DURATION_P95\x10\x1b\x12\"\n" +
+	"\x1eMETRIC_INVOCATION_SUCCESS_RATE\x10\x1c\x12\x18\n" +
+	"\x14METRIC_SANDBOX_COUNT\x10\x1d\x12\x18\n" +
+	"\x14METRIC_SANDBOX_VCPUS\x10\x1e\x12\x1d\n" +
+	"\x19METRIC_SANDBOX_MEMORY_MIB\x10\x1f\x12\x1b\n" +
+	"\x17METRIC_SANDBOX_DISK_MIB\x10 *\x91\x02\n" +
 	"\x0fMetricDimension\x12 \n" +
 	"\x1cMETRIC_DIMENSION_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aMETRIC_DIMENSION_TENANT_ID\x10\x01\x12 \n" +
 	"\x1cMETRIC_DIMENSION_FUNCTION_ID\x10\x02\x12\x1b\n" +
 	"\x17METRIC_DIMENSION_STATUS\x10\x03\x12\x1f\n" +
 	"\x1bMETRIC_DIMENSION_START_KIND\x10\x04\x12\x1f\n" +
-	"\x1bMETRIC_DIMENSION_SANDBOX_ID\x10\x05*\x8f\x01\n" +
+	"\x1bMETRIC_DIMENSION_SANDBOX_ID\x10\x05\x12\x19\n" +
+	"\x15METRIC_DIMENSION_HOST\x10\x06\x12 \n" +
+	"\x1cMETRIC_DIMENSION_INSTANCE_ID\x10\a*\x8f\x01\n" +
 	"\x11MetricGranularity\x12\"\n" +
 	"\x1eMETRIC_GRANULARITY_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19METRIC_GRANULARITY_MINUTE\x10\x01\x12\x1b\n" +

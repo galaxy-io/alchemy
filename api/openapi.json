@@ -633,6 +633,69 @@
         }
       }
     },
+    "/functions.v1.FunctionsService/ListEvents": {
+      "post": {
+        "tags": [
+          "functions.v1.FunctionsService"
+        ],
+        "summary": "ListEvents",
+        "description": "Events; invocations together with what changed around them.",
+        "operationId": "functions.v1.FunctionsService.ListEvents",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/functions.v1.ListEventsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/functions.v1.ListEventsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/functions.v1.FunctionsService/ListFunctionVersions": {
       "post": {
         "tags": [
@@ -2171,6 +2234,108 @@
         "title": "DeleteFunctionResponse",
         "additionalProperties": false
       },
+      "functions.v1.Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.EventKind"
+              }
+            ],
+            "title": "kind"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "created_at",
+            "format": "int64"
+          },
+          "host": {
+            "type": "string",
+            "title": "host"
+          },
+          "functionId": {
+            "type": "string",
+            "title": "function_id"
+          },
+          "version": {
+            "type": "string",
+            "title": "version",
+            "format": "int64"
+          },
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "workload": {
+            "type": "string",
+            "title": "workload",
+            "description": "workload is the name of the function or sandbox, empty for a host's own."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.InvocationStatus"
+              }
+            ],
+            "title": "status"
+          },
+          "startKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.StartKind"
+              }
+            ],
+            "title": "start_kind"
+          },
+          "durationUs": {
+            "type": "string",
+            "title": "duration_us",
+            "format": "int64"
+          },
+          "detail": {
+            "type": "string",
+            "title": "detail",
+            "description": "detail says more in a few words, such as an error or what changed."
+          },
+          "tenantId": {
+            "type": "string",
+            "title": "tenant_id",
+            "description": "tenant_id is empty for a host's own events, which every tenant sees."
+          }
+        },
+        "title": "Event",
+        "additionalProperties": false,
+        "description": "Event is one thing that happened. An INVOCATION's id is the invocation's,\n and only it has a status."
+      },
+      "functions.v1.EventKind": {
+        "type": "string",
+        "title": "EventKind",
+        "enum": [
+          "EVENT_KIND_UNSPECIFIED",
+          "EVENT_KIND_INVOCATION",
+          "EVENT_KIND_FUNCTION_CREATED",
+          "EVENT_KIND_FUNCTION_UPDATED",
+          "EVENT_KIND_FUNCTION_DELETED",
+          "EVENT_KIND_VERSION_READY",
+          "EVENT_KIND_VERSION_FAILED",
+          "EVENT_KIND_INSTANCE_STARTED",
+          "EVENT_KIND_INSTANCE_RELEASED",
+          "EVENT_KIND_SANDBOX_STARTED",
+          "EVENT_KIND_SANDBOX_STOPPED",
+          "EVENT_KIND_SANDBOX_FAILED",
+          "EVENT_KIND_SANDBOX_LOST",
+          "EVENT_KIND_SANDBOX_DELETED",
+          "EVENT_KIND_HOST_JOINED",
+          "EVENT_KIND_HOST_MEMORY_HIGH",
+          "EVENT_KIND_IMAGE_CACHED"
+        ],
+        "description": "EventKind is what happened, to a function, a sandbox or a host."
+      },
       "functions.v1.Function": {
         "type": "object",
         "properties": {
@@ -2522,6 +2687,12 @@
       },
       "functions.v1.GetHostRequest": {
         "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "title": "hostname"
+          }
+        },
         "title": "GetHostRequest",
         "additionalProperties": false
       },
@@ -2697,11 +2868,89 @@
             "type": "integer",
             "title": "rootfs_cache_images",
             "format": "int32"
+          },
+          "sandboxes": {
+            "type": "integer",
+            "title": "sandboxes",
+            "format": "int32",
+            "description": "Sandboxes on the host. Each holds one of the busy slots."
+          },
+          "sandboxVcpus": {
+            "type": "string",
+            "title": "sandbox_vcpus",
+            "format": "int64",
+            "description": "What its sandboxes hold of the committed vCPUs and memory."
+          },
+          "sandboxMemoryMib": {
+            "type": "string",
+            "title": "sandbox_memory_mib",
+            "format": "int64"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.HostImage"
+            },
+            "title": "images",
+            "description": "images are the root filesystems in the cache, largest first. The rest\n of rootfs_cache_bytes is layer drives."
           }
         },
         "title": "Host",
         "additionalProperties": false,
         "description": "Host describes one host process and the machine it runs on."
+      },
+      "functions.v1.HostImage": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "title": "digest"
+          },
+          "sizeBytes": {
+            "type": "string",
+            "title": "size_bytes",
+            "format": "int64"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "title": "last_used_at",
+            "format": "int64"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.HostImageKind"
+              }
+            ],
+            "title": "kind"
+          },
+          "image": {
+            "type": "string",
+            "title": "image",
+            "description": "image is the OCI reference the digest was resolved from."
+          },
+          "usedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "used_by",
+            "description": "used_by names what on this host runs the image."
+          }
+        },
+        "title": "HostImage",
+        "additionalProperties": false,
+        "description": "HostImage is one cached root filesystem. A host knows its digest, and the\n server fills in kind, image and used_by from the caller's own functions\n and sandboxes."
+      },
+      "functions.v1.HostImageKind": {
+        "type": "string",
+        "title": "HostImageKind",
+        "enum": [
+          "HOST_IMAGE_KIND_UNSPECIFIED",
+          "HOST_IMAGE_KIND_FUNCTION",
+          "HOST_IMAGE_KIND_SANDBOX",
+          "HOST_IMAGE_KIND_BUILDER"
+        ]
       },
       "functions.v1.Instance": {
         "type": "object",
@@ -3168,6 +3417,83 @@
         "additionalProperties": false,
         "description": "JsonSchemaContract types the boundary with JSON Schema, draft 2020-12.\n Input and output are one JSON value each, on both the API and the function\n process's stdin/stdout. Each document must be self-contained: $ref may only\n point inside it."
       },
+      "functions.v1.ListEventsRequest": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.EventKind"
+            },
+            "title": "kinds",
+            "description": "Empty lists match everything. statuses leaves only invocations."
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "hosts"
+          },
+          "functionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "function_ids"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.InvocationStatus"
+            },
+            "title": "statuses"
+          },
+          "sinceMs": {
+            "type": "string",
+            "title": "since_ms",
+            "format": "int64"
+          },
+          "search": {
+            "type": "string",
+            "title": "search",
+            "description": "search matches the start of an id, or part of a workload or detail."
+          },
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationRequest"
+              }
+            ],
+            "title": "pagination"
+          }
+        },
+        "title": "ListEventsRequest",
+        "additionalProperties": false
+      },
+      "functions.v1.ListEventsResponse": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.Event"
+            },
+            "title": "events",
+            "description": "Newest first."
+          },
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationResponse"
+              }
+            ],
+            "title": "pagination"
+          }
+        },
+        "title": "ListEventsResponse",
+        "additionalProperties": false
+      },
       "functions.v1.ListFunctionVersionsRequest": {
         "type": "object",
         "properties": {
@@ -3337,6 +3663,13 @@
             "type": "string",
             "title": "until_ms",
             "format": "int64"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "hosts"
           }
         },
         "title": "ListInvocationsRequest",
@@ -3984,7 +4317,28 @@
           "METRIC_SANDBOX_MEMORY_USED_BYTES",
           "METRIC_SANDBOX_MEMORY_TOTAL_BYTES",
           "METRIC_SANDBOX_DISK_USED_BYTES",
-          "METRIC_SANDBOX_DISK_TOTAL_BYTES"
+          "METRIC_SANDBOX_DISK_TOTAL_BYTES",
+          "METRIC_HOST_VCPUS",
+          "METRIC_HOST_VCPUS_BUSY",
+          "METRIC_HOST_MEMORY_MIB",
+          "METRIC_HOST_MEMORY_MIB_BUSY",
+          "METRIC_HOST_SLOTS",
+          "METRIC_HOST_FUNCTION_SLOTS",
+          "METRIC_HOST_SANDBOX_SLOTS",
+          "METRIC_HOST_ROOTFS_CACHE_BYTES",
+          "METRIC_HOST_SAMPLES",
+          "METRIC_HOST_STARTS",
+          "METRIC_HOST_FUNCTION_VCPUS",
+          "METRIC_HOST_SANDBOX_VCPUS",
+          "METRIC_HOST_FUNCTION_MEMORY_MIB",
+          "METRIC_HOST_SANDBOX_MEMORY_MIB",
+          "METRIC_INVOCATION_TOTAL_DURATION_P50",
+          "METRIC_INVOCATION_TOTAL_DURATION_P95",
+          "METRIC_INVOCATION_SUCCESS_RATE",
+          "METRIC_SANDBOX_COUNT",
+          "METRIC_SANDBOX_VCPUS",
+          "METRIC_SANDBOX_MEMORY_MIB",
+          "METRIC_SANDBOX_DISK_MIB"
         ],
         "description": "Metric is an aggregatable measure over invocations or over sandbox\n samples. A query holds metrics of one kind. COUNT and the byte\n metrics are sums. The duration metrics are means in milliseconds over\n invocations that recorded the phase (a zero column means the phase never\n happened, e.g. acquire on an errored call, and is excluded)."
       },
@@ -3997,7 +4351,9 @@
           "METRIC_DIMENSION_FUNCTION_ID",
           "METRIC_DIMENSION_STATUS",
           "METRIC_DIMENSION_START_KIND",
-          "METRIC_DIMENSION_SANDBOX_ID"
+          "METRIC_DIMENSION_SANDBOX_ID",
+          "METRIC_DIMENSION_HOST",
+          "METRIC_DIMENSION_INSTANCE_ID"
         ],
         "description": "MetricDimension names an invocations column usable for grouping and\n filtering. STATUS and START_KIND values are the lowercase wire tokens\n (\"succeeded\", \"cold_boot\"); the id dimensions are UUIDs."
       },
@@ -4468,6 +4824,11 @@
           "search": {
             "type": "string",
             "title": "search"
+          },
+          "host": {
+            "type": "string",
+            "title": "host",
+            "description": "Only the sandboxes placed on this host."
           }
         },
         "title": "ListSandboxesRequest",

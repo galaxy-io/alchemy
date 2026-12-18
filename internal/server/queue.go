@@ -126,8 +126,8 @@ func (s *Service) onResult(_ context.Context, data []byte) proto.Message {
 	return nil
 }
 
-// hostsByLoad is the live hosts, fewest busy slots first: where a build or
-// a compile goes, trying the next when one is gone or full.
+// hostsByLoad is the live hosts, fewest busy slots first: where a build, a
+// compile or a new sandbox goes, trying the next when one is gone or full.
 func (s *Service) hostsByLoad() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()

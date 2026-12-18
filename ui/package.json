@@ -45,9 +45,9 @@
       "types": "./dist/pages/NotFoundPage.d.ts",
       "import": "./dist/pages/NotFoundPage.js"
     },
-    "./pages/ObservabilityPage": {
-      "types": "./dist/pages/observability/ObservabilityPage.d.ts",
-      "import": "./dist/pages/observability/ObservabilityPage.js"
+    "./pages/FunctionsOverviewPage": {
+      "types": "./dist/pages/functions/FunctionsOverviewPage.d.ts",
+      "import": "./dist/pages/functions/FunctionsOverviewPage.js"
     },
     "./pages/FunctionsPage": {
       "types": "./dist/pages/functions/FunctionsPage.d.ts",
@@ -81,9 +81,13 @@
       "types": "./dist/pages/functions/FunctionSettingsPage.d.ts",
       "import": "./dist/pages/functions/FunctionSettingsPage.js"
     },
-    "./pages/InvocationsPage": {
-      "types": "./dist/pages/invocations/InvocationsPage.d.ts",
-      "import": "./dist/pages/invocations/InvocationsPage.js"
+    "./pages/EventsPage": {
+      "types": "./dist/pages/events/EventsPage.d.ts",
+      "import": "./dist/pages/events/EventsPage.js"
+    },
+    "./pages/SandboxesOverviewPage": {
+      "types": "./dist/pages/sandboxes/SandboxesOverviewPage.d.ts",
+      "import": "./dist/pages/sandboxes/SandboxesOverviewPage.js"
     },
     "./pages/SandboxesPage": {
       "types": "./dist/pages/sandboxes/SandboxesPage.d.ts",
@@ -96,6 +100,26 @@
     "./pages/HostsPage": {
       "types": "./dist/pages/hosts/HostsPage.d.ts",
       "import": "./dist/pages/hosts/HostsPage.js"
+    },
+    "./pages/HostPage": {
+      "types": "./dist/pages/hosts/HostPage.d.ts",
+      "import": "./dist/pages/hosts/HostPage.js"
+    },
+    "./pages/HostOverviewPage": {
+      "types": "./dist/pages/hosts/HostOverviewPage.d.ts",
+      "import": "./dist/pages/hosts/HostOverviewPage.js"
+    },
+    "./pages/HostFunctionsPage": {
+      "types": "./dist/pages/hosts/HostFunctionsPage.d.ts",
+      "import": "./dist/pages/hosts/HostFunctionsPage.js"
+    },
+    "./pages/HostSandboxesPage": {
+      "types": "./dist/pages/hosts/HostSandboxesPage.d.ts",
+      "import": "./dist/pages/hosts/HostSandboxesPage.js"
+    },
+    "./pages/HostEventsPage": {
+      "types": "./dist/pages/hosts/HostEventsPage.d.ts",
+      "import": "./dist/pages/hosts/HostEventsPage.js"
     },
     "./styles.css": "./dist/styles.css"
   },

@@ -21,7 +21,7 @@ interface StatusLabelProps {
 const StatusLabel: FC<StatusLabelProps> = ({ tone, label, reason }) => (
   <Flex alignItems={AlignItems.CENTER} gap={8} minWidth={0}>
     <Square {...tone} />
-    <Text size={TextSize.BODY_SM} lineClamp={1}>
+    <Text size={TextSize.BODY_MD} lineClamp={1}>
       {label}
     </Text>
     {reason && (

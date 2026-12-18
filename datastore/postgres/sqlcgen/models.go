@@ -190,6 +190,20 @@ func (ns NullStartKind) Value() (driver.Value, error) {
 	return string(ns.StartKind), nil
 }
 
+type Event struct {
+	ID         string
+	TenantID   pgtype.Text
+	Kind       int32
+	Host       string
+	FunctionID pgtype.Text
+	Version    int64
+	SandboxID  pgtype.Text
+	StartKind  NullStartKind
+	DurationUs int64
+	Detail     string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type Function struct {
 	ID              string
 	TenantID        string
@@ -227,6 +241,22 @@ type FunctionVersion struct {
 	BuildEndedAt    pgtype.Timestamptz
 	CreatedByUserID pgtype.Text
 	CreatedAt       pgtype.Timestamptz
+}
+
+type HostMetric struct {
+	Host             string
+	SampledAt        pgtype.Timestamptz
+	StartedAt        pgtype.Timestamptz
+	Vcpus            int64
+	VcpusBusy        int64
+	MemoryMib        int64
+	MemoryMibBusy    int64
+	Slots            int32
+	FunctionSlots    int32
+	SandboxSlots     int32
+	RootfsCacheBytes int64
+	SandboxVcpus     int64
+	SandboxMemoryMib int64
 }
 
 type IdempotencyKey struct {
@@ -296,6 +326,10 @@ type SandboxMetric struct {
 	MemoryTotalBytes int64
 	DiskUsedBytes    int64
 	DiskTotalBytes   int64
+	Host             string
+	Vcpus            int32
+	MemoryMib        int32
+	DiskMib          int32
 }
 
 type Secret struct {
