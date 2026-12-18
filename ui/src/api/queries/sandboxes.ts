@@ -1,7 +1,5 @@
-import { useMemo } from "react";
-
 import { create, isMessage } from "@bufbuild/protobuf";
-import { createClient, type Transport } from "@connectrpc/connect";
+import type { Transport } from "@connectrpc/connect";
 import {
   createConnectQueryKey,
   type UseMutationOptions,
@@ -159,11 +157,6 @@ export const useDeleteSandboxMutation = (
       return options.onSettled?.(...args);
     },
   });
-};
-
-export const useSandboxesClient = () => {
-  const transport = useTransport();
-  return useMemo(() => createClient(SandboxesService, transport), [transport]);
 };
 
 export const useSandboxPendingActions = (id: Sandbox["id"]) => {

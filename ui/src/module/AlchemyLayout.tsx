@@ -8,6 +8,7 @@ import CreateFunctionModal from "@/pages/functions/components/create/CreateFunct
 import InvocationDrawer from "@/pages/invocations/components/drawer/InvocationDrawer";
 import CreateSandboxModal from "@/pages/sandboxes/components/create/CreateSandboxModal";
 
+import AlchemySandboxShellProvider from "@/module/AlchemySandboxShellProvider";
 import { GALAXY_DEFAULT_PRODUCT_URLS } from "@/module/constants";
 import {
   useAlchemyLayoutSearch,
@@ -17,10 +18,11 @@ import {
 } from "@/module/hooks";
 import { AlchemyPath, type AlchemyReturnSearch, createAlchemyFlowSearch } from "@/module/paths";
 import type { AlchemyLayoutSearch } from "@/module/schemas";
-import { Flow, type GalaxyProductUrls } from "@/module/types";
+import { Flow, type GalaxyProductUrls, type GetSandboxShellUrl } from "@/module/types";
 import { getGalaxyProductOrigins, resolveAlchemyReturnUrl } from "@/module/utils";
 
 export interface AlchemyLayoutProps {
+  getSandboxShellUrl: GetSandboxShellUrl;
   sidebarFooter?: ReactNode;
   productUrls?: GalaxyProductUrls;
 }
@@ -28,6 +30,7 @@ export interface AlchemyLayoutProps {
 const AlchemyLayout: FC<AlchemyLayoutProps> = ({
   sidebarFooter,
   productUrls = GALAXY_DEFAULT_PRODUCT_URLS,
+  getSandboxShellUrl,
 }) => {
   const updateSearch = useAlchemySearchUpdate<AlchemyLayoutSearch>();
   const navigate = useAlchemyNavigate();
@@ -99,7 +102,9 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
   return (
     <>
       <MainLayout sidebarFooter={sidebarFooter}>
-        <Outlet />
+        <AlchemySandboxShellProvider getSandboxShellUrl={getSandboxShellUrl}>
+          <Outlet />
+        </AlchemySandboxShellProvider>
       </MainLayout>
       <InvocationDrawer
         invocationId={invocationId}

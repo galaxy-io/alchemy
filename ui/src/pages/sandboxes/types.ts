@@ -1,3 +1,20 @@
+import type { TerminalDimensions } from "@galaxy-io/dls/terminal/Terminal";
+
+import type { OpenShellResponse } from "@/gen/sandboxes/v1/sandboxes_pb";
+
+export interface SandboxShellConnection {
+  write: (data: Uint8Array<ArrayBuffer>) => void;
+  resize: (dimensions: TerminalDimensions) => void;
+}
+
+export interface SandboxShellOptions {
+  url: string;
+  dimensions?: TerminalDimensions;
+  signal: AbortSignal;
+  onStarted: (connection: SandboxShellConnection) => void;
+  onEvent: (event: OpenShellResponse["event"]) => void;
+}
+
 export enum SandboxShellStatus {
   CONNECTING = "CONNECTING",
   OPEN = "OPEN",

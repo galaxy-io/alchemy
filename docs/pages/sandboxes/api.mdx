@@ -66,7 +66,7 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/DeleteSandbox \
 | --- | --- |
 | Run commands from a script | The [CLI](/pages/sandboxes/commands), which wraps `Exec` |
 | Run commands from your own service | A Connect or gRPC client generated from `protos/sandboxes/v1` |
-| Give people a terminal | The web app, or `OpenShell` with `WriteShell` and `ResizeShell` |
+| Give people a terminal | The web app, its [WebSocket](/pages/api-reference/sandboxes#over-a-websocket), or `OpenShell` with `WriteShell` and `ResizeShell` |
 
 An `Exec` stream sends `stdout` and `stderr` chunks as they are written, then one `result` with the exit code.
 

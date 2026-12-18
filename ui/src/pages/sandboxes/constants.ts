@@ -15,6 +15,8 @@ export const SANDBOX_PAGE_PANEL_MIN_WIDTH = 420;
 export const SANDBOX_PAGE_PANEL_MAX_WIDTH = 560;
 export const SANDBOX_PAGE_LIFECYCLE_MIN_HEIGHT = `calc(${t.size.control.small} + 2 * ${t.space[8]})`;
 export const SANDBOX_UPTIME_TICK_INTERVAL = 1000;
+export const SANDBOX_SHELL_NORMAL_CLOSE_CODE = 1000;
+export const SANDBOX_SHELL_WRITE_MAX_BYTES = 64 * 1024;
 
 export const SANDBOX_STATUS_TO_LABEL_MAP: Record<SandboxStatus, string> = {
   [SandboxStatus.UNSPECIFIED]: "Unknown",

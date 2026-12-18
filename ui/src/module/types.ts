@@ -24,3 +24,5 @@ export enum GalaxyProduct {
 }
 
 export type GalaxyProductUrls = Partial<Record<GalaxyProduct, string>>;
+
+export type GetSandboxShellUrl = (sandboxId: string) => string;
