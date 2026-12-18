@@ -72,7 +72,7 @@ export const useListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }
   });
 };
 
-export const useSuspenseHostSandboxesQuery = (host: Sandbox["host"]) => {
+export const useSuspenseAllSandboxesQuery = (host: Sandbox["host"] = "") => {
   const transport = useTransport();
   return useSuspenseClientQuery({
     queryKey: createConnectQueryKey({

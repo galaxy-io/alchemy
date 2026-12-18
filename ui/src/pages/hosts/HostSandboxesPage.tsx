@@ -20,7 +20,7 @@ import { useHostParams } from "@/module/hooks";
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 import {
   createListSandboxesInput,
-  useSuspenseHostSandboxesQuery,
+  useSuspenseAllSandboxesQuery,
   useSuspenseListSandboxesInfiniteQuery,
 } from "@/api/queries/sandboxes";
 
@@ -31,7 +31,7 @@ const HostSandboxesPage: FC = () => {
   const { data: hostData } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useSuspenseListSandboxesInfiniteQuery({ input: createListSandboxesInput({}, id) });
-  const { data: hostSandboxes } = useSuspenseHostSandboxesQuery(id);
+  const { data: hostSandboxes } = useSuspenseAllSandboxesQuery(id);
   const sandboxes = useMemo(() => data.pages.flatMap((page) => page.sandboxes), [data.pages]);
   const host = hostData.host;
 
