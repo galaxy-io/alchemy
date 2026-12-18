@@ -26,6 +26,8 @@ data:
   ASYNC_MAX_AGE: {{ .Values.server.invoke.async.maxAge | quote }}
   RETRY_BACKOFF: {{ .Values.server.invoke.retryBackoff | quote }}
   RETRY_BACKOFF_MAX: {{ .Values.server.invoke.retryBackoffMax | quote }}
+  # Sandboxes
+  MAX_SANDBOX_DISK_MIB: {{ int64 .Values.server.sandboxes.maxDiskMiB | quote }}
   # Observability
   LOG_LEVEL: {{ .Values.server.logLevel | quote }}
   LOG_FORMAT: {{ .Values.server.logFormat | quote }}

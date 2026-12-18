@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"sync"
 	"time"
 
@@ -37,9 +38,11 @@ type Config struct {
 	MaxPayloadBytes int
 	// MaxConcurrency caps a function's max_concurrency.
 	MaxConcurrency int32
-	DefaultVCPUs   uint32
-	DefaultMemMiB  uint32
-	BuildTimeout   time.Duration
+	// MaxSandboxDiskMiB caps the disk a new sandbox may ask for.
+	MaxSandboxDiskMiB uint32
+	DefaultVCPUs      uint32
+	DefaultMemMiB     uint32
+	BuildTimeout      time.Duration
 	// GatherWindow is how long scatter/gather requests wait for hosts.
 	GatherWindow time.Duration
 	// HostTTL is how long a host stays listed after its last heartbeat.
@@ -92,6 +95,7 @@ func DefaultConfig() Config {
 		MaxTimeout:          5 * time.Minute,
 		MaxPayloadBytes:     bus.DefaultMaxPayloadBytes,
 		MaxConcurrency:      bus.DefaultMaxConcurrency,
+		MaxSandboxDiskMiB:   10 << 10,
 		DefaultVCPUs:        1,
 		DefaultMemMiB:       128,
 		BuildTimeout:        5 * time.Minute,
@@ -120,6 +124,8 @@ const maxRetryBackoff = time.Hour
 // Validate rejects settings the service cannot run with.
 func (c Config) Validate() error {
 	switch {
+	case c.MaxSandboxDiskMiB < minSandboxDiskMiB || c.MaxSandboxDiskMiB > math.MaxInt32:
+		return fmt.Errorf("max sandbox disk %d MiB must be between %d and %d", c.MaxSandboxDiskMiB, minSandboxDiskMiB, math.MaxInt32)
 	case c.RetryBackoff <= 0 || c.RetryBackoff > maxRetryBackoff:
 		return fmt.Errorf("retry backoff %s must be over 0 and at most %s", c.RetryBackoff, maxRetryBackoff)
 	case c.RetryBackoffMax < c.RetryBackoff || c.RetryBackoffMax > maxRetryBackoff:

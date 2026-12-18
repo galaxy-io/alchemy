@@ -26,7 +26,7 @@ type Artifact struct {
 	Argv        []string
 	Env         map[string]string
 	WorkingDir  string
-	// User is the USER of a trusted image, which the function runs as.
+	// User is the USER of a trusted image, which only a compile runs as.
 	User      string
 	Protocol  supervisorv1.Protocol
 	VCPUs     uint32

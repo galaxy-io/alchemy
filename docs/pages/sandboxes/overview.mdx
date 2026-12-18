@@ -70,7 +70,7 @@ A sandbox is a machine you can hand to an agent. It is a microVM that stays up, 
   </div>
   <div>
     <div className="gx-point-label">A disk that lasts</div>
-    <p>10 GiB by default. What commands write is still there after a stop and a start.</p>
+    <p>2 GiB by default. What commands write is still there after a stop and a start.</p>
   </div>
   <div>
     <div className="gx-point-label">Any image</div>
@@ -89,7 +89,7 @@ A sandbox is a machine you can hand to an agent. It is a microVM that stays up, 
 
 <Visibility for="agents">
   - **Its own kernel**: A sandbox is a Firecracker microVM, isolated the same way as every function call.
-  - **A disk that lasts**: 10 GiB by default. What commands write is still there after a stop and a start.
+  - **A disk that lasts**: 2 GiB by default. What commands write is still there after a stop and a start.
   - **Any image**: Bring an OCI image with your tools in it, or use the default Ubuntu image.
   - **No network unless you say so**: Outbound access is off by default. Turned on, it reaches the internet and never your cluster.
   - **Three ways in**: The CLI, the web app's terminal and the API.

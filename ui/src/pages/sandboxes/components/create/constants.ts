@@ -14,8 +14,8 @@ export const CREATE_SANDBOX_MODAL_MEMORY_MIB_MAX = 8192;
 export const CREATE_SANDBOX_MODAL_MEMORY_MIB_STEP = 128;
 const CREATE_SANDBOX_MODAL_MEMORY_MIB_MARKS = [128, 2048, 4096, 8192];
 export const CREATE_SANDBOX_MODAL_DISK_GIB_MIN = 1;
-export const CREATE_SANDBOX_MODAL_DISK_GIB_MAX = 100;
-const CREATE_SANDBOX_MODAL_DISK_GIB_MARKS = [1, 25, 50, 100];
+export const CREATE_SANDBOX_MODAL_DISK_GIB_MAX = 10;
+const CREATE_SANDBOX_MODAL_DISK_GIB_MARKS = [1, 2, 5, 10];
 
 export const CREATE_SANDBOX_MODAL_VCPUS_SLIDER_MARKS = CREATE_SANDBOX_MODAL_VCPUS_MARKS.map(
   (value) => ({ value, label: String(value) }),
@@ -34,6 +34,6 @@ export const CREATE_SANDBOX_MODAL_DEFAULT_STATE: CreateSandboxModalState = {
   image: "",
   vcpus: 1,
   memoryMib: 512,
-  diskGib: 10,
+  diskGib: 2,
   network: Network.NONE,
 };

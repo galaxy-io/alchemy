@@ -40,7 +40,7 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
 | `name` | | Optional. Unique among your sandboxes when set |
 | `image` | The default sandbox image | An OCI reference. Nothing in it starts on boot |
 | `resources` | 1 vCPU, 512 MiB | vCPUs, up to 8, and memory, from 64 MiB to 8 GiB |
-| `disk_mib` | 10240 | The most the sandbox may write on top of its image, from 64 MiB to 100 GiB |
+| `disk_mib` | 2048 | The most the sandbox may write on top of its image, from 64 to `MAX_SANDBOX_DISK_MIB` (10240 by default) |
 | `network` | `NETWORK_NONE` | `NETWORK_EGRESS` lets it reach the internet |
 | `env` | | Variables added for every command. Not for secrets |
 

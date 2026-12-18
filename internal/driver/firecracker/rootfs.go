@@ -63,7 +63,7 @@ func (d *Driver) Build(ctx context.Context, spec *functionsv1.FunctionSpec, reso
 		}
 	}
 
-	// Only an image the operator runs may choose its user, such as root.
+	// Only an image the operator runs may choose its compile's user, such as root.
 	var user string
 	if d.trusted(spec.GetImage()) {
 		user = conf.User
