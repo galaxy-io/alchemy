@@ -101,7 +101,7 @@ provider.
 | `AUTH_PROVIDER` | Credentials |
 |---|---|
 | `zitadel`, `keycloak` | `Authorization: Bearer <token>`, or the `alchemy_sid` session cookie the UI's login sets |
-| `proxy` | `X-Forwarded-Tenant`, plus `X-Forwarded-User` or `X-Forwarded-Service`, set by an authenticating gateway |
+| `proxy` | `X-Forwarded-Assertion`, signed by an authenticating gateway, or `Authorization: Bearer <token>` from an allowed workload |
 
 The same check guards the HTTP invoke endpoint. See
 [Authentication](/pages/deployment/authentication) for configuring a
@@ -109,7 +109,7 @@ provider.
 
 ## Tenancy
 
-The tenant comes from the caller. A token's organization (or the gateway's tenant header) resolves to an Alchemy tenant, created on first sight. With authentication disabled, every request uses the built-in default tenant.
+The tenant comes from the caller. A token's organization (or the tenant in the gateway's assertion) resolves to an Alchemy tenant, created on first sight. With authentication disabled, every request uses the built-in default tenant.
 
 Request bodies never select a tenant. Functions, versions, invocations, instances, secrets and metrics are scoped to it. `ListHosts` and `GetHost` report the cluster's hosts, which every tenant of the deployment shares.
 
@@ -141,7 +141,7 @@ These are the codes the server returns.
 | `failed_precondition` | The request is valid but the deployment or state refuses it |
 | `aborted` | An `idempotency_key` is held by a call whose outcome is unknown or still settling |
 | `unauthenticated` | Missing or rejected credentials, or a token that carries no tenant |
-| `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT` |
+| `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED` |
 | `unavailable` | No host answered, or NATS could not be reached |
 | `deadline_exceeded` | `Invoke` got no result before the call's deadline |
 | `canceled` | The caller went away before `Invoke` had a result |

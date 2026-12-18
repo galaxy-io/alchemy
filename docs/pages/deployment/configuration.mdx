@@ -111,14 +111,20 @@ The external providers use their SDK's default credential chain, such as the ser
 | Variable | Default | Description |
 | --- | --- | --- |
 | `AUTH_PROVIDER`<br /><span className="gx-cell-note">Chart `auth.type`, when `auth.enabled`</span> | unset | `keycloak`, `zitadel` or `proxy`. Unset leaves the API unauthenticated |
-| `AUTH_ISSUER`<br /><span className="gx-cell-note">Chart `auth.keycloak.issuer`, `auth.zitadel.issuer`</span> | unset | Keycloak realm URL or Zitadel base URL |
+| `AUTH_ISSUER`<br /><span className="gx-cell-note">Chart `auth.keycloak.issuer`, `auth.zitadel.issuer`, `auth.proxy.issuer`</span> | unset | Keycloak realm URL, Zitadel base URL, or the issuer of the gateway's assertions |
 | `AUTH_UI_ORIGIN`<br /><span className="gx-cell-note">Chart `auth.uiOrigin`</span> | `http://localhost:5174` | Origin the UI is served from. An https origin marks the session cookie Secure |
 | `AUTH_CLIENT_ID`<br /><span className="gx-cell-note">Chart `auth.keycloak.clientId`</span> | unset | Keycloak confidential client. Required for `keycloak` |
 | `AUTH_CLIENT_SECRET`<br /><span className="gx-cell-note">Chart `auth.keycloak.clientSecret` (Secret)</span> | unset | Its secret. Required for `keycloak` |
 | `AUTH_ADMIN_USERNAME`<br /><span className="gx-cell-note">Chart `auth.keycloak.adminUser`</span> | unset | Keycloak master-realm admin. With its password, the server creates the realm and client on boot |
 | `AUTH_ADMIN_PASSWORD`<br /><span className="gx-cell-note">Chart `auth.keycloak.adminPassword` (Secret)</span> | unset | Its password |
 | `AUTH_PAT`<br /><span className="gx-cell-note">Chart `auth.zitadel.pat` (Secret)</span> | unset | Zitadel machine-user personal access token with instance rights. Required for `zitadel` |
-| `AUTH_PROXY_TENANT`<br /><span className="gx-cell-note">Chart `auth.proxy.tenant`</span> | unset | The one gateway tenant a `proxy` deployment serves. Unset accepts any |
+| `AUTH_PROXY_JWKS_URL`<br /><span className="gx-cell-note">Chart `auth.proxy.jwksUrl`</span> | unset | The gateway's signing keys as a JSON Web Key Set URL. Required for `proxy` |
+| `AUTH_PROXY_AUDIENCE`<br /><span className="gx-cell-note">Chart `auth.proxy.audience`</span> | unset | Audience every assertion must carry. Required for `proxy` |
+| `AUTH_PROXY_TENANT`<br /><span className="gx-cell-note">Chart `auth.proxy.tenant`</span> | unset | The one tenant a `proxy` deployment serves. Unset accepts any tenant an assertion names |
+| `AUTH_PROXY_PROCEDURES`<br /><span className="gx-cell-note">Chart `auth.proxy.procedures`</span> | `true` | Require each assertion's `rpc` claim to name the procedure it is used for |
+| `AUTH_PROXY_SERVICES_ISSUER`<br /><span className="gx-cell-note">Chart `auth.proxy.services.issuer`</span> | unset | Issuer of the tokens workloads present when they call directly, such as the cluster's OIDC issuer. Must differ from `AUTH_ISSUER`, and needs `AUTH_PROXY_TENANT` |
+| `AUTH_PROXY_SERVICES_JWKS_URL`<br /><span className="gx-cell-note">Chart `auth.proxy.services.jwksUrl`</span> | unset | That issuer's signing keys as a JSON Web Key Set URL. Required with `AUTH_PROXY_SERVICES_ISSUER` |
+| `AUTH_PROXY_SERVICES_ALLOWED`<br /><span className="gx-cell-note">Chart `auth.proxy.services.allowed`</span> | unset | Comma-separated token subjects allowed to call, such as `system:serviceaccount:<namespace>:<name>`. Required with `AUTH_PROXY_SERVICES_ISSUER` |
 | `AUTH_BOOTSTRAP_TENANT`<br /><span className="gx-cell-note">Chart `auth.bootstrap.tenant`</span> | unset | Tenant converged on every boot |
 | `AUTH_BOOTSTRAP_ADMIN_EMAIL`<br /><span className="gx-cell-note">Chart `auth.bootstrap.adminEmail`</span> | unset | Person who administers it. Closes sign-up |
 | `AUTH_BOOTSTRAP_ADMIN_PASSWORD`<br /><span className="gx-cell-note">Chart `auth.bootstrap.adminPassword` (Secret)</span> | unset | That person's initial password |
