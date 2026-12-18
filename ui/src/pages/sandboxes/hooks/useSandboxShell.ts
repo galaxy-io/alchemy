@@ -39,6 +39,7 @@ export const useSandboxShell = (sandboxId: Sandbox["id"]) => {
     const controller = new AbortController();
     const session = sessionRef.current;
     const opened = session.dimensions;
+    let hasExited = false;
     session.connection = undefined;
     setState(DEFAULT_STATE);
 
@@ -60,12 +61,13 @@ export const useSandboxShell = (sandboxId: Sandbox["id"]) => {
           if (event.case === "output") {
             handleRef.current?.write(event.value);
           } else if (event.case === "result") {
+            hasExited = true;
             session.connection = undefined;
             setState({ status: SandboxShellStatus.CLOSED, exitCode: event.value.exitCode });
           }
         },
       });
-      if (controller.signal.aborted || session.connection === undefined) return;
+      if (controller.signal.aborted || hasExited) return;
       session.connection = undefined;
       setState({ status: SandboxShellStatus.CLOSED });
     };

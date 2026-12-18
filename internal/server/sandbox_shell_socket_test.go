@@ -39,6 +39,7 @@ type echoHost struct {
 	opened  chan *supervisorv1.OpenShellRequest
 	resized chan *supervisorv1.ResizeShellRequest
 	closed  chan struct{}
+	stalled chan struct{}
 	openErr error
 }
 
@@ -71,6 +72,7 @@ func (h *echoHost) OpenShell(ctx context.Context, req *connect.Request[hostv1.Op
 
 func (h *echoHost) WriteShell(ctx context.Context, req *connect.Request[hostv1.WriteShellRequest]) (*connect.Response[hostv1.WriteShellResponse], error) {
 	if string(req.Msg.GetWrite().GetData()) == testStall {
+		close(h.stalled)
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}
@@ -90,6 +92,7 @@ func shellServer(t *testing.T, host *echoHost) string {
 	host.opened = make(chan *supervisorv1.OpenShellRequest, 1)
 	host.resized = make(chan *supervisorv1.ResizeShellRequest, 1)
 	host.closed = make(chan struct{})
+	host.stalled = make(chan struct{})
 
 	protocols := new(http.Protocols)
 	protocols.SetUnencryptedHTTP2(true)
@@ -205,6 +208,11 @@ func TestShellSocketReadsWhileInputIsBlocked(t *testing.T) {
 	readShellEvent(ctx, t, conn)
 	if err := conn.Write(ctx, websocket.MessageBinary, []byte(testStall)); err != nil {
 		t.Fatal(err)
+	}
+	select {
+	case <-host.stalled:
+	case <-ctx.Done():
+		t.Fatal("the input never reached the host")
 	}
 	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"rows":50,"cols":132}`)); err != nil {
 		t.Fatal(err)

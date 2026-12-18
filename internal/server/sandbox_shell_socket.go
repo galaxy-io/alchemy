@@ -80,7 +80,12 @@ func (a *SandboxesService) relayShell(ctx context.Context, cancel context.Cancel
 		}
 		if started := event.GetStarted(); started != nil {
 			input := &shellInput{ready: make(chan struct{}, 1)}
-			go writeShell(ctx, input, host, sandboxID, started.GetSessionId())
+			go func() {
+				if err := writeShell(ctx, input, host, sandboxID, started.GetSessionId()); err != nil {
+					_ = conn.Close(websocket.StatusInternalError, closeReason(err))
+					cancel()
+				}
+			}()
 			go func() {
 				defer cancel()
 				readShell(ctx, conn, input, host, sandboxID, started.GetSessionId())
@@ -135,20 +140,27 @@ func (i *shellInput) take() []byte {
 	return data
 }
 
-// writeShell types input into the session, in order. A write can fail because
-// the shell just exited, so the event stream is what ends the session.
-func writeShell(ctx context.Context, input *shellInput, host hostv1connect.HostServiceClient, sandboxID, sessionID string) {
+// writeShell types input into the session, in order, until a write fails. That
+// is no error when the session is over: the event stream brings its result.
+func writeShell(ctx context.Context, input *shellInput, host hostv1connect.HostServiceClient, sandboxID, sessionID string) error {
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			return nil
 		case <-input.ready:
 		}
 		for data := range slices.Chunk(input.take(), maxShellWriteBytes) {
-			_, _ = host.WriteShell(ctx, connect.NewRequest(&hostv1.WriteShellRequest{
+			_, err := host.WriteShell(ctx, connect.NewRequest(&hostv1.WriteShellRequest{
 				SandboxId: sandboxID,
 				Write:     &supervisorv1.WriteShellRequest{SessionId: sessionID, Data: data},
 			}))
+			switch code := connect.CodeOf(err); {
+			case err == nil:
+			case ctx.Err() != nil, code == connect.CodeNotFound, code == connect.CodeFailedPrecondition:
+				return nil
+			default:
+				return err
+			}
 		}
 	}
 }
