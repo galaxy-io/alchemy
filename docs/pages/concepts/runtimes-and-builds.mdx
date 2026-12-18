@@ -6,6 +6,7 @@ description: "How an OCI image or a set of source files becomes a root filesyste
 
 Every version runs an OCI image. There are three ways to give it one.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">An image function</div>
@@ -20,6 +21,13 @@ Every version runs an OCI image. There are three ways to give it one.
     <p>Sends its Go or Rust files, and Alchemy compiles them once before laying the result over the runtime image.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **An image function**: Names any image whose entrypoint reads its input on stdin and writes its output on stdout.
+  - **A source function on an interpreted runtime**: Sends its files, and Alchemy lays them over the Python or Node runtime image.
+  - **A source function on a compiled runtime**: Sends its Go or Rust files, and Alchemy compiles them once before laying the result over the runtime image.
+</Visibility>
 
 ## Runtime images
 

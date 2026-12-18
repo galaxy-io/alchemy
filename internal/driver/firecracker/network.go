@@ -16,8 +16,9 @@ import (
 	"sync"
 )
 
-// A microVM with egress gets a network namespace of its own, which the
-// jailer runs Firecracker in. Inside it every microVM looks the same: tap0
+// Every microVM gets a network namespace of its own, which the jailer runs
+// Firecracker in, so no VMM shares the host's. One without egress gets an
+// empty namespace. With egress, every microVM looks the same inside it: tap0
 // with a fixed MAC and address, and the guest at a fixed address behind it,
 // so a snapshot restores into any namespace unchanged. A veth pair with an
 // address unique on the host links the namespace to the host, which drops
@@ -66,19 +67,47 @@ var DefaultEgressDeny = []string{
 type egress struct {
 	subnet netip.Prefix
 	dns    []string
+	conns  int
 	mu     sync.Mutex
 	next   int
 	inUse  map[int]bool
 }
 
-// vmNet is one microVM's namespace and the /30 it holds.
+// vmNet is one microVM's namespace and, with egress, the /30 it holds.
 type vmNet struct {
-	ns   string
-	slot int
+	ns     string
+	slot   int
+	egress bool
 }
 
-// setupEgress checks the configuration, turns on forwarding, loads the
-// host's rules and removes namespaces a previous run left.
+// hasEgress reports whether n links its microVM out of the host.
+func (n *vmNet) hasEgress() bool { return n != nil && n.egress }
+
+// isolate makes the empty namespace ns, for a microVM without egress.
+func isolate(ctx context.Context, ns string) (*vmNet, error) {
+	n := &vmNet{ns: ns}
+	if err := run(ctx, nil, "ip", "netns", "add", n.ns); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// nsPrefix names a host's namespaces by its uid base, so hosts sharing a
+// node never touch each other's.
+func nsPrefix(uidBase int) string { return netnsPrefix + strconv.Itoa(uidBase) + "-" }
+
+// dropNamespaces removes the namespaces a previous run with prefix left.
+func dropNamespaces(ctx context.Context, prefix string) {
+	entries, _ := os.ReadDir(netnsDir)
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), prefix) {
+			_ = run(ctx, nil, "ip", "netns", "del", e.Name())
+		}
+	}
+}
+
+// setupEgress checks the configuration, turns on forwarding and loads the
+// host's rules.
 func setupEgress(ctx context.Context, cfg Config) (*egress, error) {
 	subnet, err := netip.ParsePrefix(cfg.EgressSubnet)
 	if err != nil || !subnet.Addr().Is4() || subnet.Bits() > slotBits {
@@ -118,13 +147,7 @@ func setupEgress(ctx context.Context, cfg Config) (*egress, error) {
 	if err := run(ctx, strings.NewReader(hostRules(subnet, deny)), "nft", "-f", "-"); err != nil {
 		return nil, err
 	}
-	entries, _ := os.ReadDir(netnsDir)
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), netnsPrefix) {
-			_ = run(ctx, nil, "ip", "netns", "del", e.Name())
-		}
-	}
-	return &egress{subnet: subnet, dns: cfg.EgressDNS, inUse: make(map[int]bool)}, nil
+	return &egress{subnet: subnet, dns: cfg.EgressDNS, conns: cfg.MaxConnections, inUse: make(map[int]bool)}, nil
 }
 
 // hostRules drops traffic from guests to the host itself and to deny,
@@ -194,13 +217,13 @@ func (e *egress) bootArgs() string {
 	return fmt.Sprintf(" ip=%s::%s:%s::%s:off:%s", guestIP, guestGateway, mask, guestIfName, strings.Join(dns, ":"))
 }
 
-// add makes id's namespace with the tap Firecracker, running as uid, opens.
-func (e *egress) add(ctx context.Context, id string, uid int) (*vmNet, error) {
+// add makes id's namespace ns with the tap Firecracker, running as uid, opens.
+func (e *egress) add(ctx context.Context, ns, id string, uid int) (*vmNet, error) {
 	slot, err := e.take()
 	if err != nil {
 		return nil, err
 	}
-	n := &vmNet{ns: netnsPrefix + id, slot: slot}
+	n := &vmNet{ns: ns, slot: slot, egress: true}
 	hostIf := hostIfPrefix + id[:min(len(id), maxIfName-len(hostIfPrefix))]
 	hostAddr, nsAddr := e.slotAddrs(slot)
 	u := strconv.Itoa(uid)
@@ -225,7 +248,7 @@ func (e *egress) add(ctx context.Context, id string, uid int) (*vmNet, error) {
 	}
 	// The guest's fixed address leaves the namespace as the veth's.
 	if err == nil {
-		err = run(ctx, strings.NewReader(nsRules), "ip", "netns", "exec", n.ns, "nft", "-f", "-")
+		err = run(ctx, strings.NewReader(nsRules(e.conns)), "ip", "netns", "exec", n.ns, "nft", "-f", "-")
 	}
 	if err == nil {
 		err = run(ctx, nil, "ip", "netns", "exec", n.ns, "sh", "-c", "echo 1 > "+ipForward)
@@ -239,23 +262,25 @@ func (e *egress) add(ctx context.Context, id string, uid int) (*vmNet, error) {
 	return n, nil
 }
 
-const nsRules = `table ip alchemy {
-	chain postrouting {
+// nsRules masquerades the guest as the veth and caps its connections at
+// maxConns, so it cannot fill the node's connection tracking table.
+func nsRules(maxConns int) string {
+	return `table ip alchemy {
+` + connRule(maxConns) + `	chain postrouting {
 		type nat hook postrouting priority srcnat; policy accept
 		oifname "` + nsIfName + `" masquerade
 	}
 }
 `
+}
 
 // del removes n's namespace, which takes the tap and both veth ends with
 // it, and the host's conntrack entries from its address, then frees its
 // /30. On failure the /30 stays taken, so no later microVM shares the old
 // one's address or its flows.
 func (e *egress) del(ctx context.Context, n *vmNet) error {
-	if _, err := os.Stat(n.path()); err == nil {
-		if err := run(ctx, nil, "ip", "netns", "del", n.ns); err != nil {
-			return err
-		}
+	if err := n.drop(ctx); err != nil {
+		return err
 	}
 	_, nsAddr := e.slotAddrs(n.slot)
 	if err := run(ctx, nil, conntrackBin, "-D", "-s", nsAddr.String()); err != nil && !strings.Contains(err.Error(), conntrackNoneDeleted) {
@@ -270,6 +295,16 @@ func (e *egress) del(ctx context.Context, n *vmNet) error {
 func mac(addr netip.Addr) string {
 	b := addr.As4()
 	return fmt.Sprintf("%s:%02x:%02x:%02x:%02x", macPrefix, b[0], b[1], b[2], b[3])
+}
+
+// drop removes n's namespace, if it is still there.
+func (n *vmNet) drop(ctx context.Context) error {
+	if _, err := os.Stat(n.path()); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	return run(ctx, nil, "ip", "netns", "del", n.ns)
 }
 
 // path is the namespace file the jailer joins.

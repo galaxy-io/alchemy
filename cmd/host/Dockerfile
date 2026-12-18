@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     mkdir /kernel && curl -fsSL -o "/kernel/$(basename "$KERNEL")" "https://s3.amazonaws.com/spec.ccfc.min/$KERNEL" && \
     echo "${KERNEL_SHA256}  /kernel/$(basename "$KERNEL")" | sha256sum -c -
 
-# mke2fs builds each rootfs; ca-certificates is for registry TLS;
+# e2fsprogs goes into the builder microVM; ca-certificates is for registry TLS;
 # ip and nft give microVMs egress.
 FROM debian:13-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates conntrack e2fsprogs iproute2 nftables && \

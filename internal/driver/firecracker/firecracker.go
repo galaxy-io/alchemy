@@ -29,11 +29,13 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/go-containerregistry/pkg/authn"
+	"golang.org/x/sync/singleflight"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
 	"github.com/galaxy-io/alchemy/api/supervisor/v1/supervisorv1connect"
 	"github.com/galaxy-io/alchemy/internal/driver"
+	"github.com/galaxy-io/alchemy/internal/guestfs"
 )
 
 const (
@@ -89,6 +91,13 @@ type Config struct {
 	// get Keychain and may reach private addresses; every other pull is
 	// anonymous and reaches public addresses only.
 	RegistryTrusted []string
+	// NetMiBPerSec caps each microVM's network in each direction.
+	NetMiBPerSec int
+	// DiskMiBPerSec and DiskOpsPerSec cap each of a microVM's drives.
+	DiskMiBPerSec int
+	DiskOpsPerSec int
+	// MaxConnections caps the connections a microVM with egress has open.
+	MaxConnections int
 }
 
 // Driver implements driver.Driver with Firecracker microVMs.
@@ -116,6 +125,12 @@ type Driver struct {
 	sandboxes   map[string]bool
 	// uidLock holds this host's uid range for as long as it stays open.
 	uidLock *os.File
+	// nsPrefix starts the names of this host's network namespaces.
+	nsPrefix string
+	// builds joins builds of the same drive, and builders holds a slot for
+	// each builder microVM running.
+	builds   singleflight.Group
+	builders chan struct{}
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -136,6 +151,9 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 		}
 	}
 
+	if err := checkLimits(cfg); err != nil {
+		return nil, err
+	}
 	base := cfg.UIDBase
 	var uidLock *os.File
 	if cfg.UIDRangesDir != "" {
@@ -146,7 +164,7 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 		base += k * uidRange
 		log.Info("claimed uid range", "range", k, "uid_base", base)
 	}
-	d := &Driver{cfg: cfg, log: log, uids: newUIDs(base), uidLock: uidLock}
+	d := &Driver{cfg: cfg, log: log, uids: newUIDs(base), uidLock: uidLock, builders: make(chan struct{}, maxBuilders)}
 	// A microVM a previous run left behind would share a uid with the next
 	// one handed out.
 	if n := killMicroVMs(base, uidRange); n > 0 {
@@ -184,6 +202,15 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	}
 	if d.parentCgroup, err = setupCgroups(); err != nil {
 		return nil, fmt.Errorf("cgroups: %w", err)
+	}
+	// Every microVM runs in a network namespace of its own.
+	if _, err := exec.LookPath("ip"); err != nil {
+		return nil, fmt.Errorf("network namespaces need ip: %w", err)
+	}
+	d.nsPrefix = nsPrefix(base)
+	dropNamespaces(context.Background(), d.nsPrefix)
+	if err := d.ensureBuilder(context.Background()); err != nil {
+		return nil, fmt.Errorf("builder root filesystem: %w", err)
 	}
 	if err := checkRegistryAllow(cfg.RegistryAllow); err != nil {
 		return nil, err
@@ -272,10 +299,13 @@ func (d *Driver) start(ctx context.Context, a *driver.Artifact, extra map[string
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress is unavailable on this host: %w", d.egressErr)
 		}
-		if sb.net, err = d.egress.add(ctx, sb.id, uid); err != nil {
+		if sb.net, err = d.egress.add(ctx, d.nsPrefix+sb.id, sb.id, uid); err != nil {
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress: %w", err)
 		}
+	} else if sb.net, err = isolate(ctx, d.nsPrefix+sb.id); err != nil {
+		sb.Release(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("network namespace: %w", err)
 	}
 	// Launching, configuring and starting the microVM share one deadline:
 	// callers such as an invocation's Acquire may pass a context with none.
@@ -314,7 +344,7 @@ func (s *instance) launch(ctx context.Context, a *driver.Artifact) (*api, error)
 	defer func() { _ = logFile.Close() }()
 	// Without --daemonize the jailer execs into Firecracker, so this process
 	// is the microVM's for the rest of its life.
-	s.process = exec.Command(s.driver.cfg.JailerBin, s.driver.jailerArgs(s.id, s.uid, a.VCPUs, s.net)...) //nolint:gosec // the binary path is operator configuration
+	s.process = exec.Command(s.driver.cfg.JailerBin, s.driver.jailerArgs(s.id, s.uid, a, s.net)...) //nolint:gosec // the binary path is operator configuration
 	s.process.Stdout = logFile
 	s.process.Stderr = logFile
 	if err := s.process.Start(); err != nil {
@@ -338,9 +368,16 @@ type step struct {
 	body any
 }
 
+// rootDrive is the drive the guest boots from, /dev/vda.
+const rootDrive = "rootfs"
+
 // drive attaches the jail file at path as the microVM's next drive.
-func drive(id, path string, readOnly bool) step {
-	return step{"/drives/" + id, map[string]any{"drive_id": id, "path_on_host": path, "is_root_device": false, "is_read_only": readOnly}}
+func (s *instance) drive(id, path string, readOnly bool) step {
+	body := map[string]any{"drive_id": id, "path_on_host": path, "is_root_device": id == rootDrive, "is_read_only": readOnly}
+	if l := s.driver.diskLimiter(); l != nil {
+		body["rate_limiter"] = l
+	}
+	return step{"/drives/" + id, body}
 }
 
 // boot configures the microVM, starts it, waits for the supervisor to
@@ -350,7 +387,7 @@ func (s *instance) boot(ctx context.Context, a *driver.Artifact) error {
 	// The layer drive is the second one, /dev/vdb in the guest, where init
 	// looks for it.
 	if len(a.Layers) > 0 {
-		drives = append(drives, drive("layers", jailLayers, true))
+		drives = append(drives, s.drive("layers", jailLayers, true))
 	}
 	if err := s.bootVM(ctx, a, "", drives); err != nil {
 		return err
@@ -368,7 +405,7 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 	if err != nil {
 		return err
 	}
-	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + supervisorPath + args
+	bootArgs := "reboot=k panic=1 root=/dev/vda ro init=" + guestfs.SupervisorPath + args
 	if s.driver.cfg.Console {
 		bootArgs = "console=ttyS0 " + bootArgs
 		if runtime.GOARCH == "arm64" {
@@ -379,16 +416,20 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 		// it also shaves the UART probe off the boot.
 		bootArgs = "8250.nr_uarts=0 " + bootArgs
 	}
-	if s.net != nil {
+	if s.net.hasEgress() {
 		bootArgs += s.driver.egress.bootArgs()
 	}
 	steps := []step{
 		{"/boot-source", map[string]any{"kernel_image_path": jailKernel, "boot_args": bootArgs}},
-		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": jailRootfs, "is_root_device": true, "is_read_only": true}},
+		s.drive(rootDrive, jailRootfs, true),
 	}
 	steps = append(steps, drives...)
-	if s.net != nil {
-		steps = append(steps, step{"/network-interfaces/" + guestIfName, map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}})
+	if s.net.hasEgress() {
+		iface := map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}
+		if l := s.driver.netLimiter(); l != nil {
+			iface["rx_rate_limiter"], iface["tx_rate_limiter"] = l, l
+		}
+		steps = append(steps, step{"/network-interfaces/" + guestIfName, iface})
 	}
 	steps = append(steps, []step{
 		{"/machine-config", map[string]any{"vcpu_count": a.VCPUs, "mem_size_mib": a.MemoryMiB}},
@@ -517,9 +558,13 @@ func (s *instance) Release(context.Context) {
 			log.Warn("remove cgroup", "err", err)
 		}
 	}
-	if s.net != nil {
+	if s.net.hasEgress() {
 		if err := s.driver.egress.del(context.Background(), s.net); err != nil {
 			log.Warn("remove network namespace, its address stays taken", "err", err)
+		}
+	} else if s.net != nil {
+		if err := s.net.drop(context.Background()); err != nil {
+			log.Warn("remove network namespace", "err", err)
 		}
 	}
 	s.driver.uids.give(s.uid)

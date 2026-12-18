@@ -35,8 +35,9 @@ func snapshotGeneration(cfg Config) (string, error) {
 	// line on exit, which would make every start a new generation.
 	version, _, _ := strings.Cut(string(out), "\n")
 	h.Write([]byte(strings.TrimSpace(version)))
-	// A snapshot keeps the dns servers its guest booted with.
+	// A snapshot keeps the dns servers its guest booted with, and its devices' rate limits.
 	h.Write([]byte(strings.Join(cfg.EgressDNS, ",")))
+	h.Write(fmt.Appendf(nil, "|%d,%d,%d", cfg.NetMiBPerSec, cfg.DiskMiBPerSec, cfg.DiskOpsPerSec))
 	for _, path := range []string{cfg.Kernel, cfg.SupervisorBin} {
 		if err := hashFile(h, path); err != nil {
 			return "", err

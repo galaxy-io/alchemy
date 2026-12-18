@@ -37,6 +37,7 @@ A sandbox restarts as a fresh boot on the same disk. Start any background proces
 
 ## When to stop one
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Between sessions</div>
@@ -47,6 +48,12 @@ A sandbox restarts as a fresh boot on the same disk. Start any background proces
     <p>A stop ends every process, including ones left in the background.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Between sessions**: A stopped sandbox has no microVM, so it holds none of its host's memory or vCPUs.
+  - **To end everything in it**: A stop ends every process, including ones left in the background.
+</Visibility>
 
 ## Where the disk lives
 

@@ -26,6 +26,7 @@ where the supervisor serves the host.
 
 A function with `network: EGRESS` reaches the internet and nothing else.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Namespace</div>
@@ -56,6 +57,17 @@ A function with `network: EGRESS` reaches the internet and nothing else.
     <p>A guest may have 4096 connections open, set by <code>VM_MAX_CONNECTIONS</code>. New ones past that are dropped, so one guest can't fill the node's connection table.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Namespace**: Each microVM runs in a network namespace of its own. The guest sits at `172.16.0.2` behind a tap device, the same in every namespace, so snapshots restore unchanged. A veth pair with an address from `EGRESS_SUBNET` links the namespace to the host.
+  - **Deny list**: The host drops traffic from guests to private, shared, loopback, link-local and reserved ranges, so cloud metadata at `169.254.169.254`, other pods, NATS and PostgreSQL stay unreachable. `EGRESS_DENY` adds ranges, such as cluster ranges outside the private ones.
+  - **Host and peers**: A guest cannot reach the host itself or another microVM.
+  - **NAT**: The rest leaves masqueraded as the host pod.
+  - **DNS**: The guest uses the resolvers in `EGRESS_DNS`, 1.1.1.1 and 8.8.8.8 by default. They must be outside the denied ranges, so cluster DNS is not one of them.
+  - **IPv6**: Dropped.
+  - **Connections**: A guest may have 4096 connections open, set by `VM_MAX_CONNECTIONS`. New ones past that are dropped, so one guest can't fill the node's connection table.
+</Visibility>
 
 A host that cannot set egress up, for lack of `ip` or `nft`, starts anyway and
 fails `EGRESS` invocations with the reason.
@@ -71,6 +83,7 @@ An invocation cannot tamper with the supervisor or the next invocation on a warm
 
 Every microVM runs under Firecracker's jailer, which the host drives as root.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">chroot</div>
@@ -93,6 +106,15 @@ Every microVM runs under Firecracker's jailer, which the host drives as root.
     <p>Each microVM's network is held to 128 MiB a second in each direction, and each of its drives to 256 MiB and 8000 operations a second, so one guest can't starve the node's network or disk. The <code>VM_*_PER_SEC</code> settings change them.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **chroot**: Firecracker runs inside its own directory under `<DATA_DIR>/jail/firecracker/<id>/root`, holding hard links to the kernel and the drives and nothing else. Its log stays outside the chroot.
+  - **cgroup**: Each microVM gets its own cgroup v2 under the host's. It is held to its vCPU count, to its memory plus 128 MiB for Firecracker and the page cache of its drives, and to its vCPUs plus 16 threads. The host needs the cpu, memory and pids controllers delegated to its cgroup, which a Kubernetes pod or a systemd scope with `Delegate=yes` gives it.
+  - **uid**: Each microVM runs as its own unprivileged uid and gid, taken from a range of 65536 after `UID_BASE`, 10000000 by default. Hosts on one node each claim a range of their own. No two running microVMs on a node share a uid, so a process that escaped one guest cannot signal or read another.
+  - **Network namespace**: Every microVM runs in a network namespace of its own, so no Firecracker process shares the host's. One without egress gets an empty namespace.
+  - **Rate limits**: Each microVM's network is held to 128 MiB a second in each direction, and each of its drives to 256 MiB and 8000 operations a second, so one guest can't starve the node's network or disk. The `VM_*_PER_SEC` settings change them.
+</Visibility>
 
 When an instance is released, the host kills the Firecracker process and
 removes its cgroup, its namespace, its jail and its uid. A stopped sandbox's

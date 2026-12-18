@@ -6,6 +6,7 @@ description: "Write a function that fetches rows from any API, search or page, a
 
 If code can reach it, Filament can load it. Your function fetches the rows, and Filament writes them to your warehouse or lake on a schedule.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="Filament calls your Alchemy function with the pipeline's parameters, the function fetches rows from an API, and Filament writes them to a sink">
   <div className="gx-flow-group">
     <div className="gx-flow-label">Anything code can reach</div>
@@ -28,6 +29,15 @@ If code can reach it, Filament can load it. Your function fetches the rows, and 
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  Filament calls your Alchemy function with the pipeline's parameters, the function fetches rows from an API, and Filament writes them to a sink.
+
+  1. Anything code can reach: An API, a search, a page (no connector needed)
+  2. Alchemy: Your function (returns rows as Arrow)
+  3. Filament: Any sink (one table per function)
+</Visibility>
 
 <Info>
   **Before you start**
@@ -120,6 +130,7 @@ This guide loads a GitHub repository's releases into a table.
 
 ## Rules for a source function
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Scalar inputs only</div>
@@ -142,6 +153,15 @@ This guide loads a GitHub repository's releases into a table.
     <p>Booleans, signed integers, floats, decimals, strings, bytes, dates, times and microsecond timestamps. Send JSON and UUIDs as strings.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Scalar inputs only**: Strings, numbers, booleans, dates and timestamps. A list or struct input fails the connection test.
+  - **At least one input**: A function with no parameters still declares one. Make it nullable and leave it out.
+  - **At least one batch out**: Return an empty batch when there are no rows.
+  - **Log to stderr**: Stdout carries the rows, so a plain `print()` corrupts them.
+  - **Supported column types**: Booleans, signed integers, floats, decimals, strings, bytes, dates, times and microsecond timestamps. Send JSON and UUIDs as strings.
+</Visibility>
 
 Each run calls the function once and reads everything it returns. There is no incremental mode. The [Alchemy source page](https://filament.getgalaxy.io/pages/connectors/sources/alchemy) in the Filament docs has the full type table and settings.
 

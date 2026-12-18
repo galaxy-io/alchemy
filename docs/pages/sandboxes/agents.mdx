@@ -6,6 +6,7 @@ description: "A pattern for letting an AI coding agent clone, build, test and ru
 
 An agent that writes code needs somewhere to run it. A sandbox gives it a real machine with a shell and a disk, isolated in its own microVM, that you can throw away.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="Your agent decides on a command, Alchemy runs it in the sandbox, and the output and exit code go back to the agent">
   <div className="gx-flow-group">
     <div className="gx-flow-label">Your agent</div>
@@ -28,6 +29,15 @@ An agent that writes code needs somewhere to run it. A sandbox gives it a real m
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  Your agent decides on a command, Alchemy runs it in the sandbox, and the output and exit code go back to the agent.
+
+  1. Your agent: Picks a command (from the model)
+  2. Alchemy: Sandbox (runs it in a microVM)
+  3. Back to the agent: Output and exit code (for the next step)
+</Visibility>
 
 ## The pattern
 
@@ -91,6 +101,7 @@ An agent that writes code needs somewhere to run it. A sandbox gives it a real m
 
 ## Keep it safe
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Leave the network off when you can</div>
@@ -113,6 +124,15 @@ An agent that writes code needs somewhere to run it. A sandbox gives it a real m
     <p>Open the sandbox in the web app to see its terminal and what it is using.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Leave the network off when you can**: Outbound access is set when a sandbox is created. Run untrusted steps in one created without it.
+  - **No secrets in the environment**: A sandbox's variables are visible wherever it is shown. Pass a short-lived token to the one command that needs it.
+  - **Always set a timeout**: A model will happily start something that never ends.
+  - **Cap the size**: vCPUs, memory and disk are hard limits. A runaway build stops at them.
+  - **Watch it work**: Open the sandbox in the web app to see its terminal and what it is using.
+</Visibility>
 
 <img className="shot" src="/images/screenshots/sandbox-usage.png" alt="A sandbox page with CPU use climbing in the usage panel while a command runs" />
 

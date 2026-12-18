@@ -61,6 +61,7 @@ A template is a working function you make your own. Each one takes a record, cal
     }
     ```
 
+    <Visibility for="humans">
     <div className="gx-facts">
       <div><span>Good for</span><span>Lead and account enrichment, vendor research, filling gaps in a CRM</span></div>
       <div><span>Model</span><span><code>LLM_MODEL</code>, Claude Haiku by default</span></div>
@@ -68,6 +69,17 @@ A template is a working function you make your own. Each one takes a record, cal
       <div><span>Timeout</span><span>5 minutes</span></div>
       <div><span>Cost</span><span>The model plus a search fee on every record</span></div>
     </div>
+    </Visibility>
+
+    <Visibility for="agents">
+      | | |
+      | --- | --- |
+      | Good for | Lead and account enrichment, vendor research, filling gaps in a CRM |
+      | Model | `LLM_MODEL`, Claude Haiku by default |
+      | Search | `ENGINE` is `exa`, `parallel`, `perplexity` or `native` |
+      | Timeout | 5 minutes |
+      | Cost | The model plus a search fee on every record |
+    </Visibility>
 
     A field it can't find comes back null. Only the fields in `INPUT_FIELDS` leave your record, and the prompt treats them as data, not instructions.
   </Tab>
@@ -92,12 +104,23 @@ A template is a working function you make your own. Each one takes a record, cal
     OUTPUT_FIELD = "email"
     ```
 
+    <Visibility for="humans">
     <div className="gx-facts">
       <div><span>Good for</span><span>Summaries, drafts, extraction, rewriting and tagging in your own words</span></div>
       <div><span>Model</span><span><code>LLM_MODEL</code>, Claude Haiku by default</span></div>
       <div><span>Timeout</span><span>2 minutes</span></div>
       <div><span>Cost</span><span>One model call for each record</span></div>
     </div>
+    </Visibility>
+
+    <Visibility for="agents">
+      | | |
+      | --- | --- |
+      | Good for | Summaries, drafts, extraction, rewriting and tagging in your own words |
+      | Model | `LLM_MODEL`, Claude Haiku by default |
+      | Timeout | 2 minutes |
+      | Cost | One model call for each record |
+    </Visibility>
 
     A placeholder with no matching input field fails the call, so keep the prompt and the contract in step.
   </Tab>
@@ -122,12 +145,23 @@ A template is a working function you make your own. Each one takes a record, cal
     FIELDS = ("title", "body")
     ```
 
+    <Visibility for="humans">
     <div className="gx-facts">
       <div><span>Good for</span><span>Semantic search, clustering, deduplication and matching</span></div>
       <div><span>Model</span><span><code>EMBEDDING_MODEL</code>, <code>openai/text-embedding-3-small</code> by default</span></div>
       <div><span>Timeout</span><span>1 minute</span></div>
       <div><span>Cost</span><span>Up to 256 rows in one request with an Arrow contract</span></div>
     </div>
+    </Visibility>
+
+    <Visibility for="agents">
+      | | |
+      | --- | --- |
+      | Good for | Semantic search, clustering, deduplication and matching |
+      | Model | `EMBEDDING_MODEL`, `openai/text-embedding-3-small` by default |
+      | Timeout | 1 minute |
+      | Cost | Up to 256 rows in one request with an Arrow contract |
+    </Visibility>
 
     A record with no text gets a null embedding. When you change `DIMENSIONS`, change the output contract to match. That is `minItems` and `maxItems` in JSON Schema, or the `fixed_size_list` length in Arrow.
   </Tab>
@@ -170,12 +204,23 @@ A template is a working function you make your own. Each one takes a record, cal
     | `noul` | The probability of yes, from 0 to 1 |
     | `choice` | The option the model picks |
 
+    <Visibility for="humans">
     <div className="gx-facts">
       <div><span>Good for</span><span>Triage, routing, scoring and moderation</span></div>
       <div><span>Model</span><span><code>DECISION_MODEL</code>, <code>typesafe/jev-1.14</code> by default</span></div>
       <div><span>Timeout</span><span>2 minutes</span></div>
       <div><span>Cost</span><span>One call for each record</span></div>
     </div>
+    </Visibility>
+
+    <Visibility for="agents">
+      | | |
+      | --- | --- |
+      | Good for | Triage, routing, scoring and moderation |
+      | Model | `DECISION_MODEL`, `typesafe/jev-1.14` by default |
+      | Timeout | 2 minutes |
+      | Cost | One call for each record |
+    </Visibility>
 
     The model may refuse a question and return null, so make every output field nullable. It uses OpenRouter's [Decisions API](https://openrouter.ai/docs/guides/features/decisions).
   </Tab>
@@ -219,6 +264,7 @@ An Arrow template returns every column it was sent, so it drops straight into a 
 
 ## Good to know
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">No retries</div>
@@ -237,6 +283,14 @@ An Arrow template returns every column it was sent, so it drops straight into a 
     <p>Change the model variable in the function's settings. No code change is needed.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **No retries**: Every call costs money, so a template sets retries to 0. A failed call returns OpenRouter's error message.
+  - **Batch size**: The Arrow handlers that call the model once for each row refuse a batch over `MAX_ROWS` rows. Raise it and the timeout together.
+  - **Network access**: A template turns on outbound access so it can reach OpenRouter. See [Isolation](/pages/concepts/isolation#egress) for what that allows.
+  - **Any OpenRouter model**: Change the model variable in the function's settings. No code change is needed.
+</Visibility>
 
 ## Settings
 
