@@ -1,5 +1,7 @@
 export * from "./auth/client/requests/index.js";
 export * as auth from "./auth/index.js";
+export * from "./event/client/requests/index.js";
+export * as event from "./event/index.js";
 export * from "./function/client/requests/index.js";
 export * as function_ from "./function/index.js";
 export * from "./host/client/requests/index.js";

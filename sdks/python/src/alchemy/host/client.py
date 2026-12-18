@@ -5,7 +5,6 @@ import typing
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from ..types.connect_timeout_header import ConnectTimeoutHeader
-from ..types.functions_v1get_host_request import FunctionsV1GetHostRequest
 from ..types.functions_v1get_host_response import FunctionsV1GetHostResponse
 from ..types.functions_v1list_hosts_request import FunctionsV1ListHostsRequest
 from ..types.functions_v1list_hosts_response import FunctionsV1ListHostsResponse
@@ -33,17 +32,17 @@ class HostClient:
     def get(
         self,
         *,
-        request: FunctionsV1GetHostRequest,
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
+        hostname: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1GetHostResponse:
         """
         Parameters
         ----------
-        request : FunctionsV1GetHostRequest
-
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]
             Define the timeout, in ms
+
+        hostname : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -63,11 +62,10 @@ class HostClient:
         )
         client.host.get(
             connect_timeout_ms=1000.0,
-            request={"key": "value"},
         )
         """
         _response = self._raw_client.get(
-            request=request, connect_timeout_ms=connect_timeout_ms, request_options=request_options
+            connect_timeout_ms=connect_timeout_ms, hostname=hostname, request_options=request_options
         )
         return _response.data
 
@@ -131,17 +129,17 @@ class AsyncHostClient:
     async def get(
         self,
         *,
-        request: FunctionsV1GetHostRequest,
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
+        hostname: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1GetHostResponse:
         """
         Parameters
         ----------
-        request : FunctionsV1GetHostRequest
-
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]
             Define the timeout, in ms
+
+        hostname : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -166,14 +164,13 @@ class AsyncHostClient:
         async def main() -> None:
             await client.host.get(
                 connect_timeout_ms=1000.0,
-                request={"key": "value"},
             )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.get(
-            request=request, connect_timeout_ms=connect_timeout_ms, request_options=request_options
+            connect_timeout_ms=connect_timeout_ms, hostname=hostname, request_options=request_options
         )
         return _response.data
 

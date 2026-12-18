@@ -223,6 +223,7 @@ class InvocationClient:
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         since_ms: typing.Optional[str] = OMIT,
         until_ms: typing.Optional[str] = OMIT,
+        hosts: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1ListInvocationsResponse:
         """
@@ -243,6 +244,8 @@ class InvocationClient:
         since_ms : typing.Optional[str]
 
         until_ms : typing.Optional[str]
+
+        hosts : typing.Optional[typing.Sequence[str]]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -272,6 +275,7 @@ class InvocationClient:
             pagination=pagination,
             since_ms=since_ms,
             until_ms=until_ms,
+            hosts=hosts,
             request_options=request_options,
         )
         return _response.data
@@ -508,6 +512,7 @@ class AsyncInvocationClient:
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         since_ms: typing.Optional[str] = OMIT,
         until_ms: typing.Optional[str] = OMIT,
+        hosts: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1ListInvocationsResponse:
         """
@@ -528,6 +533,8 @@ class AsyncInvocationClient:
         since_ms : typing.Optional[str]
 
         until_ms : typing.Optional[str]
+
+        hosts : typing.Optional[typing.Sequence[str]]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -565,6 +572,7 @@ class AsyncInvocationClient:
             pagination=pagination,
             since_ms=since_ms,
             until_ms=until_ms,
+            hosts=hosts,
             request_options=request_options,
         )
         return _response.data
