@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -75,6 +76,10 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	cfg := server.DefaultConfig()
 
 	addr := envOr("ADDR", ":8780")
+	// Only the cluster reaches this one: KEDA reads /scaling there. It
+	// defaults to ADDR's host, so a loopback ADDR keeps it local.
+	addrHost, _, _ := net.SplitHostPort(addr)
+	internalAddr := envOr("INTERNAL_ADDR", net.JoinHostPort(addrHost, "8781"))
 	dsn := persistenceDSN()
 	// Empty keeps function logs on NATS only.
 	logsBucket := os.Getenv("LOGS_BUCKET")
@@ -157,14 +162,16 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	protocols.SetUnencryptedHTTP2(true)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           routes(svc, server.AuthHandler(auth), server.NewAuthInterceptor(auth, store), ui.Config{ProductURLs: productURLs}),
+		Handler:           securityHeaders(routes(svc, server.AuthHandler(auth), server.NewAuthInterceptor(auth, store), ui.Config{ProductURLs: productURLs})),
 		Protocols:         protocols,
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
+	internalSrv := &http.Server{Addr: internalAddr, Handler: securityHeaders(internalRoutes(svc)), ReadHeaderTimeout: readHeaderTimeout}
 
-	serveErr := make(chan error, 1)
+	serveErr := make(chan error, 2)
 	go func() { serveErr <- srv.ListenAndServe() }()
-	log.Info("server listening", "addr", addr, "nats", natsURL)
+	go func() { serveErr <- internalSrv.ListenAndServe() }()
+	log.Info("server listening", "addr", addr, "internal_addr", internalAddr, "nats", natsURL)
 
 	select {
 	case err := <-serveErr:
@@ -174,6 +181,7 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	_ = internalSrv.Shutdown(shutdownCtx)
 	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -196,9 +204,20 @@ func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, intercep
 	mux.Handle("POST /functions/{function}/invoke", interceptor.Handler(functionsv1connect.FunctionsServiceInvokeProcedure, http.HandlerFunc(svc.InvokeHTTP)))
 	mux.Handle("GET /invocations/{id}", interceptor.Handler(functionsv1connect.FunctionsServiceGetInvocationProcedure, http.HandlerFunc(svc.GetInvocationHTTP)))
 	mux.Handle("/version", version.Handler())
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
+	// Load balancers check this on the public port.
+	mux.HandleFunc("GET /healthz", healthz)
+	mux.Handle("/", ui.Handler(uiConfig))
+	return mux
+}
+
+const readHeaderTimeout = 10 * time.Second
+
+func healthz(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }
+
+// internalRoutes serves what only the cluster reads, on INTERNAL_ADDR.
+func internalRoutes(svc *server.Service) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", healthz)
 	// KEDA scales hosts on this (charts/alchemy, host.autoscaling).
 	mux.HandleFunc("GET /scaling", func(w http.ResponseWriter, r *http.Request) {
 		scaling, err := svc.Scaling(r.Context())
@@ -209,8 +228,20 @@ func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, intercep
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(scaling)
 	})
-	mux.Handle("/", ui.Handler(uiConfig))
 	return mux
+}
+
+// securityHeaders keeps browsers from sniffing types, leaking URLs to other
+// sites and framing the UI from another origin.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Content-Security-Policy", "frame-ancestors 'self'")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // secretProvider is where tenant secrets are kept, or nil with a warning
