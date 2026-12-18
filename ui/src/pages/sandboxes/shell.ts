@@ -1,12 +1,19 @@
 import { create, fromJsonString, toJsonString } from "@bufbuild/protobuf";
 
-import { OpenShellResponseSchema, ResizeShellRequestSchema } from "@/gen/sandboxes/v1/sandboxes_pb";
+import {
+  OpenShellResponseSchema,
+  ResizeShellRequestSchema,
+  type Sandbox,
+} from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import {
   SANDBOX_SHELL_NORMAL_CLOSE_CODE,
   SANDBOX_SHELL_WRITE_MAX_BYTES,
 } from "@/pages/sandboxes/constants";
 import type { SandboxShellOptions } from "@/pages/sandboxes/types";
+
+export const createSandboxShellPath = (sandboxId: Sandbox["id"]) =>
+  `/sandboxes/${encodeURIComponent(sandboxId)}/shell`;
 
 const createSandboxShellUrl = ({
   url,

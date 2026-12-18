@@ -93,10 +93,7 @@ const HomePage: FC = () => {
 
 const MountLayout: FC = () => (
   <TransportProvider transport={alchemyTransport}>
-    <AlchemyLayout
-      productUrls={FIXTURE_PRODUCT_URLS}
-      getSandboxShellUrl={(sandboxId) => `/sandboxes/${sandboxId}/shell`}
-    />
+    <AlchemyLayout productUrls={FIXTURE_PRODUCT_URLS} getSocketUrl={(path) => path} />
   </TransportProvider>
 );
 

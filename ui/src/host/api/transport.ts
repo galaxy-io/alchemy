@@ -1,7 +1,7 @@
 import type { Interceptor, Transport } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 
-import type { GetSandboxShellUrl } from "@/module/types";
+import type { GetSocketUrl } from "@/module/types";
 
 import { IS_DEBUG } from "@/constants";
 
@@ -55,5 +55,4 @@ const createTransport = ({
 
 export const transport = createTransport();
 
-export const getSandboxShellUrl: GetSandboxShellUrl = (sandboxId) =>
-  `${API_URL}/sandboxes/${encodeURIComponent(sandboxId)}/shell`;
+export const getSocketUrl: GetSocketUrl = (path) => `${API_URL}${path}`;

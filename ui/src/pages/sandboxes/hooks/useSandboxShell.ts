@@ -4,14 +4,14 @@ import type { TerminalDimensions, TerminalHandle } from "@galaxy-io/dls/terminal
 
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
-import { runSandboxShell } from "@/pages/sandboxes/shell";
+import { createSandboxShellPath, runSandboxShell } from "@/pages/sandboxes/shell";
 import {
   type SandboxShellConnection,
   type SandboxShellState,
   SandboxShellStatus,
 } from "@/pages/sandboxes/types";
 
-import { useAlchemySandboxShellUrl } from "@/module/AlchemySandboxShellProvider";
+import { useAlchemySocketUrl } from "@/module/AlchemySocketProvider";
 
 import { getErrorMessage } from "@/utils/errors";
 
@@ -28,7 +28,7 @@ interface SandboxShellSession {
 }
 
 export const useSandboxShell = (sandboxId: Sandbox["id"]) => {
-  const url = useAlchemySandboxShellUrl()(sandboxId);
+  const url = useAlchemySocketUrl()(createSandboxShellPath(sandboxId));
   const handleRef = useRef<TerminalHandle>(null);
   const sessionRef = useRef<SandboxShellSession>({});
   const [state, setState] = useState<SandboxShellState>(DEFAULT_STATE);

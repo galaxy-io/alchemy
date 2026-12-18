@@ -5,16 +5,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import AlchemyLayout from "@/module/AlchemyLayout";
 import { alchemyLayoutRouteOptions } from "@/module/routes";
 
-import { getSandboxShellUrl } from "@/host/api/transport";
+import { getSocketUrl } from "@/host/api/transport";
 import { getHostRuntimeConfig } from "@/host/utils";
 
 const HOST_RUNTIME_CONFIG = getHostRuntimeConfig();
 
 const HostAlchemyLayout: FC = () => (
-  <AlchemyLayout
-    productUrls={HOST_RUNTIME_CONFIG.products}
-    getSandboxShellUrl={getSandboxShellUrl}
-  />
+  <AlchemyLayout productUrls={HOST_RUNTIME_CONFIG.products} getSocketUrl={getSocketUrl} />
 );
 
 export const Route = createFileRoute("/_app/_alchemy")({
