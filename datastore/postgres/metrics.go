@@ -80,9 +80,10 @@ func sandboxGauge(col string) string {
 	return fmt.Sprintf("sum(%s)::float8 / nullif(%s, 0)", col, samples)
 }
 
-// sampleCount is how many sandbox sample moments lie between two timestamps.
+// sampleCount is how many sandbox sample moments lie in [from, to).
 func sampleCount(from, to string) string {
-	return fmt.Sprintf("ceil(extract(epoch FROM %s - %s) / %d)", to, from, int(SandboxSampleInterval/time.Second))
+	every := int(SandboxSampleInterval / time.Second)
+	return fmt.Sprintf("(ceil(extract(epoch FROM %s) / %d) - ceil(extract(epoch FROM %s) / %d))", to, every, from, every)
 }
 
 // withSamples fills in the sample count of the gauges that divide by it.
