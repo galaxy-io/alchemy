@@ -8,6 +8,11 @@ from .sandboxes_v1sandbox import SandboxesV1Sandbox
 
 
 class SandboxesV1CreateSandboxResponse(UniversalBaseModel):
+    """
+    CreateSandboxResponse carries the sandbox while it is STARTING. Poll
+     GetSandbox until it is RUNNING, or FAILED with the reason.
+    """
+
     sandbox: typing.Optional[SandboxesV1Sandbox] = None
 
     if IS_PYDANTIC_V2:
