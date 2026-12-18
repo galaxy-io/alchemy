@@ -64,9 +64,40 @@ var hostSource = &metricSource{
 }
 
 // gauge is the mean over a bucket of an expression's total across the hosts
-// or sandboxes sampled at each moment.
+// sampled at each moment.
 func gauge(col string) string {
 	return fmt.Sprintf("sum(%s)::float8 / nullif(count(DISTINCT sampled_at), 0)", col)
+}
+
+// SandboxSampleInterval is how often every running sandbox is sampled.
+const SandboxSampleInterval = 30 * time.Second
+
+// samples stands for how many sample moments a bucket or window spans.
+const samples = "@samples"
+
+// sandboxGauge is gauge for sandboxes, where a moment with none has no rows.
+func sandboxGauge(col string) string {
+	return fmt.Sprintf("sum(%s)::float8 / nullif(%s, 0)", col, samples)
+}
+
+// sampleCount is how many sandbox sample moments lie between two timestamps.
+func sampleCount(from, to string) string {
+	return fmt.Sprintf("ceil(extract(epoch FROM %s - %s) / %d)", to, from, int(SandboxSampleInterval/time.Second))
+}
+
+// withSamples fills in the sample count of the gauges that divide by it.
+func withSamples(exprs []string, count func() string) []string {
+	var filled string
+	for i, e := range exprs {
+		if !strings.Contains(e, samples) {
+			continue
+		}
+		if filled == "" {
+			filled = count()
+		}
+		exprs[i] = strings.ReplaceAll(e, samples, filled)
+	}
+	return exprs
 }
 
 // totalPercentile is a percentile of the total duration, in milliseconds.
@@ -141,10 +172,10 @@ var metricExprs = map[metricsv1.Metric]string{
 	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P50: totalPercentile(0.5),
 	metricsv1.Metric_METRIC_INVOCATION_TOTAL_DURATION_P95: totalPercentile(0.95),
 	metricsv1.Metric_METRIC_INVOCATION_SUCCESS_RATE:       "avg(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END)::float8",
-	metricsv1.Metric_METRIC_SANDBOX_COUNT:                 gauge("1"),
-	metricsv1.Metric_METRIC_SANDBOX_VCPUS:                 gauge("vcpus"),
-	metricsv1.Metric_METRIC_SANDBOX_MEMORY_MIB:            gauge("memory_mib"),
-	metricsv1.Metric_METRIC_SANDBOX_DISK_MIB:              gauge("disk_mib"),
+	metricsv1.Metric_METRIC_SANDBOX_COUNT:                 sandboxGauge("1"),
+	metricsv1.Metric_METRIC_SANDBOX_VCPUS:                 sandboxGauge("vcpus"),
+	metricsv1.Metric_METRIC_SANDBOX_MEMORY_MIB:            sandboxGauge("memory_mib"),
+	metricsv1.Metric_METRIC_SANDBOX_DISK_MIB:              sandboxGauge("disk_mib"),
 }
 
 var granularityUnits = map[metricsv1.MetricGranularity]string{
@@ -248,6 +279,9 @@ func (s *Store) QueryAggregate(ctx context.Context, q MetricsQuery) ([]*metricsv
 	}
 	b := &queryBuilder{}
 	where := b.where(q, src)
+	exprs = withSamples(exprs, func() string {
+		return sampleCount(b.arg(q.Since)+"::timestamptz", fmt.Sprintf("least(%s::timestamptz, now())", b.arg(q.Until)))
+	})
 	key, grouped := keyExpr(q.GroupBy, src)
 	sql := fmt.Sprintf("SELECT %s AS key, %s FROM %s %s", key, strings.Join(exprs, ", "), src.table, where)
 	if grouped {
@@ -296,6 +330,11 @@ func (s *Store) QueryTimeseries(ctx context.Context, q TimeseriesQuery) ([]*metr
 	bucketFrom := fmt.Sprintf("date_trunc('%s', %s::timestamptz + %s) - %s", unit, b.arg(q.Since), tz, tz)
 	bucketTo := fmt.Sprintf("date_trunc('%s', (%s::timestamptz - interval '1 microsecond') + %s) - %s", unit, b.arg(q.Until), tz, tz)
 
+	exprs = withSamples(exprs, func() string {
+		from := fmt.Sprintf("greatest(bucket, %s::timestamptz)", b.arg(q.Since))
+		to := fmt.Sprintf("least(bucket + interval '1 %s', %s::timestamptz, now())", unit, b.arg(q.Until))
+		return sampleCount(from, to)
+	})
 	aggSelect := make([]string, len(exprs))
 	aggCols := make([]string, len(exprs))
 	for i, e := range exprs {

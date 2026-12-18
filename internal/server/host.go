@@ -266,11 +266,15 @@ func (s *Service) ListHosts(ctx context.Context, _ *connect.Request[functionsv1.
 	return connect.NewResponse(&functionsv1.ListHostsResponse{Hosts: hosts}), nil
 }
 
-// GetHost returns one live host by hostname.
+// GetHost returns one live host by hostname, or the first when none is named.
 func (s *Service) GetHost(ctx context.Context, req *connect.Request[functionsv1.GetHostRequest]) (*connect.Response[functionsv1.GetHostResponse], error) {
 	hostname := strings.TrimSpace(req.Msg.GetHostname())
-	for _, host := range s.liveHosts() {
-		if host.GetHostname() != hostname {
+	live := s.liveHosts()
+	if hostname == "" && len(live) == 0 {
+		return nil, connect.NewError(connect.CodeUnavailable, errNoHosts)
+	}
+	for _, host := range live {
+		if hostname != "" && host.GetHostname() != hostname {
 			continue
 		}
 		hosts, err := s.nameImages(ctx, []*functionsv1.Host{host})
@@ -338,7 +342,8 @@ func (s *Service) nameImage(img *functionsv1.HostImage, host string, row *sqlcge
 	}
 	held := known.sandboxes[row.UsedID]
 	if !row.IsSandbox {
-		_, held = known.artifacts[row.UsedID]
+		state := known.artifacts[row.UsedID]
+		held = state.GetIdle()+state.GetBusy() > 0
 	}
 	name := cmp.Or(row.UsedBy, row.UsedID)
 	if held && !slices.Contains(img.UsedBy, name) {

@@ -10,12 +10,13 @@ import (
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
+	"github.com/galaxy-io/alchemy/datastore/postgres"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 )
 
 const (
 	// sandboxMetricsInterval is how often every running sandbox is sampled.
-	sandboxMetricsInterval = 30 * time.Second
+	sandboxMetricsInterval = postgres.SandboxSampleInterval
 	// sandboxMetricsTimeout is how long one sandbox may take to answer.
 	sandboxMetricsTimeout = 5 * time.Second
 	// sandboxMetricsRetention is how long samples are kept.
