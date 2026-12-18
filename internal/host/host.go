@@ -153,6 +153,8 @@ type Host struct {
 	functionConfigs map[functionKey]cachedFunctionConfig // function configs as last read, by function
 	filling         map[string]int                       // prewarm boots in flight, by artifact id
 	sandboxes       map[string]*liveSandbox              // sandboxes booting and running, by id
+
+	watched watched // only the heartbeat loop touches it
 }
 
 // New returns a host that is not yet serving; Run starts it. Function logs
@@ -255,6 +257,7 @@ func (h *Host) Run(ctx context.Context) error {
 	if err := h.bus.Flush(ctx); err != nil && ctx.Err() == nil {
 		h.log.Warn("flush initial heartbeat", "err", err)
 	}
+	h.emitJoined()
 	pulling, stopPulling := context.WithCancel(h.background)
 	defer stopPulling()
 	for seat := range h.cfg.MaxConcurrency {
@@ -270,7 +273,7 @@ func (h *Host) Run(ctx context.Context) error {
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
 			h.expireSecrets(time.Now())
-			h.heartbeat()
+			h.emitChanges(h.heartbeat())
 		case <-ctx.Done():
 			stopPulling()
 			for _, s := range subs {
@@ -349,10 +352,12 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 	h.tasks.Wait()
 }
 
-func (h *Host) heartbeat() {
-	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: h.describe(), Artifacts: h.artifactStates(), Running: h.runningByFunction(), SecretsKey: h.sealKey.Public(), Sandboxes: h.runningSandboxes(), StreamAddr: h.cfg.StreamAdvertise}); err != nil {
+func (h *Host) heartbeat() *functionsv1.Host {
+	host := h.describe()
+	if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), &hostv1.Heartbeat{Host: host, Artifacts: h.artifactStates(), Running: h.runningByFunction(), SecretsKey: h.sealKey.Public(), Sandboxes: h.runningSandboxes(), StreamAddr: h.cfg.StreamAdvertise}); err != nil {
 		h.log.Warn("heartbeat", "err", err)
 	}
+	return host
 }
 
 // artifactStates is what this host holds of every artifact it has built:
@@ -507,6 +512,7 @@ func (h *Host) evictVersions(now time.Time) {
 	h.mu.Unlock()
 	h.metrics.WarmEvicted(h.background, telemetry.EvictedForVersion, len(idle))
 	for _, live := range idle {
+		h.emitReleased(live, releasedOld)
 		h.release(live)
 	}
 	for _, a := range evicted {
@@ -566,6 +572,9 @@ func (h *Host) invoke(ctx context.Context, req *hostv1.InvokeRequest) (reply *ho
 			return invokeError("unavailable", fmt.Errorf("acquire instance: %w", err)), nil, true
 		}
 		h.metrics.InstanceStarted(ctx, startKind, telemetry.PurposeInvocation)
+		h.emitInstance(functionsv1.EventKind_EVENT_KIND_INSTANCE_STARTED, live.artifact, &functionsv1.Event{
+			StartKind: startKind, DurationUs: time.Since(start).Microseconds(),
+		})
 	}
 	live.ready(instance, startKind, id)
 	// An instance whose supervisor answered can take the next invocation;
@@ -841,7 +850,10 @@ func (h *Host) makeRoomLocked(ctx context.Context, need resources) error {
 		h.unwarmLocked(victim)
 		delete(h.instances, victim.key)
 		h.metrics.WarmEvicted(ctx, telemetry.EvictedForMemory, 1)
-		h.tasks.Go(func() { h.kill(victim) })
+		h.tasks.Go(func() {
+			h.emitReleased(victim, releasedRoom)
+			h.kill(victim)
+		})
 	}
 	return nil
 }
@@ -882,6 +894,7 @@ func (h *Host) drainWarm() {
 	h.warm = make(map[string][]*liveInstance)
 	h.mu.Unlock()
 	for _, live := range all {
+		h.emitReleased(live, releasedDraining)
 		h.release(live)
 	}
 }
@@ -928,6 +941,7 @@ func (h *Host) expireWarm(now time.Time) {
 	h.mu.Unlock()
 	h.metrics.WarmEvicted(h.background, telemetry.EvictedForIdle, len(expired))
 	for _, live := range expired {
+		h.emitReleased(live, fmt.Sprintf(releasedIdle, h.cfg.WarmTTL.Minutes()))
 		h.release(live)
 	}
 }

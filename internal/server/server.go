@@ -251,6 +251,7 @@ func New(ctx context.Context, cfg Config, store *postgres.Store, b *bus.Bus, log
 	s.tasks.Go(s.resumeBuilds)
 	s.tasks.Go(s.expireKeys)
 	s.tasks.Go(s.reconcileSandboxes)
+	s.tasks.Go(s.pruneEvents)
 	s.tasks.Go(s.sampleSandboxes)
 	s.tasks.Go(s.sampleHosts)
 	return s, nil

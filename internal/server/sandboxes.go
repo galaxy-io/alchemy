@@ -183,17 +183,7 @@ func (a *SandboxesService) StopSandbox(ctx context.Context, req *connect.Request
 	default:
 		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("sandbox is %s", row.Status))
 	}
-	// The stop goes on when the caller goes away, as the guest's does.
-	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
-	defer cancel()
-	resp := &hostv1.StopSandboxResponse{}
-	if err := a.svc.hostRequest(stopCtx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp); err != nil {
-		return nil, err
-	}
-	if err := hostError(resp.GetError()); err != nil {
-		return nil, err
-	}
-	stopped, err := a.svc.store.SetSandboxStopped(stopCtx, row.ID)
+	stopped, err := a.svc.stopSandbox(ctx, row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		stopped, err = a.sandbox(ctx, row.ID)
 	}
@@ -201,6 +191,26 @@ func (a *SandboxesService) StopSandbox(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 	return connect.NewResponse(&sandboxesv1.StopSandboxResponse{Sandbox: sandboxProto(stopped)}), nil
+}
+
+// stopSandbox has row's host stop it and records that. It returns
+// pgx.ErrNoRows when the sandbox no longer ran. The stop goes on when the
+// caller goes away, as the guest's does.
+func (s *Service) stopSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlcgen.Sandbox, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
+	defer cancel()
+	resp := &hostv1.StopSandboxResponse{}
+	if err := s.hostRequest(ctx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp); err != nil {
+		return nil, err
+	}
+	if err := hostError(resp.GetError()); err != nil {
+		return nil, err
+	}
+	stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
+	if err == nil {
+		s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, stopped, "Stopped manually, disk kept")
+	}
+	return stopped, err
 }
 
 // DeleteSandbox stops the sandbox, deletes its disk and forgets it. The
@@ -216,6 +226,9 @@ func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Reque
 	host, err := a.svc.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if err == nil {
+		a.svc.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED, row, "Deleted with its disk")
 	}
 	if row.Host == "" && host != "" {
 		// A start placed it after it was read, so that host still has it.
@@ -369,6 +382,8 @@ func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlc
 		if ferr != nil {
 			s.log.Warn("record failed sandbox start", "sandbox_id", row.ID, "err", ferr)
 			failed = row
+		} else {
+			s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_FAILED, failed, failed.StatusMessage)
 		}
 		return failed, err
 	}
@@ -383,6 +398,7 @@ func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlc
 	if err != nil {
 		return row, connect.NewError(connect.CodeInternal, fmt.Errorf("record running sandbox: %w", err))
 	}
+	s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STARTED, running, sandboxSize(running))
 	return running, nil
 }
 

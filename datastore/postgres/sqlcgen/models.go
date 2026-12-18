@@ -190,6 +190,20 @@ func (ns NullStartKind) Value() (driver.Value, error) {
 	return string(ns.StartKind), nil
 }
 
+type Event struct {
+	ID         string
+	TenantID   pgtype.Text
+	Kind       int32
+	Host       string
+	FunctionID pgtype.Text
+	Version    int64
+	SandboxID  pgtype.Text
+	StartKind  NullStartKind
+	DurationUs int64
+	Detail     string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type Function struct {
 	ID              string
 	TenantID        string
