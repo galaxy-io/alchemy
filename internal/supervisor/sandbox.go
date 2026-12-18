@@ -65,7 +65,9 @@ func (s *Sandbox) Mount(_ context.Context, req *connect.Request[supervisorv1.Mou
 	if s.mounted {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("already mounted"))
 	}
-	resume(req.Msg.GetHostTimeMs())
+	if err := resume(req.Msg.GetHostTimeMs()); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
 	if s.Root != nil {
 		if err := s.Root(req.Msg.GetHostname()); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("mount root: %w", err))

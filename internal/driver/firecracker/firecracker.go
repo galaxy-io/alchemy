@@ -116,6 +116,8 @@ type Driver struct {
 	sandboxes   map[string]bool
 	// uidLock holds this host's uid range for as long as it stays open.
 	uidLock *os.File
+	// nsPrefix starts the names of this host's network namespaces.
+	nsPrefix string
 }
 
 // New checks that the host runs as root with KVM usable and the configured
@@ -185,6 +187,12 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 	if d.parentCgroup, err = setupCgroups(); err != nil {
 		return nil, fmt.Errorf("cgroups: %w", err)
 	}
+	// Every microVM runs in a network namespace of its own.
+	if _, err := exec.LookPath("ip"); err != nil {
+		return nil, fmt.Errorf("network namespaces need ip: %w", err)
+	}
+	d.nsPrefix = nsPrefix(base)
+	dropNamespaces(context.Background(), d.nsPrefix)
 	if err := checkRegistryAllow(cfg.RegistryAllow); err != nil {
 		return nil, err
 	}
@@ -272,10 +280,13 @@ func (d *Driver) start(ctx context.Context, a *driver.Artifact, extra map[string
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress is unavailable on this host: %w", d.egressErr)
 		}
-		if sb.net, err = d.egress.add(ctx, sb.id, uid); err != nil {
+		if sb.net, err = d.egress.add(ctx, d.nsPrefix+sb.id, sb.id, uid); err != nil {
 			sb.Release(context.WithoutCancel(ctx))
 			return nil, fmt.Errorf("egress: %w", err)
 		}
+	} else if sb.net, err = isolate(ctx, d.nsPrefix+sb.id); err != nil {
+		sb.Release(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("network namespace: %w", err)
 	}
 	// Launching, configuring and starting the microVM share one deadline:
 	// callers such as an invocation's Acquire may pass a context with none.
@@ -314,7 +325,7 @@ func (s *instance) launch(ctx context.Context, a *driver.Artifact) (*api, error)
 	defer func() { _ = logFile.Close() }()
 	// Without --daemonize the jailer execs into Firecracker, so this process
 	// is the microVM's for the rest of its life.
-	s.process = exec.Command(s.driver.cfg.JailerBin, s.driver.jailerArgs(s.id, s.uid, a.VCPUs, s.net)...) //nolint:gosec // the binary path is operator configuration
+	s.process = exec.Command(s.driver.cfg.JailerBin, s.driver.jailerArgs(s.id, s.uid, a, s.net)...) //nolint:gosec // the binary path is operator configuration
 	s.process.Stdout = logFile
 	s.process.Stderr = logFile
 	if err := s.process.Start(); err != nil {
@@ -379,7 +390,7 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 		// it also shaves the UART probe off the boot.
 		bootArgs = "8250.nr_uarts=0 " + bootArgs
 	}
-	if s.net != nil {
+	if s.net.hasEgress() {
 		bootArgs += s.driver.egress.bootArgs()
 	}
 	steps := []step{
@@ -387,7 +398,7 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": jailRootfs, "is_root_device": true, "is_read_only": true}},
 	}
 	steps = append(steps, drives...)
-	if s.net != nil {
+	if s.net.hasEgress() {
 		steps = append(steps, step{"/network-interfaces/" + guestIfName, map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}})
 	}
 	steps = append(steps, []step{
@@ -517,9 +528,13 @@ func (s *instance) Release(context.Context) {
 			log.Warn("remove cgroup", "err", err)
 		}
 	}
-	if s.net != nil {
+	if s.net.hasEgress() {
 		if err := s.driver.egress.del(context.Background(), s.net); err != nil {
 			log.Warn("remove network namespace, its address stays taken", "err", err)
+		}
+	} else if s.net != nil {
+		if err := s.net.drop(context.Background()); err != nil {
+			log.Warn("remove network namespace", "err", err)
 		}
 	}
 	s.driver.uids.give(s.uid)
