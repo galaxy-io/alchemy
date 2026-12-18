@@ -8,16 +8,20 @@ import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import SectionHeader from "@/components/SectionHeader";
 import SandboxesGroupedTable from "@/components/sandboxes/table/SandboxesGroupedTable";
 import { SandboxesTableVariant } from "@/components/sandboxes/table/types";
-import { isSandboxActive, sumSandboxDiskMib } from "@/components/sandboxes/utils";
+import {
+  isSandboxActive,
+  sumSandboxDiskMib,
+  sumSandboxMemoryMib,
+  sumSandboxVcpus,
+} from "@/components/sandboxes/utils";
 
 import { useHostParams } from "@/module/hooks";
 
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 import {
-  createHostSandboxesInput,
   createListSandboxesInput,
+  useSuspenseHostSandboxesQuery,
   useSuspenseListSandboxesInfiniteQuery,
-  useSuspenseListSandboxesQuery,
 } from "@/api/queries/sandboxes";
 
 import { formatCount, formatMemory } from "@/utils/format";
@@ -27,9 +31,7 @@ const HostSandboxesPage: FC = () => {
   const { data: hostData } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useSuspenseListSandboxesInfiniteQuery({ input: createListSandboxesInput({}, id) });
-  const { data: hostSandboxesData } = useSuspenseListSandboxesQuery({
-    input: createHostSandboxesInput(id),
-  });
+  const { data: hostSandboxes } = useSuspenseHostSandboxesQuery(id);
   const sandboxes = useMemo(() => data.pages.flatMap((page) => page.sandboxes), [data.pages]);
   const host = hostData.host;
 
@@ -37,7 +39,7 @@ const HostSandboxesPage: FC = () => {
     return null;
   }
 
-  const hostSandboxes = hostSandboxesData.sandboxes;
+  const activeSandboxes = hostSandboxes.filter(isSandboxActive);
   const total = data.pages[0]?.pagination?.total ?? sandboxes.length;
 
   return (
@@ -51,23 +53,23 @@ const HostSandboxesPage: FC = () => {
           primary={
             <BigNumber
               label="Sandboxes running"
-              value={formatCount(host.sandboxes)}
+              value={formatCount(activeSandboxes.length)}
               description={`of ${formatCount(total)} on this host`}
             />
           }
         >
           <BigNumber
             label="Stopped"
-            value={formatCount(hostSandboxes.filter((sandbox) => !isSandboxActive(sandbox)).length)}
+            value={formatCount(hostSandboxes.length - activeSandboxes.length)}
           />
           <BigNumber
             label="vCPU reserved"
-            value={formatCount(Number(host.sandboxVcpus))}
+            value={formatCount(sumSandboxVcpus(activeSandboxes))}
             description={`of ${formatCount(Number(host.vcpus))}`}
           />
           <BigNumber
             label="Memory reserved"
-            value={formatMemory(host.sandboxMemoryMib)}
+            value={formatMemory(sumSandboxMemoryMib(activeSandboxes))}
             description={`of ${formatMemory(host.memoryMib)}`}
           />
           <BigNumber

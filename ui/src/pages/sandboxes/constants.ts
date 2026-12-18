@@ -1,6 +1,7 @@
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
 import { Network } from "@/gen/functions/v1/common_pb";
+import { Metric } from "@/gen/metrics/v1/metrics_pb";
 import { SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import { SandboxPageLifecycleState, type SandboxTerminalEmptyLine } from "@/pages/sandboxes/types";
@@ -19,6 +20,13 @@ export const SANDBOX_NETWORK_TO_LABEL_MAP: Record<Network, string> = {
 };
 
 export const SANDBOX_NETWORKS = [Network.NONE, Network.EGRESS];
+
+export const SANDBOXES_TOTALS_METRICS = [
+  Metric.SANDBOX_COUNT,
+  Metric.SANDBOX_VCPUS,
+  Metric.SANDBOX_MEMORY_MIB,
+  Metric.SANDBOX_DISK_MIB,
+];
 
 export const SANDBOX_STATUS_TO_LIFECYCLE_STATE_MAP: Record<
   SandboxStatus,

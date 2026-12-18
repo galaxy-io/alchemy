@@ -67,8 +67,10 @@ export const createWindowSince = (
   bucketStartMs: number,
 ) => BigInt(bucketStartMs + OBSERVABILITY_GRANULARITY_TO_DURATION_MS_MAP[granularity] - durationMs);
 
-export const createTimeframeSince = (timeframe: InvocationsTimeframe, bucketStartMs: number) =>
-  BigInt(bucketStartMs - INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP[timeframe].durationMs);
+export const createTimeframeSince = (timeframe: InvocationsTimeframe, bucketStartMs: number) => {
+  const { granularity, durationMs } = INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP[timeframe];
+  return createWindowSince(granularity, durationMs, bucketStartMs);
+};
 
 export const createObservabilityTimeseriesInput = (
   timeframe: InvocationsTimeframe,

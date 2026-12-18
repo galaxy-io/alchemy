@@ -11,7 +11,11 @@ import {
   useSuspenseQuery,
   useTransport,
 } from "@connectrpc/connect-query";
-import { useMutationState, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutationState,
+  useQueryClient,
+  useSuspenseQuery as useSuspenseClientQuery,
+} from "@tanstack/react-query";
 
 import {
   type GetSandboxRequest,
@@ -68,8 +72,31 @@ export const useListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }
   });
 };
 
-export const useSuspenseListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }) => {
-  return useSuspenseQuery(SandboxesService.method.listSandboxes, input, {
+export const useSuspenseHostSandboxesQuery = (host: Sandbox["host"]) => {
+  const transport = useTransport();
+  return useSuspenseClientQuery({
+    queryKey: createConnectQueryKey({
+      schema: SandboxesService.method.listSandboxes,
+      input: createHostSandboxesInput(host),
+      transport,
+      cardinality: "finite",
+    }),
+    queryFn: async ({ signal }) => {
+      const client = createClient(SandboxesService, transport);
+      const sandboxes = new Map<Sandbox["id"], Sandbox>();
+      let cursor: string | undefined;
+      do {
+        const page = await client.listSandboxes(
+          { host, pagination: { pageSize: HOST_SANDBOXES_PAGE_SIZE, cursor } },
+          { signal },
+        );
+        for (const sandbox of page.sandboxes) {
+          sandboxes.set(sandbox.id, sandbox);
+        }
+        cursor = page.pagination?.nextCursor || undefined;
+      } while (cursor);
+      return [...sandboxes.values()];
+    },
     refetchInterval: SANDBOXES_REFETCH_INTERVAL,
   });
 };

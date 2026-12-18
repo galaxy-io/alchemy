@@ -17,26 +17,19 @@ import { useHostParams } from "@/module/hooks";
 
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 import { useSuspenseListInstancesQuery } from "@/api/queries/instances";
-import { createHostSandboxesInput, useSuspenseListSandboxesQuery } from "@/api/queries/sandboxes";
+import { useSuspenseHostSandboxesQuery } from "@/api/queries/sandboxes";
 
 const HostOverviewPage: FC = () => {
   const { id } = useHostParams();
   const { data: hostData } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
   const { data: instancesData } = useSuspenseListInstancesQuery();
-  const { data: sandboxesData } = useSuspenseListSandboxesQuery({
-    input: createHostSandboxesInput(id),
-  });
+  const { data: sandboxes } = useSuspenseHostSandboxesQuery(id);
   const host = hostData.host;
 
   const workloads = useMemo(
     () =>
-      host
-        ? createHostsWorkloads(
-            getHostsInstances(host, instancesData.instances),
-            sandboxesData.sandboxes,
-          )
-        : [],
-    [host, instancesData, sandboxesData],
+      host ? createHostsWorkloads(getHostsInstances(host, instancesData.instances), sandboxes) : [],
+    [host, instancesData, sandboxes],
   );
 
   if (!host) {

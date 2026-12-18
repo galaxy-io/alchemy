@@ -1,7 +1,12 @@
-import { Metric } from "@/gen/metrics/v1/metrics_pb";
-
 import { useMetricTimeseries } from "@/components/metrics/hooks/useMetricTimeseries";
-import { isSandboxActive, sumSandboxDiskMib } from "@/components/sandboxes/utils";
+import {
+  isSandboxActive,
+  sumSandboxDiskMib,
+  sumSandboxMemoryMib,
+  sumSandboxVcpus,
+} from "@/components/sandboxes/utils";
+
+import { SANDBOXES_TOTALS_METRICS } from "@/pages/sandboxes/constants";
 
 import { useSandboxesOverviewSearch } from "@/module/hooks";
 
@@ -19,22 +24,22 @@ export const useSandboxesTotals = () => {
   const { data, hasNextPage } = useSuspenseListSandboxesInfiniteQuery({
     input: createListSandboxesInput({}),
   });
-  const { series } = useMetricTimeseries({ timeframe, metrics: [Metric.SANDBOX_DISK_MIB] });
+  const { series } = useMetricTimeseries({ timeframe, metrics: SANDBOXES_TOTALS_METRICS });
   const hosts = hostsData?.hosts ?? [];
   const sandboxes = data.pages.flatMap((page) => page.sandboxes);
+  const active = sandboxes.filter(isSandboxActive);
   const points = series[0]?.points ?? [];
-  const sampledDiskMib = points[points.length - 1]?.values[0] ?? 0;
+  const sampled = (points[points.length - 1]?.values ?? []).map(Math.round);
+  const [sampledCount = 0, sampledVcpus = 0, sampledMemoryMib = 0, sampledDiskMib = 0] = sampled;
 
   return {
     hostnames: hosts.map((host) => host.hostname),
     sandboxes: data.pages[0]?.pagination?.total ?? sandboxes.length,
-    running: sumBy(hosts, (host) => host.sandboxes),
-    vcpus: sumBy(hosts, (host) => Number(host.sandboxVcpus)),
-    memoryMib: sumBy(hosts, (host) => Number(host.sandboxMemoryMib)),
+    running: hasNextPage ? sampledCount : active.length,
+    vcpus: hasNextPage ? sampledVcpus : sumSandboxVcpus(active),
+    memoryMib: hasNextPage ? sampledMemoryMib : sumSandboxMemoryMib(active),
     hostVcpus: sumBy(hosts, (host) => Number(host.vcpus)),
     hostMemoryMib: sumBy(hosts, (host) => Number(host.memoryMib)),
-    diskMib: hasNextPage
-      ? Math.round(sampledDiskMib)
-      : sumSandboxDiskMib(sandboxes.filter(isSandboxActive)),
+    diskMib: hasNextPage ? sampledDiskMib : sumSandboxDiskMib(active),
   };
 };

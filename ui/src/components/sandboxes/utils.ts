@@ -23,3 +23,9 @@ export const isSandboxActive = (sandbox: Sandbox) => SANDBOX_ACTIVE_STATUSES.has
 
 export const sumSandboxDiskMib = (sandboxes: Sandbox[]) =>
   sumBy(sandboxes, (sandbox) => Number(sandbox.diskMib));
+
+export const sumSandboxVcpus = (sandboxes: Sandbox[]) =>
+  sumBy(sandboxes, (sandbox) => sandbox.resources?.vcpus ?? 0);
+
+export const sumSandboxMemoryMib = (sandboxes: Sandbox[]) =>
+  sumBy(sandboxes, (sandbox) => sandbox.resources?.memoryMib ?? 0);

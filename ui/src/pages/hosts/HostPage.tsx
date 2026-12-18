@@ -12,13 +12,15 @@ import { useHostParams } from "@/module/hooks";
 
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 
+import { isNotFoundError } from "@/utils/errors";
+
 const HostPage: FC = () => {
   const { id } = useHostParams();
 
-  const { data } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
+  const { data, error } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
   const host = data.host;
 
-  if (!host) {
+  if (!host || (error && isNotFoundError(error))) {
     throw notFound();
   }
 
