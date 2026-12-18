@@ -585,6 +585,7 @@ func (h *Host) invoke(ctx context.Context, req *hostv1.InvokeRequest) (reply *ho
 		if reusable && h.park(live) {
 			return
 		}
+		h.emitReleased(live, releasedUnkept)
 		h.release(live)
 	}()
 	acquired := time.Now()
@@ -972,6 +973,7 @@ func (h *Host) prewarmLocked(a *hostv1.Artifact) {
 // boot starts a prewarm instance and parks it.
 func (h *Host) boot(live *liveInstance) {
 	id := live.artifact.GetId()
+	start := time.Now()
 	instance, kind, err := h.driver.Acquire(h.background, fromProto(live.artifact))
 	h.mu.Lock()
 	h.filling[id]--
@@ -988,11 +990,15 @@ func (h *Host) boot(live *liveInstance) {
 	}
 	live.ready(instance, kind, "")
 	h.metrics.InstanceStarted(h.background, kind, telemetry.PurposePrewarm)
+	h.emitInstance(functionsv1.EventKind_EVENT_KIND_INSTANCE_STARTED, live.artifact, &functionsv1.Event{
+		StartKind: kind, DurationUs: time.Since(start).Microseconds(),
+	})
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if _, served := h.artifacts[id]; h.draining || !served {
 		live.releasing()
 		h.tasks.Go(func() {
+			h.emitReleased(live, releasedUnkept)
 			h.kill(live)
 			h.untrack(live)
 		})

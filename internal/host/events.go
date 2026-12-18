@@ -26,6 +26,7 @@ const (
 	releasedRoom     = "Made room for other work"
 	releasedOld      = "Version no longer used"
 	releasedDraining = "Host is shutting down"
+	releasedUnkept   = "Not kept warm"
 )
 
 // watched is what the heartbeat last saw, to tell what changed.
