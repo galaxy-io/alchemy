@@ -11,13 +11,13 @@ Authentication is off by default. With it off, the API is open and every request
 | Off | unset | Nobody | None |
 | Keycloak | `keycloak` | Alchemy, against a Keycloak realm | `Authorization: Bearer <token>` or the session cookie |
 | Zitadel | `zitadel` | Alchemy, against a Zitadel instance | `Authorization: Bearer <token>` or the session cookie |
-| Proxy | `proxy` | A gateway in front of Alchemy | Identity headers the gateway sets |
+| Proxy | `proxy` | A gateway in front of Alchemy | An assertion the gateway signs, or a workload token |
 
 Every Functions and Metrics RPC and `POST /functions/<id>/invoke` require credentials once a provider is set. `/healthz`, `/scaling` and the UI's static files do not.
 
 ## How callers map to tenants
 
-The provider resolves each request to a caller and the caller's tenant. A Keycloak organization, a Zitadel organization or the gateway's tenant header.
+The provider resolves each request to a caller and the caller's tenant. A Keycloak organization, a Zitadel organization or the tenant in the gateway's assertion.
 
 The first time the server sees a tenant, it creates a tenant row for it, and the same for each user within it. Functions, versions, invocations and secrets all belong to a tenant, and a caller sees only their own tenant's.
 
@@ -73,19 +73,44 @@ auth:
 
   <Accordion title="Proxy">
 
-With `proxy`, a gateway in front of Alchemy signs people in and tells Alchemy who they are. Alchemy verifies nothing itself. It reads three headers.
+With `proxy`, a gateway in front of Alchemy signs people in and signs a short-lived assertion for each call that says who is calling. Alchemy verifies the signature against the gateway's published keys, so being able to reach the server is not enough to act as anyone.
 
-| Header | Meaning |
+```yaml YAML
+auth:
+  enabled: true
+  type: proxy
+  proxy:
+    issuer: https://gateway.example.com
+    jwksUrl: https://gateway.example.com/.well-known/jwks.json
+    audience: alchemy
+```
+
+The assertion is a JWT in the `X-Forwarded-Assertion` header, signed with an asymmetric key and living at most five minutes.
+
+| Claim | Meaning |
 |---|---|
-| `X-Forwarded-Tenant` | The caller's tenant. Required |
-| `X-Forwarded-User` | The person's stable user id. Required unless the next header is set |
-| `X-Forwarded-Service` | A trusted service calling on its own behalf |
+| `iss` | Must equal `auth.proxy.issuer` (`AUTH_ISSUER`) |
+| `aud` | Must include `auth.proxy.audience` (`AUTH_PROXY_AUDIENCE`) |
+| `iat`, `exp` | Required |
+| `sub` | The person's stable user id. Required unless `service` is set |
+| `tenant` | The caller's tenant. Without it, the call takes `auth.proxy.tenant`, so a gateway that signs for several deployments with one issuer and audience must always send it, or give each deployment its own audience |
+| `service` | A trusted service calling on its own behalf |
+| `rpc` | The procedure the assertion is for, such as `/functions.v1.FunctionsService/ListFunctions`. `POST /functions/<id>/invoke` takes `Invoke`'s, `GET /invocations/<id>` takes `GetInvocation`'s and `GET /sandboxes/<id>/shell` takes `OpenShell`'s. Required unless `auth.proxy.procedures` is false |
 
-<Warning>
-The gateway must strip any copy of these headers a client sends, and the network must make the gateway the only way to reach the server. Anyone who can reach the server directly can claim any identity.
-</Warning>
+Set `auth.proxy.tenant` (`AUTH_PROXY_TENANT`) to pin the one tenant this deployment serves. An assertion for any other tenant is refused with `permission_denied`. Left empty, Alchemy accepts any tenant an assertion names.
 
-Set `auth.proxy.tenant` (`AUTH_PROXY_TENANT`) to pin the one tenant this deployment serves. A request for any other tenant is refused with `permission_denied`. Left empty, Alchemy accepts any tenant the gateway names.
+A workload that calls Alchemy directly, past the gateway, sends a bearer token in `Authorization` instead, such as a projected Kubernetes service account token. Alchemy accepts it when `auth.proxy.services.issuer` signed it for `auth.proxy.audience` and its subject is in `auth.proxy.services.allowed`, and treats the caller as a service in `auth.proxy.tenant`, which these callers need.
+
+```yaml YAML
+auth:
+  proxy:
+    tenant: tenant-1
+    services:
+      issuer: https://oidc.eks.us-east-1.amazonaws.com/id/EXAMPLE
+      jwksUrl: https://oidc.eks.us-east-1.amazonaws.com/id/EXAMPLE/keys
+      allowed:
+        - system:serviceaccount:tenant-1:filament-worker
+```
 
 In proxy mode, AuthService has no sign-in of its own. `GetAuthConfig` answers with an empty issuer and the other AuthService RPCs are unimplemented.
 

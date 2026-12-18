@@ -47,7 +47,7 @@ curl -X POST localhost:8780/functions/<function-id>/invoke \
 | `Alchemy-Retries` | Optional. This call's retries, an integer from 0 to 10, instead of the function's |
 | `Prefer` | `respond-async` (RFC 7240) queues the call and answers 202 at once. Other preferences are ignored |
 | `Authorization` | `Bearer <token>` when a `zitadel` or `keycloak` provider is configured |
-| `X-Forwarded-Tenant`, `X-Forwarded-User`, `X-Forwarded-Service` | Set by the gateway with the `proxy` provider |
+| `X-Forwarded-Assertion` | The assertion the gateway signs with the `proxy` provider. A workload calling directly sends `Authorization: Bearer <token>` instead |
 
 A browser cannot send these content types cross-site without a CORS
 preflight, which the server never grants, so a session cookie alone cannot
@@ -127,7 +127,7 @@ The status follows the Connect protocol's mapping for the code.
 | 400 | `invalid_argument` | Bad `version` query, bad `Alchemy-Retries`, a key over 255 bytes, an input that violates the contract, an unreadable body |
 | 400 | `failed_precondition` | No ready version, a pinned version that is not `READY`, or `Idempotency-Key` on a sync call with no logs bucket |
 | 401 | `unauthenticated` | Missing or rejected credentials, or a token with no tenant |
-| 403 | `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT` |
+| 403 | `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED` |
 | 404 | `not_found` | Unknown function or pinned version |
 | 409 | `aborted` | The key is held by a call whose outcome is unknown, or whose output was not kept |
 | 413 | `invalid_argument` | The body is over 64 MiB |

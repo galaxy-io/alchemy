@@ -142,7 +142,7 @@ curl https://alchemy.example.com/functions/<function-id>/invoke \
   -d '{"id":"abc"}'
 ```
 
-Behind a gateway with the `proxy` provider, the gateway sets the identity headers instead. Because the request must carry the contract's content type, a browser on another site cannot invoke with a session cookie alone.
+Behind a gateway with the `proxy` provider, the gateway signs an assertion instead. Because the request must carry the contract's content type, a browser on another site cannot invoke with a session cookie alone.
 
   </Accordion>
 </AccordionGroup>
