@@ -339,6 +339,13 @@ func configure(cfg *server.Config) error {
 		}
 		cfg.MaxConcurrency = int32(n)
 	}
+	if s := os.Getenv("MAX_SANDBOX_DISK_MIB"); s != "" {
+		n, err := strconv.ParseUint(s, 10, 32)
+		if err != nil {
+			return fmt.Errorf("MAX_SANDBOX_DISK_MIB: %w", err)
+		}
+		cfg.MaxSandboxDiskMiB = uint32(n)
+	}
 	if s := os.Getenv("INVOKE_QUEUE_REPLICAS"); s != "" {
 		n, err := strconv.Atoi(s)
 		if err != nil {

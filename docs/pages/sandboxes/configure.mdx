@@ -11,14 +11,14 @@ Every setting has a default, so `alchemy sandbox create` on its own works. Chang
 | Image | Ubuntu 24.04 with `git` and `curl` | | `--image REF` |
 | vCPUs | 1 | 8 | `--vcpus N` |
 | Memory | 512 MiB | 8 GiB | `--memory-mib N` |
-| Disk | 10 GiB | 100 GiB | `--disk-mib N` |
+| Disk | 2 GiB | 10 GiB, set by `MAX_SANDBOX_DISK_MIB` | `--disk-mib N` |
 | Outbound access | Off | | `--egress` |
 | Environment | None | | `--env KEY=VALUE` |
 
 ```sh Terminal
 alchemy sandbox create --name build \
   --image python:3.13 \
-  --vcpus 2 --memory-mib 2048 --disk-mib 20480 \
+  --vcpus 2 --memory-mib 2048 --disk-mib 8192 \
   --egress \
   --env PIP_DISABLE_PIP_VERSION_CHECK=1
 ```

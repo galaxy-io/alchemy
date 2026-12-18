@@ -271,6 +271,11 @@ server:
       # invocations this long plus a margin.
       maxAge: 24h
 
+  sandboxes:
+    # -- The largest disk a new sandbox may ask for, in MiB
+    # (`MAX_SANDBOX_DISK_MIB`).
+    maxDiskMiB: 10240
+
   # -- How long an invoke's idempotency key keeps a retry with the same key
   # from running the function again.
   idempotencyWindow: 24h
@@ -458,8 +463,7 @@ host:
   # -- Repositories you run, besides `runtimes.imagePrefix`, as prefixes such
   # as `123456789012.dkr.ecr.us-east-1.amazonaws.com/team` (`REGISTRY_TRUSTED`).
   # Only their pulls use the host's registry credentials and may reach private
-  # addresses, and only their images run as their own `USER`. Every other pull
-  # is anonymous and public only, and its functions run as `alchemy`.
+  # addresses. Every other pull is anonymous and public only.
   registryTrusted: []
   vmLimits:
     # -- Network each microVM may use in each direction, in MiB a second

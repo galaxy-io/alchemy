@@ -178,6 +178,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | server.podDisruptionBudget.minAvailable | int | `1` | Server pods that must stay up through voluntary disruptions such as node drains. With one replica a drain waits for it, so the budget only applies when there is more than one replica or autoscaling is on. |
 | server.replicas | int | `1` | Number of server replicas when `server.autoscaling.enabled` is false. Any replica serves any request. |
 | server.resources | object | `{}` (See [values.yaml]) | Server resource requests and limits. |
+| server.sandboxes.maxDiskMiB | int | `10240` | The largest disk a new sandbox may ask for, in MiB (`MAX_SANDBOX_DISK_MIB`). |
 | server.service.annotations | object | `{}` | Annotations for the Service, e.g. cloud load balancer settings. |
 | server.service.internalPort | int | `8781` | Port for `/scaling` and `/healthz` (`INTERNAL_ADDR`), on its own ClusterIP Service, `<release>-server-internal`, whatever `type` is. |
 | server.service.port | int | `8780` | Server service and container port. |
@@ -218,7 +219,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.podAntiAffinityPreset | string | `""` | Host pod anti-affinity: `soft` spreads hosts across nodes when there is room, `hard` keeps at most one host per node. Empty packs hosts onto KVM nodes by their `resources`, across releases. |
 | host.prewarmCount | int | `0` | Idle instances kept booted per function before any invocation arrives (`PREWARM_COUNT`). |
 | host.registryAllow | list | `[]` | Registries function images may come from (`REGISTRY_ALLOW`), as hosts with optional `*` wildcards, such as `ghcr.io` or `*.dkr.ecr.*.amazonaws.com`. Docker Hub is `index.docker.io`. Empty allows any. |
-| host.registryTrusted | list | `[]` | Repositories you run, besides `runtimes.imagePrefix`, as prefixes such as `123456789012.dkr.ecr.us-east-1.amazonaws.com/team` (`REGISTRY_TRUSTED`). Only their pulls use the host's registry credentials and may reach private addresses, and only their images run as their own `USER`. Every other pull is anonymous and public only, and its functions run as `alchemy`. |
+| host.registryTrusted | list | `[]` | Repositories you run, besides `runtimes.imagePrefix`, as prefixes such as `123456789012.dkr.ecr.us-east-1.amazonaws.com/team` (`REGISTRY_TRUSTED`). Only their pulls use the host's registry credentials and may reach private addresses. Every other pull is anonymous and public only. |
 | host.replicas | int | `1` | Number of hosts. The scheduler packs them onto KVM nodes by their `resources`, and on an autoscaled cluster hosts that do not fit bring up more nodes. Ignored when `host.autoscaling.enabled` is true. |
 | host.resources | object | 8 CPUs and 16Gi limits (See [values.yaml]) | Host resource requests and limits. Size these for the microVMs, not the host process: guest memory and vCPUs are charged to this pod, and the host's budget is taken from the limits. Requests left out default to the limits, so the scheduler packs hosts by what they use. A host must fit the largest function, 8 vCPUs and 8 GiB. |
 | host.secretsRefreshInterval | string | `"5m"` | How long a host uses a fetched secret value before asking a server for it again (`SECRETS_REFRESH_INTERVAL`). A rotated secret reaches functions within this. |

@@ -410,6 +410,8 @@ func (h *Host) build(ctx context.Context, req *hostv1.BuildRequest) (reply *host
 		h.log.Warn("build failed", "image", req.GetSpec().GetImage(), "err", err)
 		return &hostv1.BuildResponse{Result: &hostv1.BuildResponse_Error{Error: &hostv1.Error{Code: "internal", Message: err.Error()}}, BuildLog: err.Error()}
 	}
+	// Only compiles run as their image's USER. Functions run as alchemy.
+	built.User = ""
 	artifact := toProto(req, built)
 	if err := h.driver.Snapshot(ctx, fromProto(artifact)); err != nil {
 		h.log.Warn("snapshot failed", "artifact_id", artifact.GetId(), "err", err)

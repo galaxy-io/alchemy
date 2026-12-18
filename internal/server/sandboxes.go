@@ -32,9 +32,8 @@ const (
 	defaultSandboxRuntime   = "sandbox:24.04"
 	defaultSandboxVCPUs     = 1
 	defaultSandboxMemoryMiB = 512
-	defaultSandboxDiskMiB   = 10 << 10
+	defaultSandboxDiskMiB   = 2 << 10
 	minSandboxDiskMiB       = 64
-	maxSandboxDiskMiB       = 100 << 10
 	// sandboxStartMargin is how long past the host's own limit a server
 	// waits for a start's reply.
 	sandboxStartMargin = 15 * time.Second
@@ -315,14 +314,15 @@ func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxReq
 	}
 	vcpus := cmpNonZero(req.GetResources().GetVcpus(), defaultSandboxVCPUs)
 	memory := cmpNonZero(req.GetResources().GetMemoryMib(), defaultSandboxMemoryMiB)
-	disk := cmpNonZero(req.GetDiskMib(), defaultSandboxDiskMiB)
+	maxDisk := s.cfg.MaxSandboxDiskMiB
+	disk := cmpNonZero(req.GetDiskMib(), min(defaultSandboxDiskMiB, maxDisk))
 	switch {
 	case vcpus > maxVCPUs:
 		return invalid("resources.vcpus exceeds the maximum of %d", maxVCPUs)
 	case memory < minMemoryMiB || memory > maxMemoryMiB:
 		return invalid("resources.memory_mib must be between %d and %d", minMemoryMiB, maxMemoryMiB)
-	case disk < minSandboxDiskMiB || disk > maxSandboxDiskMiB:
-		return invalid("disk_mib must be between %d and %d", minSandboxDiskMiB, maxSandboxDiskMiB)
+	case disk < minSandboxDiskMiB || disk > maxDisk:
+		return invalid("disk_mib must be between %d and %d", minSandboxDiskMiB, maxDisk)
 	}
 	network, err := validNetwork(req.GetNetwork())
 	if err != nil {
