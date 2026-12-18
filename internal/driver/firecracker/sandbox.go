@@ -114,7 +114,7 @@ func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (_ driver
 		if err := os.Chown(s.jail.host(jailDisk), s.uid, s.uid); err != nil {
 			return err
 		}
-		if err := s.bootVM(ctx, a, sandboxArgs, []step{drive("disk", jailDisk, false)}); err != nil {
+		if err := s.bootVM(ctx, a, sandboxArgs, []step{s.drive("disk", jailDisk, false)}); err != nil {
 			return err
 		}
 		client = supervisorv1connect.NewSandboxServiceClient(&http.Client{Transport: s.transport}, supervisorURL,

@@ -89,6 +89,13 @@ type Config struct {
 	// get Keychain and may reach private addresses; every other pull is
 	// anonymous and reaches public addresses only.
 	RegistryTrusted []string
+	// NetMiBPerSec caps each microVM's network in each direction.
+	NetMiBPerSec int
+	// DiskMiBPerSec and DiskOpsPerSec cap each of a microVM's drives.
+	DiskMiBPerSec int
+	DiskOpsPerSec int
+	// MaxConnections caps the connections a microVM with egress has open.
+	MaxConnections int
 }
 
 // Driver implements driver.Driver with Firecracker microVMs.
@@ -138,6 +145,9 @@ func New(cfg Config, log *slog.Logger) (*Driver, error) {
 		}
 	}
 
+	if err := checkLimits(cfg); err != nil {
+		return nil, err
+	}
 	base := cfg.UIDBase
 	var uidLock *os.File
 	if cfg.UIDRangesDir != "" {
@@ -349,9 +359,16 @@ type step struct {
 	body any
 }
 
+// rootDrive is the drive the guest boots from, /dev/vda.
+const rootDrive = "rootfs"
+
 // drive attaches the jail file at path as the microVM's next drive.
-func drive(id, path string, readOnly bool) step {
-	return step{"/drives/" + id, map[string]any{"drive_id": id, "path_on_host": path, "is_root_device": false, "is_read_only": readOnly}}
+func (s *instance) drive(id, path string, readOnly bool) step {
+	body := map[string]any{"drive_id": id, "path_on_host": path, "is_root_device": id == rootDrive, "is_read_only": readOnly}
+	if l := s.driver.diskLimiter(); l != nil {
+		body["rate_limiter"] = l
+	}
+	return step{"/drives/" + id, body}
 }
 
 // boot configures the microVM, starts it, waits for the supervisor to
@@ -361,7 +378,7 @@ func (s *instance) boot(ctx context.Context, a *driver.Artifact) error {
 	// The layer drive is the second one, /dev/vdb in the guest, where init
 	// looks for it.
 	if len(a.Layers) > 0 {
-		drives = append(drives, drive("layers", jailLayers, true))
+		drives = append(drives, s.drive("layers", jailLayers, true))
 	}
 	if err := s.bootVM(ctx, a, "", drives); err != nil {
 		return err
@@ -395,11 +412,15 @@ func (s *instance) bootVM(ctx context.Context, a *driver.Artifact, args string, 
 	}
 	steps := []step{
 		{"/boot-source", map[string]any{"kernel_image_path": jailKernel, "boot_args": bootArgs}},
-		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": jailRootfs, "is_root_device": true, "is_read_only": true}},
+		s.drive(rootDrive, jailRootfs, true),
 	}
 	steps = append(steps, drives...)
 	if s.net.hasEgress() {
-		steps = append(steps, step{"/network-interfaces/" + guestIfName, map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}})
+		iface := map[string]any{"iface_id": guestIfName, "guest_mac": mac(guestIP), "host_dev_name": tapName}
+		if l := s.driver.netLimiter(); l != nil {
+			iface["rx_rate_limiter"], iface["tx_rate_limiter"] = l, l
+		}
+		steps = append(steps, step{"/network-interfaces/" + guestIfName, iface})
 	}
 	steps = append(steps, []step{
 		{"/machine-config", map[string]any{"vcpu_count": a.VCPUs, "mem_size_mib": a.MemoryMiB}},
