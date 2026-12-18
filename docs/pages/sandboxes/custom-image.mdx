@@ -38,6 +38,7 @@ A sandbox boots any OCI image. Put your tools in the image and every sandbox sta
 
 ## How an image is used
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Nothing starts on boot</div>
@@ -60,6 +61,15 @@ A sandbox boots any OCI image. Put your tools in the image and every sandbox sta
     <p>A host pulls the image the first time it starts a sandbox from it, so that start takes longer.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Nothing starts on boot**: The image's entrypoint and command are ignored. Only the commands you run are started.
+  - **Its settings still apply**: Commands start in the image's working directory with the image's environment, plus any variables you add.
+  - **The tag is pinned on first start**: It resolves to a digest once. Pushing the tag again doesn't change a sandbox that already exists.
+  - **Your changes sit on top**: The sandbox's disk holds what you write on top of the image, up to its disk size.
+  - **The first start pulls**: A host pulls the image the first time it starts a sandbox from it, so that start takes longer.
+</Visibility>
 
 ## If the image is refused
 

@@ -6,6 +6,7 @@ description: "Run an Alchemy function on every batch of rows as they move throug
 
 A step runs your function on rows that are already moving. The rows go in as Arrow, your function adds or changes columns, and Filament writes the result.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="Rows leave the source, pass through your Alchemy function as a step, and land in the sink with new columns">
   <div className="gx-flow-group">
     <div className="gx-flow-label">Filament</div>
@@ -28,6 +29,15 @@ A step runs your function on rows that are already moving. The rows go in as Arr
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  Rows leave the source, pass through your Alchemy function as a step, and land in the sink with new columns.
+
+  1. Filament: Source (reads rows)
+  2. Alchemy: Your function (one row out per row in)
+  3. Filament: Sink (writes the new columns)
+</Visibility>
 
 ## Source or step
 
@@ -68,6 +78,7 @@ A step runs your function on rows that are already moving. The rows go in as Arr
 
 ## Good to know
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Arrow contract</div>
@@ -86,6 +97,14 @@ A step runs your function on rows that are already moving. The rows go in as Arr
     <p>Return them as strings with a <code>filament.logical</code> metadata entry naming the type.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Arrow contract**: A step needs a function with an Arrow contract. Only the columns its input names are sent.
+  - **Batches are joined**: Filament joins batches into one call up to a size limit. Size your function's timeout and row limits for that.
+  - **Changing the row count**: Set `reshapes` to true on the step to return more or fewer rows. Change data capture runs ignore it.
+  - **JSON and UUID columns**: Return them as strings with a `filament.logical` metadata entry naming the type.
+</Visibility>
 
 The [transformation reference](https://filament.getgalaxy.io/pages/reference/transformations#alchemy) in the Filament docs has every rule.
 

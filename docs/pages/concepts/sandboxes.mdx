@@ -32,6 +32,7 @@ A sandbox lives on one host. Its disk stays there, so a stopped sandbox starts a
 
 ## What it runs
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Image</div>
@@ -50,6 +51,14 @@ A sandbox lives on one host. Its disk stays there, so a stopped sandbox starts a
     <p>Variables you set apply to every command. They are not for secrets, since they are visible wherever the sandbox is.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Image**: Any OCI image with the commands you want. Nothing in it starts on boot. The default is an Ubuntu 24.04 image with `git` and `curl`.
+  - **Resources**: One vCPU, 512 MiB of memory and a 10 GiB disk unless you ask for more, up to 8 vCPUs, 8 GiB and 100 GiB. The disk size caps what the sandbox may write on top of its image.
+  - **Network**: No outbound access unless you turn it on. With it on, the sandbox reaches the internet and never private or cluster addresses.
+  - **Environment**: Variables you set apply to every command. They are not for secrets, since they are visible wherever the sandbox is.
+</Visibility>
 
 ## Commands and shells
 
