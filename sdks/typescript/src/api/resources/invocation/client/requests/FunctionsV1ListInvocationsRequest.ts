@@ -18,4 +18,5 @@ export interface FunctionsV1ListInvocationsRequest {
     pagination?: Alchemy.FunctionsV1PaginationRequest;
     sinceMs?: string;
     untilMs?: string;
+    hosts?: string[];
 }

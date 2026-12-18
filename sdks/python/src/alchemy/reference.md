@@ -715,9 +715,6 @@ client = Alchemy(
 
 client.host.get(
     connect_timeout_ms=1000,
-    request={
-        "key": "value"
-    },
 )
 
 ```
@@ -734,7 +731,7 @@ client.host.get(
 <dl>
 <dd>
 
-**request:** `FunctionsV1GetHostRequest` 
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
     
 </dd>
 </dl>
@@ -742,7 +739,7 @@ client.host.get(
 <dl>
 <dd>
 
-**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+**hostname:** `typing.Optional[str]` 
     
 </dd>
 </dl>
@@ -1255,6 +1252,145 @@ client.invocation.list(
 <dd>
 
 **until_ms:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**hosts:** `typing.Optional[typing.List[str]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Event
+<details><summary><code>client.event.<a href="src/alchemy/event/client.py">list</a>(...) -> FunctionsV1ListEventsResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Events; invocations together with what changed around them.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from alchemy import Alchemy
+from alchemy.environment import AlchemyEnvironment
+
+client = Alchemy(
+    client_id="<clientId>",
+    client_secret="<clientSecret>",
+    environment=AlchemyEnvironment.DEFAULT,
+)
+
+client.event.list(
+    connect_timeout_ms=1000,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connect_timeout_ms:** `typing.Optional[ConnectTimeoutHeader]` — Define the timeout, in ms
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**kinds:** `typing.Optional[typing.List[FunctionsV1EventKind]]` — Empty lists match everything. statuses leaves only invocations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**hosts:** `typing.Optional[typing.List[str]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**function_ids:** `typing.Optional[typing.List[str]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**statuses:** `typing.Optional[typing.List[FunctionsV1InvocationStatus]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**since_ms:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` — search matches the start of an id, or part of a workload or detail.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**pagination:** `typing.Optional[FunctionsV1PaginationRequest]` 
     
 </dd>
 </dl>
@@ -2168,6 +2304,14 @@ client.sandboxes_v1sandboxesservice.listsandboxes(
 <dd>
 
 **search:** `typing.Optional[str]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**host:** `typing.Optional[str]` — Only the sandboxes placed on this host.
     
 </dd>
 </dl>

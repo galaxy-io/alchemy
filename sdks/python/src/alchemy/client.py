@@ -18,6 +18,7 @@ from .types.functions_v1get_version_response import FunctionsV1GetVersionRespons
 
 if typing.TYPE_CHECKING:
     from .auth.client import AsyncAuthClient, AuthClient
+    from .event.client import AsyncEventClient, EventClient
     from .function.client import AsyncFunctionClient, FunctionClient
     from .host.client import AsyncHostClient, HostClient
     from .instance.client import AsyncInstanceClient, InstanceClient
@@ -219,6 +220,7 @@ class Alchemy:
         self._function: typing.Optional[FunctionClient] = None
         self._host: typing.Optional[HostClient] = None
         self._invocation: typing.Optional[InvocationClient] = None
+        self._event: typing.Optional[EventClient] = None
         self._instance: typing.Optional[InstanceClient] = None
         self._runtime: typing.Optional[RuntimeClient] = None
         self._template: typing.Optional[TemplateClient] = None
@@ -305,6 +307,14 @@ class Alchemy:
 
             self._invocation = InvocationClient(client_wrapper=self._client_wrapper)
         return self._invocation
+
+    @property
+    def event(self):
+        if self._event is None:
+            from .event.client import EventClient  # noqa: E402
+
+            self._event = EventClient(client_wrapper=self._client_wrapper)
+        return self._event
 
     @property
     def instance(self):
@@ -570,6 +580,7 @@ class AsyncAlchemy:
         self._function: typing.Optional[AsyncFunctionClient] = None
         self._host: typing.Optional[AsyncHostClient] = None
         self._invocation: typing.Optional[AsyncInvocationClient] = None
+        self._event: typing.Optional[AsyncEventClient] = None
         self._instance: typing.Optional[AsyncInstanceClient] = None
         self._runtime: typing.Optional[AsyncRuntimeClient] = None
         self._template: typing.Optional[AsyncTemplateClient] = None
@@ -664,6 +675,14 @@ class AsyncAlchemy:
 
             self._invocation = AsyncInvocationClient(client_wrapper=self._client_wrapper)
         return self._invocation
+
+    @property
+    def event(self):
+        if self._event is None:
+            from .event.client import AsyncEventClient  # noqa: E402
+
+            self._event = AsyncEventClient(client_wrapper=self._client_wrapper)
+        return self._event
 
     @property
     def instance(self):

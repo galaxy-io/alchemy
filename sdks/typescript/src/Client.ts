@@ -2,6 +2,7 @@
 
 import type * as Alchemy from "./api/index.js";
 import { AuthClient } from "./api/resources/auth/client/Client.js";
+import { EventClient } from "./api/resources/event/client/Client.js";
 import { FunctionClient } from "./api/resources/function/client/Client.js";
 import { HostClient } from "./api/resources/host/client/Client.js";
 import { InstanceClient } from "./api/resources/instance/client/Client.js";
@@ -32,6 +33,7 @@ export class AlchemyClient {
     protected _function: FunctionClient | undefined;
     protected _host: HostClient | undefined;
     protected _invocation: InvocationClient | undefined;
+    protected _event: EventClient | undefined;
     protected _instance: InstanceClient | undefined;
     protected _runtime: RuntimeClient | undefined;
     protected _template: TemplateClient | undefined;
@@ -55,6 +57,10 @@ export class AlchemyClient {
 
     public get invocation(): InvocationClient {
         return (this._invocation ??= new InvocationClient(this._options));
+    }
+
+    public get event(): EventClient {
+        return (this._event ??= new EventClient(this._options));
     }
 
     public get instance(): InstanceClient {

@@ -261,6 +261,7 @@ class RawInvocationClient:
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         since_ms: typing.Optional[str] = OMIT,
         until_ms: typing.Optional[str] = OMIT,
+        hosts: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[FunctionsV1ListInvocationsResponse]:
         """
@@ -282,6 +283,8 @@ class RawInvocationClient:
 
         until_ms : typing.Optional[str]
 
+        hosts : typing.Optional[typing.Sequence[str]]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -302,6 +305,7 @@ class RawInvocationClient:
                 ),
                 "sinceMs": since_ms,
                 "untilMs": until_ms,
+                "hosts": hosts,
             },
             headers={
                 "content-type": "application/json",
@@ -567,6 +571,7 @@ class AsyncRawInvocationClient:
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         since_ms: typing.Optional[str] = OMIT,
         until_ms: typing.Optional[str] = OMIT,
+        hosts: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[FunctionsV1ListInvocationsResponse]:
         """
@@ -588,6 +593,8 @@ class AsyncRawInvocationClient:
 
         until_ms : typing.Optional[str]
 
+        hosts : typing.Optional[typing.Sequence[str]]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -608,6 +615,7 @@ class AsyncRawInvocationClient:
                 ),
                 "sinceMs": since_ms,
                 "untilMs": until_ms,
+                "hosts": hosts,
             },
             headers={
                 "content-type": "application/json",

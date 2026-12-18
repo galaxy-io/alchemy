@@ -24,7 +24,7 @@ export class HostClient {
     }
 
     /**
-     * @param {Alchemy.GetHostRequest} request
+     * @param {Alchemy.FunctionsV1GetHostRequest} request
      * @param {HostClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link errors.AlchemyError}
@@ -32,24 +32,21 @@ export class HostClient {
      *
      * @example
      *     await client.host.get({
-     *         "Connect-Timeout-Ms": 1000,
-     *         body: {
-     *             "key": "value"
-     *         }
+     *         "Connect-Timeout-Ms": 1000
      *     })
      */
     public get(
-        request: Alchemy.GetHostRequest,
+        request: Alchemy.FunctionsV1GetHostRequest = {},
         requestOptions?: HostClient.RequestOptions,
     ): core.HttpResponsePromise<Alchemy.FunctionsV1GetHostResponse> {
         return core.HttpResponsePromise.fromPromise(this.__get(request, requestOptions));
     }
 
     private async __get(
-        request: Alchemy.GetHostRequest,
+        request: Alchemy.FunctionsV1GetHostRequest = {},
         requestOptions?: HostClient.RequestOptions,
     ): Promise<core.WithRawResponse<Alchemy.FunctionsV1GetHostResponse>> {
-        const { "Connect-Timeout-Ms": connectTimeoutMs, body: _body } = request;
+        const { "Connect-Timeout-Ms": connectTimeoutMs, ..._body } = request;
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             _authRequest.headers,

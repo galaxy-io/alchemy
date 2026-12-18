@@ -5,14 +5,11 @@ import type * as Alchemy from "../../../../index.js";
 /**
  * @example
  *     {
- *         "Connect-Timeout-Ms": 1000,
- *         body: {
- *             "key": "value"
- *         }
+ *         "Connect-Timeout-Ms": 1000
  *     }
  */
-export interface GetHostRequest {
+export interface FunctionsV1GetHostRequest {
     /** Define the timeout, in ms */
     "Connect-Timeout-Ms"?: Alchemy.ConnectTimeoutHeader;
-    body: Alchemy.FunctionsV1GetHostRequest;
+    hostname?: string;
 }

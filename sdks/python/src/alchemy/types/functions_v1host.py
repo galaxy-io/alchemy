@@ -6,6 +6,7 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
+from .functions_v1host_image import FunctionsV1HostImage
 
 
 class FunctionsV1Host(UniversalBaseModel):
@@ -64,6 +65,28 @@ class FunctionsV1Host(UniversalBaseModel):
     rootfs_cache_images: typing_extensions.Annotated[
         typing.Optional[int], FieldMetadata(alias="rootfsCacheImages"), pydantic.Field(alias="rootfsCacheImages")
     ] = None
+    sandboxes: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Sandboxes on the host. Each holds one of the busy slots.
+    """
+
+    sandbox_vcpus: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="sandboxVcpus"),
+        pydantic.Field(alias="sandboxVcpus", description="What its sandboxes hold of the committed vCPUs and memory."),
+    ] = None
+    """
+    What its sandboxes hold of the committed vCPUs and memory.
+    """
+
+    sandbox_memory_mib: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="sandboxMemoryMib"), pydantic.Field(alias="sandboxMemoryMib")
+    ] = None
+    images: typing.Optional[typing.List[FunctionsV1HostImage]] = pydantic.Field(default=None)
+    """
+    images are the root filesystems in the cache, largest first. The rest
+     of rootfs_cache_bytes is layer drives.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
