@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package supervisor.v1;
+
+// BuildRequest makes the output drive an ext4 filesystem from layer archives
+// the host wrote, one after another, to the input drive. Each is plain,
+// gzipped or zstd-compressed tar, checked against its digest.
+message BuildRequest {
+  // Kind is what the drive becomes.
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // KIND_ROOTFS is an image's layers, with whiteouts, made a root
+    // filesystem with the supervisor and its user.
+    KIND_ROOTFS = 1;
+    // KIND_LAYERS is a version's layers, laid over a root filesystem at boot.
+    KIND_LAYERS = 2;
+  }
+  Kind kind = 1;
+  repeated BuildLayer layers = 2;
+  // slack_mib is room left on the drive beyond its files.
+  int64 slack_mib = 3;
+}
+
+// BuildLayer is one archive on the input drive.
+message BuildLayer {
+  int64 offset = 1;
+  int64 size = 2;
+  // sha256 is the hex digest of the archive as written.
+  string sha256 = 3;
+}
+
+// BuildResponse reports the filesystem's size. The host cuts the output
+// drive's file to it.
+message BuildResponse {
+  int64 size_bytes = 1;
+}

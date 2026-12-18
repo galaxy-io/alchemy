@@ -27,16 +27,9 @@ import (
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	"github.com/galaxy-io/alchemy/internal/driver"
+	"github.com/galaxy-io/alchemy/internal/guestfs"
 	"github.com/galaxy-io/alchemy/internal/supervisor"
 )
-
-// guestDirs are the directories every rootfs has for init: the mount points
-// it mounts over and the supervisor's directory.
-var guestDirs = []string{"dev", "proc", "sys", "tmp", "run", "sbin"}
-
-// supervisorPath is where the supervisor lives inside every rootfs; the
-// kernel is told to start it as init.
-const supervisorPath = "/sbin/supervisor"
 
 // Build resolves the image in its registry and makes two read-only drives
 // for it: the image flattened into an ext4 root filesystem with the
@@ -236,10 +229,10 @@ func (d *Driver) buildRootfs(ctx context.Context, img v1.Image, out string) erro
 		// as one tar stream of the final filesystem.
 		image := mutate.Extract(img)
 		defer func() { _ = image.Close() }()
-		if err := extract(ctx, root, rootfsLimits, image); err != nil {
+		if err := guestfs.Extract(ctx, root, guestfs.RootfsLimits, false, image); err != nil {
 			return fmt.Errorf("extract image: %w", err)
 		}
-		if err := d.installSupervisor(root); err != nil {
+		if err := guestfs.InstallSupervisor(root, d.cfg.SupervisorBin, supervisor.FunctionUser, supervisor.FunctionUID); err != nil {
 			return fmt.Errorf("install supervisor: %w", err)
 		}
 		return nil
@@ -261,39 +254,11 @@ func (d *Driver) buildLayers(ctx context.Context, layers []driver.Layer, out str
 				r.close()
 			}
 		}()
-		if err := extract(ctx, root, layersLimits, streams...); err != nil {
+		if err := guestfs.Extract(ctx, root, guestfs.LayersLimits, false, streams...); err != nil {
 			return fmt.Errorf("extract layers: %w", err)
 		}
-		return checkLayers(root)
+		return guestfs.CheckLayers(root)
 	})
-}
-
-// checkLayers rejects extracted layers that would shadow what the guest
-// takes from the image once the drive is laid over it: the supervisor, and
-// the directories init mounts over. Anything other than a directory at one
-// of those paths hides the image's directory in the overlay.
-func checkLayers(dir string) error {
-	for _, d := range guestDirs {
-		fi, err := os.Lstat(filepath.Join(dir, d))
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if !fi.IsDir() {
-			return fmt.Errorf("layers replace /%s with a non-directory", d)
-		}
-	}
-	// sbin, if present, is a real directory, so this cannot follow a link.
-	_, err := os.Lstat(filepath.Join(dir, strings.TrimPrefix(supervisorPath, "/")))
-	if err == nil {
-		return fmt.Errorf("layers replace %s", supervisorPath)
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
 }
 
 // Room left in a drive beyond its files, in MiB: the root filesystem gets
@@ -362,85 +327,6 @@ func fileSize(path string) int64 {
 	return fi.Size()
 }
 
-// installSupervisor adds the mount points init needs and the supervisor to
-// an extracted image. The image is untrusted and the host runs as root, so
-// every write goes through an os.Root: a symlink in the image that points
-// outside it, such as sbin -> /etc, fails the build instead of letting the
-// write land on the host.
-func (d *Driver) installSupervisor(dir string) error {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = root.Close() }()
-	for _, mount := range guestDirs {
-		if err := root.MkdirAll(mount, 0o755); err != nil { //nolint:gosec // guest filesystem; mount points must be world-searchable
-			return err
-		}
-	}
-	// Remove does not follow a final symlink, so whatever the image had at
-	// this path goes, and O_EXCL makes the file below a new one.
-	bin := strings.TrimPrefix(supervisorPath, "/")
-	if err := root.Remove(bin); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	in, err := os.Open(d.cfg.SupervisorBin)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()
-	out, err := root.OpenFile(bin, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	if err := out.Close(); err != nil {
-		return err
-	}
-	id := strconv.Itoa(supervisor.FunctionUID)
-	if err := addEntry(root, "etc/passwd", supervisor.FunctionUser+":x:"+id+":"+id+":"+supervisor.FunctionUser+":/tmp:/sbin/nologin"); err != nil {
-		return err
-	}
-	return addEntry(root, "etc/group", supervisor.FunctionUser+":x:"+id+":")
-}
-
-// maxAccountFileBytes bounds the passwd or group file addEntry reads.
-const maxAccountFileBytes = 1 << 20
-
-// addEntry appends line to an image's passwd or group file, if it has one
-// that does not already name the same user or group.
-func addEntry(root *os.Root, file, line string) error {
-	// A link, even one inside the image, or an outsized file is left alone.
-	if fi, err := root.Lstat(file); err != nil || !fi.Mode().IsRegular() || fi.Size() > maxAccountFileBytes {
-		return nil
-	}
-	have, err := root.ReadFile(file)
-	if err != nil {
-		return err
-	}
-	entry, _, _ := strings.Cut(line, ":")
-	for l := range strings.Lines(string(have)) {
-		if strings.HasPrefix(l, entry+":") {
-			return nil
-		}
-	}
-	if len(have) > 0 && have[len(have)-1] != '\n' {
-		line = "\n" + line
-	}
-	f, err := root.OpenFile(file, os.O_WRONLY|os.O_APPEND, 0)
-	if err != nil {
-		return err
-	}
-	if _, err := f.WriteString(line + "\n"); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
-}
-
 func copyFile(src, dst string, mode os.FileMode) error {
 	in, err := os.Open(src)
 	if err != nil {
@@ -490,7 +376,7 @@ func driveSize(dir string) (mib, inodes int64, err error) {
 }
 
 // layerReader reads a layer's archive, opened on first read, decompressed
-// when it is gzipped. Once the archive ends, verify checks its digest.
+// when it is gzipped. Once the archive ends, Verify checks its digest.
 type layerReader struct {
 	ctx   context.Context
 	layer driver.Layer
@@ -527,9 +413,9 @@ func (r *layerReader) open() error {
 	return nil
 }
 
-// verify reads the rest of the raw archive, without decompressing it, and
+// Verify reads the rest of the raw archive, without decompressing it, and
 // checks its digest.
-func (r *layerReader) verify() error {
+func (r *layerReader) Verify() error {
 	if r.body == nil {
 		return fmt.Errorf("layer %s was never read", r.layer.SHA256)
 	}

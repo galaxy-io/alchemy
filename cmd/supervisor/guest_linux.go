@@ -19,6 +19,14 @@ const layersDevice = "/dev/vdb"
 // diskDevice is a sandbox's writable drive, the second one.
 const diskDevice = "/dev/vdb"
 
+// A build guest reads archives from its second drive and makes its third
+// a filesystem, mounted at buildDir while it is filled.
+const (
+	buildInput  = "/dev/vdb"
+	buildOutput = "/dev/vdc"
+	buildDir    = "/run/build"
+)
+
 // stage is where a new root is put together before the guest moves into it.
 const stage = "/run"
 
@@ -73,6 +81,16 @@ func initGuest() error {
 	}
 	useKernelDNS()
 	return nil
+}
+
+// initBuild mounts what a build guest needs. Its second drive is the
+// build's input, not layers, and it has no network.
+func initBuild() error {
+	// The kernel gives init no PATH, and the build runs e2fsprogs.
+	if err := os.Setenv("PATH", "/sbin:/usr/sbin:/bin:/usr/bin"); err != nil {
+		return err
+	}
+	return mountAll(procMount, sysMount, tmpMount, runMount)
 }
 
 // mountAll mounts each of mounts, making its mount point when it can.

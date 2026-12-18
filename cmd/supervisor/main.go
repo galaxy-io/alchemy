@@ -29,9 +29,10 @@ const vsockPort = 1024
 func main() {
 	listen := flag.String("listen", "", "address to serve on: unix:///path/to.sock or vsock://PORT (default when PID 1: vsock://1024)")
 	// The kernel hands init the arguments it does not know as environment.
-	mode := flag.String("mode", os.Getenv(supervisor.ModeArg), "what the guest is: empty for a function, or "+supervisor.ModeSandbox)
+	mode := flag.String("mode", os.Getenv(supervisor.ModeArg), "what the guest is: empty for a function, "+supervisor.ModeSandbox+" or "+supervisor.ModeBuild)
 	flag.Parse()
 	sandbox := *mode == supervisor.ModeSandbox
+	build := *mode == supervisor.ModeBuild
 
 	// The guest has no environment, so this is JSON at INFO on the serial
 	// console.
@@ -44,11 +45,16 @@ func main() {
 	guest := os.Getpid() == 1
 	if guest {
 		// A sandbox mounts its root when the host calls Mount.
-		if !sandbox {
-			if err := initGuest(); err != nil {
-				log.Error("init guest", "err", err)
-				os.Exit(1)
-			}
+		var err error
+		switch {
+		case build:
+			err = initBuild()
+		case !sandbox:
+			err = initGuest()
+		}
+		if err != nil {
+			log.Error("init guest", "err", err)
+			os.Exit(1)
 		}
 		if *listen == "" {
 			*listen = "vsock://" + strconv.Itoa(vsockPort)
@@ -63,6 +69,10 @@ func main() {
 
 	mux := http.NewServeMux()
 	switch {
+	case build && guest:
+		mux.Handle(supervisorv1connect.NewBuilderServiceHandler(&supervisor.Builder{Input: buildInput, Output: buildOutput, Dir: buildDir, Self: "/proc/self/exe"}))
+	case build:
+		mux.Handle(supervisorv1connect.NewBuilderServiceHandler(&supervisor.Builder{}))
 	case sandbox && guest:
 		mux.Handle(supervisorv1connect.NewSandboxServiceHandler(&supervisor.Sandbox{Root: mountRoot, Flush: freezeDisk}))
 	case sandbox:
