@@ -179,6 +179,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | server.replicas | int | `1` | Number of server replicas when `server.autoscaling.enabled` is false. Any replica serves any request. |
 | server.resources | object | `{}` (See [values.yaml]) | Server resource requests and limits. |
 | server.service.annotations | object | `{}` | Annotations for the Service, e.g. cloud load balancer settings. |
+| server.service.internalPort | int | `8781` | Port for `/scaling` and `/healthz` (`INTERNAL_ADDR`), on its own ClusterIP Service, `<release>-server-internal`, whatever `type` is. |
 | server.service.port | int | `8780` | Server service and container port. |
 | server.service.type | string | `"ClusterIP"` | Service type. |
 | server.serviceAccount.annotations | object | `{}` | Annotations for the chart-created server ServiceAccount, e.g. an IRSA role ARN. |

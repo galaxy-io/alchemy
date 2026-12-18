@@ -117,6 +117,10 @@ func (s *Service) TailInvocations(ctx context.Context, req *connect.Request[func
 	if err != nil {
 		return err
 	}
+	// The id goes into a bus subject, where * and > would match other functions.
+	if id := req.Msg.GetFunctionId(); id != "" && !uuidPattern.MatchString(id) {
+		return errNotFound
+	}
 	if req.Msg.GetShouldReplay() {
 		active, err := s.trackedAnywhere(ctx, req.Msg.GetFunctionId())
 		if err != nil {

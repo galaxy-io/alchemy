@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"regexp"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -13,6 +14,9 @@ const (
 	pgUniqueViolation   = "23505"
 	pgInvalidTextFormat = "22P02"
 )
+
+// uuidPattern is an id as the database writes it.
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // errNotFound answers an id the database cannot parse, which names nothing.
 var errNotFound = connect.NewError(connect.CodeNotFound, errors.New("not found"))

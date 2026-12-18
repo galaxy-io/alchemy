@@ -124,6 +124,7 @@ ON CONFLICT (id) DO UPDATE SET
   instance_id = excluded.instance_id, host = excluded.host, attempts = excluded.attempts,
   started_at = excluded.started_at, ended_at = excluded.ended_at
 WHERE $1::boolean
+  AND invocations.tenant_id = excluded.tenant_id
   AND (excluded.attempts, CASE excluded.status WHEN 'starting' THEN 1 WHEN 'running' THEN 1 WHEN 'pending' THEN 2 ELSE 3 END)
    >= (invocations.attempts, CASE invocations.status WHEN 'starting' THEN 1 WHEN 'running' THEN 1 WHEN 'pending' THEN 2 ELSE 3 END)
 `

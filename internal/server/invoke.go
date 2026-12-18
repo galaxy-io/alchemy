@@ -562,6 +562,7 @@ func retriesHeader(h http.Header) (*int32, error) {
 // status, and a JSON body with the code, message and any contract
 // violations.
 func writeError(w http.ResponseWriter, err error) {
+	err = publicError(err)
 	code := connect.CodeOf(err)
 	msg := err.Error()
 	var violations []json.RawMessage

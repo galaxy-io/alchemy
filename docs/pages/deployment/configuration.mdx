@@ -47,7 +47,7 @@ See [Metrics](/pages/deployment/metrics) for what the `OTEL_*` variables turn on
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ADDR`<br /><span className="gx-cell-note">Chart `server.service.port`</span> | `:8780` | Address the API, invoke endpoint and UI listen on |
-| `INTERNAL_ADDR`<br /><span className="gx-cell-note">Chart `server.service.internalPort`</span> | `ADDR`'s host, port `8781` | Address `/scaling` and `/healthz` listen on, for the cluster only |
+| `INTERNAL_ADDR`<br /><span className="gx-cell-note">Chart `server.service.internalPort`</span> | `ADDR`'s host, port `8781` | Address `/scaling` and `/healthz` listen on, without authentication. Keep it reachable from the cluster only |
 | `PERSISTENCE_DSN`<br /><span className="gx-cell-note">Chart `persistence.postgresql.dsn` (Secret)</span> | local development DSN | PostgreSQL connection string. Migrations run with `server -migrate` |
 | `SERVER_NAME` | the hostname | Name the server is known by on the bus. Must be unique per server |
 
