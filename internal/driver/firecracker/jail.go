@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
+
+	"github.com/galaxy-io/alchemy/internal/driver"
 )
 
 // Every microVM runs under Firecracker's jailer: chrooted into its own
@@ -30,7 +33,17 @@ const (
 	uidRange = 65536
 	// maxUIDRanges is how many hosts can share a machine, one uid range each.
 	maxUIDRanges = 64
+	// cpuPeriod is the cpu.max period in microseconds; a vCPU gets all of it.
+	cpuPeriod = 100000
+	// vmmMemoryMiB is what a microVM may use beside guest memory: Firecracker
+	// itself takes a few MiB, the rest is page cache for its drives.
+	vmmMemoryMiB = 128
+	// vmmThreads is Firecracker's threads beside one per vCPU, with room.
+	vmmThreads = 16
 )
+
+// controllersNeeded are the cgroup controllers each microVM is limited by.
+var controllersNeeded = []string{"cpu", "memory", "pids"}
 
 // claimUIDRange locks the first free range file in dir and returns it with
 // its index. The lock lasts as long as the file stays open, and the kernel
@@ -94,7 +107,7 @@ func (u *uids) give(uid int) {
 // cgroup v2 lets a cgroup either hold processes or hand controllers to its
 // children, not both. The host starts in a cgroup of its own (its container,
 // or a systemd scope) holding its processes, so it first moves them into a
-// "host" child, then enables the cpu controller and creates the "vms" child
+// "host" child, then enables the controllers and creates the "vms" child
 // the microVMs' cgroups go under.
 func setupCgroups() (string, error) {
 	if _, err := os.Stat(filepath.Join(cgroupRoot, "cgroup.controllers")); err != nil {
@@ -109,8 +122,11 @@ func setupCgroups() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !strings.Contains(" "+strings.TrimSpace(string(controllers))+" ", " cpu ") {
-		return "", fmt.Errorf("the cpu controller is not available in %s; the host needs a cgroup with cpu delegated to it", self)
+	available := strings.Fields(string(controllers))
+	for _, c := range controllersNeeded {
+		if !slices.Contains(available, c) {
+			return "", fmt.Errorf("the %s controller is not available in %s; the host needs a cgroup with %s delegated to it", c, self, strings.Join(controllersNeeded, ", "))
+		}
 	}
 
 	leaf := filepath.Join(self, "host")
@@ -129,13 +145,13 @@ func setupCgroups() (string, error) {
 	}
 
 	vms := filepath.Join(self, "vms")
-	if err := enableCPU(self); err != nil {
+	if err := enableControllers(self); err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(vms, 0o755); err != nil { //nolint:gosec // cgroup directories are world-readable
 		return "", err
 	}
-	if err := enableCPU(vms); err != nil {
+	if err := enableControllers(vms); err != nil {
 		return "", err
 	}
 	return strings.TrimPrefix(filepath.Join(rel, "vms"), "/"), nil
@@ -179,10 +195,11 @@ func killMicroVMs(base, n int) int {
 	return killed
 }
 
-// enableCPU hands the cpu controller to dir's children.
-func enableCPU(dir string) error {
-	if err := os.WriteFile(filepath.Join(dir, "cgroup.subtree_control"), []byte("+cpu"), 0); err != nil {
-		return fmt.Errorf("enable cpu in %s: %w", dir, err)
+// enableControllers hands the microVMs' controllers to dir's children.
+func enableControllers(dir string) error {
+	enable := "+" + strings.Join(controllersNeeded, " +")
+	if err := os.WriteFile(filepath.Join(dir, "cgroup.subtree_control"), []byte(enable), 0); err != nil {
+		return fmt.Errorf("enable %s in %s: %w", strings.Join(controllersNeeded, ", "), dir, err)
 	}
 	return nil
 }
@@ -242,9 +259,10 @@ func (d *Driver) cgroup(id string) string {
 	return filepath.Join(cgroupRoot, d.parentCgroup, id)
 }
 
-// jailerArgs runs Firecracker for id inside its jail, limited to vcpus CPUs,
-// and in net's namespace when it has one.
-func (d *Driver) jailerArgs(id string, uid int, vcpus uint32, net *vmNet) []string {
+// jailerArgs runs Firecracker for id inside its jail, limited to a's CPUs,
+// memory and a few threads beyond its vCPUs, and in net's namespace.
+func (d *Driver) jailerArgs(id string, uid int, a *driver.Artifact, net *vmNet) []string {
+	vcpus := max(a.VCPUs, 1)
 	args := []string{
 		"--id", id,
 		"--exec-file", d.firecracker(),
@@ -253,7 +271,9 @@ func (d *Driver) jailerArgs(id string, uid int, vcpus uint32, net *vmNet) []stri
 		"--chroot-base-dir", filepath.Join(d.cfg.DataDir, "jail"),
 		"--cgroup-version", "2",
 		"--parent-cgroup", d.parentCgroup,
-		"--cgroup", fmt.Sprintf("cpu.max=%d 100000", max(vcpus, 1)*100000),
+		"--cgroup", fmt.Sprintf("cpu.max=%d %d", vcpus*cpuPeriod, cpuPeriod),
+		"--cgroup", fmt.Sprintf("memory.max=%d", (uint64(a.MemoryMiB)+vmmMemoryMiB)<<20),
+		"--cgroup", fmt.Sprintf("pids.max=%d", vcpus+vmmThreads),
 		"--",
 		"--api-sock", jailAPISocket,
 	}

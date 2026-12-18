@@ -70,6 +70,7 @@ The heading has a version picker, **New version** and **Invoke**. A banner shows
 
 The workbench runs a ready version from the browser.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Files</div>
@@ -84,6 +85,13 @@ The workbench runs a ready version from the browser.
     <p>Ships your edited files as a new version.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Files**: Your source files, then `input.json`, the contract and the spec. Source files and the input are editable.
+  - **Run**: Calls the version with `input.json`. You get the outcome, the output, the log and a link to the invocation. A failure lists each contract violation with its path.
+  - **Build**: Ships your edited files as a new version.
+</Visibility>
 
 <img className="shot" src="/images/screenshots/wb-enrich.png" alt="The Workbench with an input, a successful run, its output and its log" />
 
@@ -110,6 +118,7 @@ Expand a row to see the image digest, contract, files, command, timeout and root
 
 A sandbox's page has a terminal and a panel beside it.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Terminal</div>
@@ -128,6 +137,14 @@ A sandbox's page has a terminal and a panel beside it.
     <p>Stopping keeps the disk. Deleting removes it and can't be undone.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Terminal**: A shell in the sandbox. Reconnect when a session ends.
+  - **Details**: Image, resources, disk, outbound access, host and environment.
+  - **Usage and uptime**: What the sandbox is using now, when it was created and started, and how long it has run.
+  - **Start, stop and delete**: Stopping keeps the disk. Deleting removes it and can't be undone.
+</Visibility>
 
 <img className="shot" src="/images/screenshots/sandbox-shell.png" alt="A sandbox page with a shell session and the details panel" />
 
@@ -141,6 +158,7 @@ A sandbox's page has a terminal and a panel beside it.
 
 Select a row to open the call.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Outcome</div>
@@ -155,6 +173,13 @@ Select a row to open the call.
     <p>What the function wrote to stderr. A call that retried has a log for each attempt.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Outcome**: The result, the failure reason and any contract violations, with a bar showing where the time went.
+  - **Facts**: Function, version, sync or async, attempts, start kind, instance and creation time.
+  - **Logs**: What the function wrote to stderr. A call that retried has a log for each attempt.
+</Visibility>
 
 <img className="shot" src="/images/screenshots/fn-invocation-open.png" alt="An open invocation with its outcome, phase bar, details and log" />
 

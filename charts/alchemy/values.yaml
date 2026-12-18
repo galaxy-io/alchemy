@@ -461,6 +461,19 @@ host:
   # addresses, and only their images run as their own `USER`. Every other pull
   # is anonymous and public only, and its functions run as `alchemy`.
   registryTrusted: []
+  vmLimits:
+    # -- Network each microVM may use in each direction, in MiB a second
+    # (`VM_NET_MIB_PER_SEC`). `0` is no limit.
+    netMiBPerSec: 128
+    # -- Disk bandwidth each of a microVM's drives may use, in MiB a second
+    # (`VM_DISK_MIB_PER_SEC`). `0` is no limit.
+    diskMiBPerSec: 256
+    # -- Disk operations each of a microVM's drives may do a second
+    # (`VM_DISK_OPS_PER_SEC`). `0` is no limit.
+    diskOpsPerSec: 8000
+    # -- Connections a microVM with egress may have open (`VM_MAX_CONNECTIONS`).
+    # `0` is no limit.
+    maxConnections: 4096
   egress:
     # -- Host-local range each microVM with `network: EGRESS` takes a /30 of
     # (`EGRESS_SUBNET`). It must not overlap anything the host reaches.

@@ -114,7 +114,7 @@ func (d *Driver) StartSandbox(ctx context.Context, sb *driver.Sandbox) (_ driver
 		if err := os.Chown(s.jail.host(jailDisk), s.uid, s.uid); err != nil {
 			return err
 		}
-		if err := s.bootVM(ctx, a, sandboxArgs, []step{drive("disk", jailDisk, false)}); err != nil {
+		if err := s.bootVM(ctx, a, sandboxArgs, []step{s.drive("disk", jailDisk, false)}); err != nil {
 			return err
 		}
 		client = supervisorv1connect.NewSandboxServiceClient(&http.Client{Transport: s.transport}, supervisorURL,
@@ -149,10 +149,14 @@ func (d *Driver) claim(id string) error {
 	return nil
 }
 
-// unclaim frees id's disk for the next microVM.
+// unclaim gives id's disk back to root and frees it for the next microVM, so
+// the stopped disk is not left to a uid the next microVM may get.
 func (d *Driver) unclaim(id string) {
 	d.sandboxesMu.Lock()
 	defer d.sandboxesMu.Unlock()
+	if err := os.Chown(d.diskPath(id), 0, 0); err != nil && !errors.Is(err, os.ErrNotExist) {
+		d.log.Warn("give sandbox disk back to root", "sandbox_id", id, "err", err)
+	}
 	delete(d.sandboxes, id)
 }
 

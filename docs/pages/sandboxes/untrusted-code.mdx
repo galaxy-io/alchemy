@@ -8,6 +8,7 @@ Code from a model or a customer should never run on a machine you care about. A 
 
 ## What keeps it contained
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Its own kernel</div>
@@ -30,6 +31,15 @@ Code from a model or a customer should never run on a machine you care about. A 
     <p>Delete the sandbox and its disk goes with it.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Its own kernel**: A sandbox is a Firecracker microVM. A container shares the host's kernel. A microVM doesn't.
+  - **No network by default**: A sandbox created without outbound access has no network device at all.
+  - **Never your cluster**: With outbound access on, private, loopback and link-local addresses stay unreachable. That includes cloud metadata and your other services.
+  - **Hard limits**: vCPUs, memory and disk are fixed when you create it. Network and disk are rate limited, so one sandbox can't starve its neighbors.
+  - **Throwaway**: Delete the sandbox and its disk goes with it.
+</Visibility>
 
 ## Run a snippet
 

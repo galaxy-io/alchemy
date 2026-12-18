@@ -71,6 +71,7 @@ You get a login shell, or the command after `--`. It follows your window's size 
 
 ## Good to know
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Commands run side by side</div>
@@ -89,6 +90,14 @@ You get a login shell, or the command after `--`. It follows your window's size 
     <p>Every command takes a sandbox's name or its ID.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Commands run side by side**: Several execs and shells can be open on one sandbox at once.
+  - **Background work keeps going**: What a command leaves running outlives it, until the sandbox stops.
+  - **Stopping ends everything**: A stop ends every process. Files on the disk are kept.
+  - **Names or IDs**: Every command takes a sandbox's name or its ID.
+</Visibility>
 
 ## Next steps
 

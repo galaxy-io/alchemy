@@ -20,6 +20,11 @@ data:
   KEPT_VERSIONS: {{ .Values.host.eviction.keptVersions | quote }}
   MAX_FUNCTION_CONCURRENCY: {{ .Values.server.invoke.maxConcurrency | quote }}
   VERSION_IDLE_TTL: {{ .Values.host.eviction.versionIdleTTL | quote }}
+  # Per-microVM limits
+  VM_NET_MIB_PER_SEC: {{ int64 .Values.host.vmLimits.netMiBPerSec | quote }}
+  VM_DISK_MIB_PER_SEC: {{ int64 .Values.host.vmLimits.diskMiBPerSec | quote }}
+  VM_DISK_OPS_PER_SEC: {{ int64 .Values.host.vmLimits.diskOpsPerSec | quote }}
+  VM_MAX_CONNECTIONS: {{ int64 .Values.host.vmLimits.maxConnections | quote }}
   # Egress
   EGRESS_SUBNET: {{ .Values.host.egress.subnet | quote }}
   EGRESS_DENY: {{ join "," .Values.host.egress.deny | quote }}

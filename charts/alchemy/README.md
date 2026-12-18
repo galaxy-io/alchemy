@@ -230,6 +230,10 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.tolerations | list | `[{"effect":"NoSchedule","key":"alchemy.getgalaxy.io/kvm","operator":"Equal","value":"true"}]` | Tolerations for hosts. The default tolerates the taint that keeps everything else off KVM nodes: `alchemy.getgalaxy.io/kvm=true:NoSchedule`. |
 | host.uidRangesPath | string | `"/var/lib/alchemy-uid-ranges"` | Directory on the node every host shares, of every release, to claim a microVM uid range of its own. Keep it the same across releases. |
 | host.vcpuBudget | int | `0` | Guest vCPUs the host may commit across its instances and sandboxes (`VCPU_BUDGET`). 0 takes 4 per core the pod may use. |
+| host.vmLimits.diskMiBPerSec | int | `256` | Disk bandwidth each of a microVM's drives may use, in MiB a second (`VM_DISK_MIB_PER_SEC`). `0` is no limit. |
+| host.vmLimits.diskOpsPerSec | int | `8000` | Disk operations each of a microVM's drives may do a second (`VM_DISK_OPS_PER_SEC`). `0` is no limit. |
+| host.vmLimits.maxConnections | int | `4096` | Connections a microVM with egress may have open (`VM_MAX_CONNECTIONS`). `0` is no limit. |
+| host.vmLimits.netMiBPerSec | int | `128` | Network each microVM may use in each direction, in MiB a second (`VM_NET_MIB_PER_SEC`). `0` is no limit. |
 | host.warmInstanceTTL | string | `"5m"` | How long a finished instance stays booted for the next invocation (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh. |
 
 ## Persistence parameters

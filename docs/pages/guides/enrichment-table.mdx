@@ -6,6 +6,7 @@ description: "Take a list of companies, research each one on the web with an Alc
 
 Start with a table of company names. End with the same table plus what each company does, how big it is and where the answers came from, refreshed on a schedule in your own warehouse.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="A companies table is read by Filament, each row is researched by an Alchemy function, and the enriched rows land in your warehouse">
   <div className="gx-flow-group">
     <div className="gx-flow-label">Your database</div>
@@ -28,6 +29,15 @@ Start with a table of company names. End with the same table plus what each comp
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  A companies table is read by Filament, each row is researched by an Alchemy function, and the enriched rows land in your warehouse.
+
+  1. Your database: companies (name and domain)
+  2. Alchemy: Enrich with web search (researches each row)
+  3. Your warehouse: companies (plus the new fields)
+</Visibility>
 
 <Info>
   **Before you start**
@@ -80,6 +90,7 @@ Start with a table of company names. End with the same table plus what each comp
 
 ## Keep the cost down
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Read incrementally</div>
@@ -94,6 +105,13 @@ Start with a table of company names. End with the same table plus what each comp
     <p><code>ENGINE</code> chooses the search provider. Try a few on the same rows before a full run.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Read incrementally**: Give the pipeline an incremental read on a column such as `updated_at`, so only new and changed companies are researched.
+  - **Watch the batch size**: The template refuses a batch over `MAX_ROWS` rows. Raise it and the timeout together.
+  - **Pick the engine**: `ENGINE` chooses the search provider. Try a few on the same rows before a full run.
+</Visibility>
 
 ## Next steps
 

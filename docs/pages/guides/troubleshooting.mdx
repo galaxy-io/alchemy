@@ -248,6 +248,7 @@ the build on a new host and every attempt.
 
 Common causes.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">No hosts take work</div>
@@ -266,6 +267,14 @@ Common causes.
     <p>A retry runs only while the deadline leaves room for its backoff and another full timeout.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **No hosts take work**: Calls queue even with no hosts running. Check the **Hosts** page and [Hosts do not start](#hosts-do-not-start).
+  - **Every slot is busy**: Each host runs up to `MAX_INSTANCES` invocations at once, its vCPU budget by default, within its `MEMORY_BUDGET_MIB` and `VCPU_BUDGET`. A host without room hands the invocation back to the queue for another host. Add hosts.
+  - **The function is at `max_concurrency`**: Invocations past the limit wait in the queue, `PENDING`, until a running one finishes. There is no error for this. Raise or clear the limit with `UpdateFunction` (`maxConcurrency: 0` means no limit).
+  - **Retries filled the deadline**: A retry runs only while the deadline leaves room for its backoff and another full timeout.
+</Visibility>
 
 An async call (`Prefer: respond-async`) waits up to `ASYNC_MAX_AGE`, 24 hours
 by default. One that no host took in time ends `CANCELED` with
