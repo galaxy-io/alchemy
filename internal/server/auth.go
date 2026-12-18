@@ -12,6 +12,7 @@ import (
 	"github.com/galaxy-io/modules/identity"
 	authv1 "github.com/galaxy-io/modules/identity/auth/v1"
 	"github.com/galaxy-io/modules/identity/auth/v1/authv1connect"
+	"github.com/galaxy-io/modules/identity/proxy"
 
 	"github.com/galaxy-io/alchemy/datastore/postgres"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
@@ -131,7 +132,9 @@ func (i *AuthInterceptor) authenticate(ctx context.Context, procedure string, he
 	if publicProcedures[procedure] {
 		return ctx, nil
 	}
-	caller, err := i.provider.Authenticate(ctx, header)
+	// Naming the procedure lets a gateway assertion be checked against the
+	// call it was signed for, on plain HTTP routes as well as Connect ones.
+	caller, err := i.provider.Authenticate(proxy.WithProcedure(ctx, procedure), header)
 	if err != nil {
 		// A provider that says why, such as an outage, keeps its code; anything
 		// else is a rejected credential.
