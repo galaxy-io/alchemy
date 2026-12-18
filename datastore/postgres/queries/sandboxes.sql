@@ -51,7 +51,7 @@ SET status = 'stopped', stopped_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running'
 RETURNING *;
 
--- name: SetSandboxLost :exec
+-- name: SetSandboxLost :execrows
 UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()
 WHERE id = $1 AND status = sqlc.arg('was')::sandbox_status AND host = sqlc.arg('host');

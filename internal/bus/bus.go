@@ -61,6 +61,9 @@ func HostSandboxStopSubject(name string) string { return "host." + token(name) +
 // HostSandboxRemoveSubject is where host name takes sandboxes to delete.
 func HostSandboxRemoveSubject(name string) string { return "host." + token(name) + ".sandbox.remove" }
 
+// HostEventsSubject is where hosts publish what happened on them.
+const HostEventsSubject = "events.host"
+
 // LayerDigestMetadata names the blob metadata a compiled layer carries its
 // sha256 under, so a server that finds the layer already compiled can name
 // it without reading it.

@@ -409,7 +409,7 @@ func (q *Queries) SetSandboxHost(ctx context.Context, arg SetSandboxHostParams) 
 	return err
 }
 
-const setSandboxLost = `-- name: SetSandboxLost :exec
+const setSandboxLost = `-- name: SetSandboxLost :execrows
 UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()
 WHERE id = $1 AND status = $3::sandbox_status AND host = $4
@@ -422,14 +422,17 @@ type SetSandboxLostParams struct {
 	Host          string
 }
 
-func (q *Queries) SetSandboxLost(ctx context.Context, arg SetSandboxLostParams) error {
-	_, err := q.db.Exec(ctx, setSandboxLost,
+func (q *Queries) SetSandboxLost(ctx context.Context, arg SetSandboxLostParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setSandboxLost,
 		arg.ID,
 		arg.StatusMessage,
 		arg.Was,
 		arg.Host,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setSandboxRunning = `-- name: SetSandboxRunning :one

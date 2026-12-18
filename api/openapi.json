@@ -633,6 +633,69 @@
         }
       }
     },
+    "/functions.v1.FunctionsService/ListEvents": {
+      "post": {
+        "tags": [
+          "functions.v1.FunctionsService"
+        ],
+        "summary": "ListEvents",
+        "description": "Events; invocations together with what changed around them.",
+        "operationId": "functions.v1.FunctionsService.ListEvents",
+        "parameters": [
+          {
+            "name": "Connect-Protocol-Version",
+            "in": "header",
+            "description": "Define the version of the Connect protocol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/connect-protocol-version"
+            },
+            "example": 1
+          },
+          {
+            "name": "Connect-Timeout-Ms",
+            "in": "header",
+            "description": "Define the timeout, in ms",
+            "schema": {
+              "$ref": "#/components/schemas/connect-timeout-header"
+            },
+            "example": 1000
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/functions.v1.ListEventsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connect.error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/functions.v1.ListEventsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/functions.v1.FunctionsService/ListFunctionVersions": {
       "post": {
         "tags": [
@@ -2171,6 +2234,108 @@
         "title": "DeleteFunctionResponse",
         "additionalProperties": false
       },
+      "functions.v1.Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "id"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.EventKind"
+              }
+            ],
+            "title": "kind"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "created_at",
+            "format": "int64"
+          },
+          "host": {
+            "type": "string",
+            "title": "host"
+          },
+          "functionId": {
+            "type": "string",
+            "title": "function_id"
+          },
+          "version": {
+            "type": "string",
+            "title": "version",
+            "format": "int64"
+          },
+          "sandboxId": {
+            "type": "string",
+            "title": "sandbox_id"
+          },
+          "workload": {
+            "type": "string",
+            "title": "workload",
+            "description": "workload is the name of the function or sandbox, empty for a host's own."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.InvocationStatus"
+              }
+            ],
+            "title": "status"
+          },
+          "startKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.StartKind"
+              }
+            ],
+            "title": "start_kind"
+          },
+          "durationUs": {
+            "type": "string",
+            "title": "duration_us",
+            "format": "int64"
+          },
+          "detail": {
+            "type": "string",
+            "title": "detail",
+            "description": "detail says more in a few words, such as an error or what changed."
+          },
+          "tenantId": {
+            "type": "string",
+            "title": "tenant_id",
+            "description": "tenant_id is empty for a host's own events, which every tenant sees."
+          }
+        },
+        "title": "Event",
+        "additionalProperties": false,
+        "description": "Event is one thing that happened. An INVOCATION's id is the invocation's,\n and only it has a status."
+      },
+      "functions.v1.EventKind": {
+        "type": "string",
+        "title": "EventKind",
+        "enum": [
+          "EVENT_KIND_UNSPECIFIED",
+          "EVENT_KIND_INVOCATION",
+          "EVENT_KIND_FUNCTION_CREATED",
+          "EVENT_KIND_FUNCTION_UPDATED",
+          "EVENT_KIND_FUNCTION_DELETED",
+          "EVENT_KIND_VERSION_READY",
+          "EVENT_KIND_VERSION_FAILED",
+          "EVENT_KIND_INSTANCE_STARTED",
+          "EVENT_KIND_INSTANCE_RELEASED",
+          "EVENT_KIND_SANDBOX_STARTED",
+          "EVENT_KIND_SANDBOX_STOPPED",
+          "EVENT_KIND_SANDBOX_FAILED",
+          "EVENT_KIND_SANDBOX_LOST",
+          "EVENT_KIND_SANDBOX_DELETED",
+          "EVENT_KIND_HOST_JOINED",
+          "EVENT_KIND_HOST_MEMORY_HIGH",
+          "EVENT_KIND_IMAGE_CACHED"
+        ],
+        "description": "EventKind is what happened, to a function, a sandbox or a host."
+      },
       "functions.v1.Function": {
         "type": "object",
         "properties": {
@@ -3251,6 +3416,83 @@
         "title": "JsonSchemaContract",
         "additionalProperties": false,
         "description": "JsonSchemaContract types the boundary with JSON Schema, draft 2020-12.\n Input and output are one JSON value each, on both the API and the function\n process's stdin/stdout. Each document must be self-contained: $ref may only\n point inside it."
+      },
+      "functions.v1.ListEventsRequest": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.EventKind"
+            },
+            "title": "kinds",
+            "description": "Empty lists match everything. statuses leaves only invocations."
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "hosts"
+          },
+          "functionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "function_ids"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.InvocationStatus"
+            },
+            "title": "statuses"
+          },
+          "sinceMs": {
+            "type": "string",
+            "title": "since_ms",
+            "format": "int64"
+          },
+          "search": {
+            "type": "string",
+            "title": "search",
+            "description": "search matches the start of an id, or part of a workload or detail."
+          },
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationRequest"
+              }
+            ],
+            "title": "pagination"
+          }
+        },
+        "title": "ListEventsRequest",
+        "additionalProperties": false
+      },
+      "functions.v1.ListEventsResponse": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.Event"
+            },
+            "title": "events",
+            "description": "Newest first."
+          },
+          "pagination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.PaginationResponse"
+              }
+            ],
+            "title": "pagination"
+          }
+        },
+        "title": "ListEventsResponse",
+        "additionalProperties": false
       },
       "functions.v1.ListFunctionVersionsRequest": {
         "type": "object",

@@ -75,6 +75,7 @@ func (s *Service) CreateFunction(ctx context.Context, req *connect.Request[funct
 	if err != nil {
 		return nil, storeError(err, "a function named %q already exists", name)
 	}
+	s.logFunctionEvent(functionsv1.EventKind_EVENT_KIND_FUNCTION_CREATED, tenant, fn.ID, fmt.Sprintf("Version 1, %s", s.runtimeOf(spec)))
 	if err := s.syncFunctionConfig(ctx, fn); err != nil {
 		return nil, err
 	}
@@ -148,9 +149,16 @@ func (s *Service) UpdateFunction(ctx context.Context, req *connect.Request[funct
 		}
 		params.Network = pgtype.Int4{Int32: int32(network), Valid: true}
 	}
+	before, err := s.store.GetFunction(ctx, sqlcgen.GetFunctionParams{TenantID: tenant, ID: req.Msg.GetFunctionId()})
+	if err != nil {
+		return nil, notFound(err, "function %q not found", req.Msg.GetFunctionId())
+	}
 	fn, err := s.store.UpdateFunction(ctx, params)
 	if err != nil {
 		return nil, storeError(err, "a function named %q already exists", name)
+	}
+	if changes := functionChanges(before, fn); changes != "" {
+		s.logFunctionEvent(functionsv1.EventKind_EVENT_KIND_FUNCTION_UPDATED, tenant, fn.ID, changes)
 	}
 	if err := s.syncFunctionConfig(ctx, fn); err != nil {
 		return nil, err
@@ -221,6 +229,7 @@ func (s *Service) DeleteFunction(ctx context.Context, req *connect.Request[funct
 	if n == 0 {
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("function %q not found", req.Msg.GetId()))
 	}
+	s.logFunctionEvent(functionsv1.EventKind_EVENT_KIND_FUNCTION_DELETED, tenant, req.Msg.GetId(), "")
 	if err := s.queue.SetFunctionConfig(ctx, tenant, req.Msg.GetId(), nil); err != nil {
 		s.log.Warn("clear deleted function's config", "function_id", req.Msg.GetId(), "err", err)
 	}
@@ -428,6 +437,7 @@ func (s *Service) build(v *sqlcgen.FunctionVersion) {
 		log.Error("record build result", "err", err)
 		return
 	}
+	s.logVersionEvent(row, time.Since(start))
 	s.metrics.FunctionBuilt(ctx, telemetry.FunctionBuild{Function: row.FunctionID, Status: string(row.Status), Runtime: s.runtimeOf(spec), Failure: failure, Took: time.Since(start)})
 	_ = s.store.TouchFunction(context.WithoutCancel(ctx), v.FunctionID)
 	if artifact != nil {

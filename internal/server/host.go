@@ -59,6 +59,7 @@ func (s *Service) listen() error {
 		{bus.ServerStateSubject(s.cfg.Name), "", s.onInvocationState, false},
 		{bus.ServerResultSubject(s.cfg.Name), "", s.onResult, false},
 		{bus.ServerInvocationsSubject, "", s.handleActiveInvocations, true},
+		{bus.HostEventsSubject, hostEventsQueue, s.onHostEvent, false},
 		{bus.ServerSecretsSubject, serverSecretsQueue, s.handleSecrets, true},
 	}
 	for _, sb := range subs {
