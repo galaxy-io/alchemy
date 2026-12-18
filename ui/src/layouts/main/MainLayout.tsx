@@ -18,7 +18,7 @@ const MainLayout: FC<PropsWithChildren<MainLayoutProps>> = ({ sidebarFooter, chi
 
   return (
     <AppFrame
-      sidebar={<MainLayoutSidebar footer={sidebarFooter} />}
+      sidebar={<MainLayoutSidebar footer={sidebarFooter} isCollapsed={isSidebarCollapsed} />}
       isCollapsed={isSidebarCollapsed}
       onCollapsedChange={setIsSidebarCollapsed}
     >

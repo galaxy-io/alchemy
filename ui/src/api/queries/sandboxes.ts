@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+
 import { create, isMessage } from "@bufbuild/protobuf";
 import { createClient, type Transport } from "@connectrpc/connect";
 import {
@@ -34,6 +36,8 @@ import {
   SANDBOX_STOP_MUTATION_KEY,
   SANDBOXES_REFETCH_INTERVAL,
 } from "@/api/queries/constants";
+import { createListHostsQueryKey } from "@/api/queries/hosts";
+import { createQueryTimeseriesQueryKey } from "@/api/queries/metrics";
 import {
   createListSearchInput,
   getNextPageParam,
@@ -130,6 +134,21 @@ export const useSuspenseGetSandboxQuery = ({ input }: { input: GetSandboxRequest
   return useSuspenseQuery(SandboxesService.method.getSandbox, input, {
     refetchInterval: SANDBOXES_REFETCH_INTERVAL,
   });
+};
+
+export const useRefreshSandboxesQueries = () => {
+  const queryClient = useQueryClient();
+  const transport = useTransport();
+
+  return useCallback(() => {
+    for (const queryKey of [
+      createListSandboxesQueryKey(undefined, transport),
+      createListHostsQueryKey(undefined, transport),
+      createQueryTimeseriesQueryKey(undefined, transport),
+    ]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [queryClient, transport]);
 };
 
 const useSandboxesInvalidate = () => {

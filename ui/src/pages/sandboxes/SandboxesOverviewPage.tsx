@@ -1,8 +1,8 @@
 import { type FC, useMemo } from "react";
 
-import { PlusIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
 
-import Button from "@galaxy-io/dls/buttons/Button";
+import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Box from "@galaxy-io/dls/layout/Box";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
@@ -29,11 +29,13 @@ import { AlchemyNavGroup, AlchemyNavItem, Flow } from "@/module/types";
 
 import {
   createListSandboxesInput,
+  useRefreshSandboxesQueries,
   useSuspenseListSandboxesInfiniteQuery,
 } from "@/api/queries/sandboxes";
 
 const SandboxesOverviewPage: FC = () => {
   const openFlow = useAlchemyFlowOpen();
+  const refresh = useRefreshSandboxesQueries();
   const { q, timeframe } = useSandboxesOverviewSearch();
   const handleTimeframeChange = useAlchemySearchParamChange<SandboxesOverviewSearch, "timeframe">(
     "timeframe",
@@ -52,6 +54,13 @@ const SandboxesOverviewPage: FC = () => {
       actions={
         <>
           <InvocationsTimeframeToggle value={timeframe} onChange={handleTimeframeChange} />
+          <Button
+            icon={ArrowsClockwiseIcon}
+            variant={ButtonVariant.SECONDARY}
+            ariaLabel="Refresh"
+            tooltip="Refresh"
+            onClick={refresh}
+          />
           <Button
             label={ALCHEMY_SANDBOX_CREATE_TITLE}
             icon={PlusIcon}

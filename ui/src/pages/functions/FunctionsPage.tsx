@@ -12,6 +12,7 @@ import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
 import { FUNCTION_CREATE_TITLE } from "@/components/functions/constants";
 import ListSearch from "@/components/ListSearch";
+import NavHeading from "@/components/NavHeading";
 
 import { FUNCTION_CARD_GRID_MIN_WIDTH } from "@/pages/functions/components/card/constants";
 import FunctionCard from "@/pages/functions/components/card/FunctionCard";
@@ -19,7 +20,7 @@ import { useFunctionCardMetrics } from "@/pages/functions/hooks/useFunctionCardM
 import { useFunctionHosts } from "@/pages/functions/hooks/useFunctionHosts";
 
 import { useAlchemyFlowOpen, useFunctionsSearch } from "@/module/hooks";
-import { Flow } from "@/module/types";
+import { AlchemyNavGroup, AlchemyNavItem, Flow } from "@/module/types";
 
 import {
   createListFunctionsInput,
@@ -94,7 +95,7 @@ const FunctionsPage: FC = () => {
 
   return (
     <PageLayout
-      header="Functions"
+      header={<NavHeading group={AlchemyNavGroup.FUNCTIONS} item={AlchemyNavItem.FUNCTIONS} />}
       actions={<Button label={FUNCTION_CREATE_TITLE} icon={PlusIcon} onClick={handleNewFunction} />}
       toolbar={<ListSearch placeholder="Search functions" />}
     >

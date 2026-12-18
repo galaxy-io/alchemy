@@ -45,6 +45,11 @@ export const ALCHEMY_NAV_GROUP_TO_ITEMS_MAP: Record<AlchemyNavGroup, AlchemyNavI
   [AlchemyNavGroup.SANDBOXES]: [AlchemyNavItem.SANDBOXES_OVERVIEW, AlchemyNavItem.SANDBOXES],
 };
 
+export const ALCHEMY_NAV_GROUP_TO_MAIN_ITEM_MAP: Record<AlchemyNavGroup, AlchemyNavItem> = {
+  [AlchemyNavGroup.FUNCTIONS]: AlchemyNavItem.FUNCTIONS,
+  [AlchemyNavGroup.SANDBOXES]: AlchemyNavItem.SANDBOXES,
+};
+
 export const ALCHEMY_NAV_ALL_ITEMS: AlchemyNavItem[] = [
   ...ALCHEMY_NAV_ITEMS,
   ...ALCHEMY_NAV_GROUPS.flatMap((group) => ALCHEMY_NAV_GROUP_TO_ITEMS_MAP[group]),

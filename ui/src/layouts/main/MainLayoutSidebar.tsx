@@ -31,9 +31,10 @@ import { formatServerVersion } from "@/utils/format";
 
 interface MainLayoutSidebarProps {
   footer?: ReactNode;
+  isCollapsed: boolean;
 }
 
-const MainLayoutSidebar: FC<MainLayoutSidebarProps> = ({ footer }) => {
+const MainLayoutSidebar: FC<MainLayoutSidebarProps> = ({ footer, isCollapsed }) => {
   const matchRoute = useAlchemyMatchRoute();
   const { data: versionData } = useGetVersionQuery();
 
@@ -85,7 +86,8 @@ const MainLayoutSidebar: FC<MainLayoutSidebarProps> = ({ footer }) => {
             key={group}
             group={group}
             activeItem={activeItem}
-            isFirst={index === 0}
+            isLast={index === ALCHEMY_NAV_GROUPS.length - 1}
+            isCollapsed={isCollapsed}
           />
         ))}
       </NavGroup>

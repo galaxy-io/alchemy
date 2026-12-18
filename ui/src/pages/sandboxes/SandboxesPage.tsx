@@ -7,11 +7,12 @@ import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 
 import ListSearch from "@/components/ListSearch";
+import NavHeading from "@/components/NavHeading";
 import SandboxesTable from "@/components/sandboxes/table/SandboxesTable";
 
 import { ALCHEMY_SANDBOX_CREATE_TITLE } from "@/module/constants";
 import { useAlchemyFlowOpen, useSandboxesSearch } from "@/module/hooks";
-import { Flow } from "@/module/types";
+import { AlchemyNavGroup, AlchemyNavItem, Flow } from "@/module/types";
 
 import {
   createListSandboxesInput,
@@ -61,7 +62,7 @@ const SandboxesPage: FC = () => {
 
   return (
     <PageLayout
-      header="Sandboxes"
+      header={<NavHeading group={AlchemyNavGroup.SANDBOXES} item={AlchemyNavItem.SANDBOXES} />}
       actions={
         <Button label={ALCHEMY_SANDBOX_CREATE_TITLE} icon={PlusIcon} onClick={handleNewSandbox} />
       }

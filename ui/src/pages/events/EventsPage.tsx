@@ -12,7 +12,6 @@ import { useInvocationsTimeframeSince } from "@/components/invocations/hooks/use
 import InvocationsTimeframeToggle from "@/components/invocations/InvocationsTimeframeToggle";
 import NavHeading from "@/components/NavHeading";
 
-import EventsExportButton from "@/pages/events/components/EventsExportButton";
 import EventsToolbar from "@/pages/events/components/EventsToolbar";
 
 import {
@@ -66,12 +65,7 @@ const EventsPage: FC = () => {
       header={
         <NavHeading group={AlchemyNavGroup.FUNCTIONS} item={AlchemyNavItem.FUNCTIONS_EVENTS} />
       }
-      actions={
-        <Flex gap={8}>
-          <InvocationsTimeframeToggle value={timeframe} onChange={handleTimeframeChange} />
-          <EventsExportButton input={input} />
-        </Flex>
-      }
+      actions={<InvocationsTimeframeToggle value={timeframe} onChange={handleTimeframeChange} />}
       toolbar={<EventsToolbar />}
     >
       <Flex direction={FlexDirection.COLUMN} grow={1} basis={0} minHeight={0} fillWidth>
