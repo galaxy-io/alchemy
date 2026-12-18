@@ -12,12 +12,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/galaxy-io/modules/identity"
 	"github.com/galaxy-io/modules/secret"
 
+	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/sealed"
 
@@ -32,9 +35,16 @@ var SecretScope = secret.Scope{Prefix: "alchemy/"}
 // secretNameSep joins a secret name's function, suffix and variable.
 const secretNameSep = "."
 
+// secretSuffixBytes is the randomness in a version's secret names.
+const secretSuffixBytes = 16
+
+// versionPage is how many versions dropSecrets reads at a time.
+const versionPage = 100
+
 var (
-	envName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	secretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+	envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// Up to 152 characters: a function ID, the suffix and an 82-character variable.
+	secretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,151}$`)
 )
 
 // checkSecrets validates spec.secrets: every variable is a valid name and
@@ -81,37 +91,37 @@ func ownsSecret(functionID, name string) bool {
 // spec.secrets. The names are the function, a random suffix shared by this
 // version's values, and the variable: every version gets secrets of its
 // own, so a new version never changes what an older one reads. The spec is
-// the caller's copy.
-func (s *Service) storeSecretValues(ctx context.Context, functionID string, spec *functionsv1.FunctionSpec, values map[string]string) error {
+// the caller's copy. It returns the names it wrote.
+func (s *Service) storeSecretValues(ctx context.Context, functionID string, spec *functionsv1.FunctionSpec, values map[string]string) ([]string, error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(values) == 0 {
-		return nil
+		return nil, nil
 	}
 	if s.secrets == nil {
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("the server has no secret provider, so secret_values cannot be used"))
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the server has no secret provider, so secret_values cannot be used"))
 	}
-	raw := make([]byte, 4)
+	raw := make([]byte, secretSuffixBytes)
 	if _, err := rand.Read(raw); err != nil {
-		return connect.NewError(connect.CodeInternal, err)
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	prefix := functionID + secretNameSep + hex.EncodeToString(raw) + secretNameSep
 	var written []string
 	for _, variable := range slices.Sorted(maps.Keys(values)) {
 		if !envName.MatchString(variable) {
-			return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values: %q is not an environment variable name", variable))
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values: %q is not an environment variable name", variable))
 		}
 		if values[variable] == "" {
-			return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values[%s]: value is required", variable))
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values[%s]: value is required", variable))
 		}
 		name := prefix + variable
 		if !secretName.MatchString(name) {
-			return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values: %q is too long for a secret name", variable))
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("secret_values: %q is too long for a secret name", variable))
 		}
 		if err := s.secrets.Write(ctx, SecretScope.Ref(tenant, name), secret.Secret{Tenant: tenant, Value: []byte(values[variable])}); err != nil {
-			return connect.NewError(connect.CodeInternal, err)
+			return nil, connect.NewError(connect.CodeInternal, err)
 		}
 		if spec.Secrets == nil {
 			spec.Secrets = make(map[string]string)
@@ -120,7 +130,64 @@ func (s *Service) storeSecretValues(ctx context.Context, functionID string, spec
 		written = append(written, name)
 	}
 	s.invalidateSecrets(tenant, written)
-	return nil
+	return written, nil
+}
+
+// settleSecrets deletes a new version's secrets unless its function still
+// has it, so a delete racing the create never leaves them behind.
+func (s *Service) settleSecrets(ctx context.Context, tenant, functionID string, written []string, added bool) {
+	if len(written) == 0 {
+		return
+	}
+	if added {
+		// Only a function known to be gone loses them, never one the store can't read.
+		if _, err := s.store.GetFunction(ctx, sqlcgen.GetFunctionParams{TenantID: tenant, ID: functionID}); !errors.Is(err, pgx.ErrNoRows) {
+			return
+		}
+	}
+	s.deleteSecrets(ctx, tenant, functionID, written)
+}
+
+// dropSecrets deletes the secrets a deleted function's versions own. It is
+// best effort and logs what it cannot delete.
+func (s *Service) dropSecrets(ctx context.Context, tenant, functionID string) {
+	if s.secrets == nil {
+		return
+	}
+	owned := make(map[string]bool)
+	for offset := int32(0); ; offset += versionPage {
+		rows, err := s.store.ListFunctionVersions(ctx, sqlcgen.ListFunctionVersionsParams{FunctionID: functionID, RowOffset: offset, RowLimit: versionPage})
+		if err != nil {
+			s.log.Warn("list deleted function's versions", "function_id", functionID, "err", err)
+			break
+		}
+		for _, row := range rows {
+			spec, err := decodeSpec(row.Spec)
+			if err != nil {
+				s.log.Warn("decode deleted function's spec", "function_id", functionID, "version", row.Version, "err", err)
+				continue
+			}
+			for _, name := range spec.GetSecrets() {
+				if ownsSecret(functionID, name) {
+					owned[name] = true
+				}
+			}
+		}
+		if len(rows) < versionPage {
+			break
+		}
+	}
+	s.deleteSecrets(ctx, tenant, functionID, slices.Sorted(maps.Keys(owned)))
+}
+
+// deleteSecrets deletes tenant's names, logging what it cannot.
+func (s *Service) deleteSecrets(ctx context.Context, tenant, functionID string, names []string) {
+	for _, name := range names {
+		if err := s.secrets.Delete(ctx, SecretScope.Ref(tenant, name)); err != nil {
+			s.log.Warn("delete function's secret", "function_id", functionID, "secret", name, "err", err)
+		}
+	}
+	s.invalidateSecrets(tenant, names)
 }
 
 // invalidateSecrets tells every host to drop its cached values for tenant's

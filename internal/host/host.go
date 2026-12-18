@@ -269,6 +269,7 @@ func (h *Host) Run(ctx context.Context) error {
 		case <-ticker.C:
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
+			h.expireSecrets(time.Now())
 			h.heartbeat()
 		case <-ctx.Done():
 			stopPulling()

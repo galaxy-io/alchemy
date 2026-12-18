@@ -78,10 +78,12 @@ func (s *Service) CreateFunction(ctx context.Context, req *connect.Request[funct
 	if err := s.syncFunctionConfig(ctx, fn); err != nil {
 		return nil, err
 	}
-	if err := s.storeSecretValues(ctx, fn.ID, spec, req.Msg.GetSecretValues()); err != nil {
+	written, err := s.storeSecretValues(ctx, fn.ID, spec, req.Msg.GetSecretValues())
+	if err != nil {
 		return nil, err
 	}
 	v, err := s.addVersion(ctx, fn.ID, spec)
+	s.settleSecrets(context.WithoutCancel(ctx), tenant, fn.ID, written, err == nil)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +207,8 @@ func (s *Service) ListFunctions(ctx context.Context, req *connect.Request[functi
 	return connect.NewResponse(resp), nil
 }
 
-// DeleteFunction removes a function, its versions and its invocations.
+// DeleteFunction removes a function, its versions, its invocations and the
+// secrets its versions own.
 func (s *Service) DeleteFunction(ctx context.Context, req *connect.Request[functionsv1.DeleteFunctionRequest]) (*connect.Response[functionsv1.DeleteFunctionResponse], error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
@@ -221,6 +224,7 @@ func (s *Service) DeleteFunction(ctx context.Context, req *connect.Request[funct
 	if err := s.queue.SetFunctionConfig(ctx, tenant, req.Msg.GetId(), nil); err != nil {
 		s.log.Warn("clear deleted function's config", "function_id", req.Msg.GetId(), "err", err)
 	}
+	s.dropSecrets(context.WithoutCancel(ctx), tenant, req.Msg.GetId())
 	return connect.NewResponse(&functionsv1.DeleteFunctionResponse{}), nil
 }
 
@@ -237,10 +241,12 @@ func (s *Service) CreateFunctionVersion(ctx context.Context, req *connect.Reques
 	if _, err := s.store.GetFunction(ctx, sqlcgen.GetFunctionParams{TenantID: tenant, ID: req.Msg.GetFunctionId()}); err != nil {
 		return nil, notFound(err, "function %q not found", req.Msg.GetFunctionId())
 	}
-	if err := s.storeSecretValues(ctx, req.Msg.GetFunctionId(), spec, req.Msg.GetSecretValues()); err != nil {
+	written, err := s.storeSecretValues(ctx, req.Msg.GetFunctionId(), spec, req.Msg.GetSecretValues())
+	if err != nil {
 		return nil, err
 	}
 	v, err := s.addVersion(ctx, req.Msg.GetFunctionId(), spec)
+	s.settleSecrets(context.WithoutCancel(ctx), tenant, req.Msg.GetFunctionId(), written, err == nil)
 	if err != nil {
 		return nil, err
 	}
