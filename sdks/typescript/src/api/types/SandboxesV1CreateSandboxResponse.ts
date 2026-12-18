@@ -2,6 +2,10 @@
 
 import type * as Alchemy from "../index.js";
 
+/**
+ * CreateSandboxResponse carries the sandbox while it is STARTING. Poll
+ *  GetSandbox until it is RUNNING, or FAILED with the reason.
+ */
 export interface SandboxesV1CreateSandboxResponse {
     sandbox?: Alchemy.SandboxesV1Sandbox | undefined;
 }
