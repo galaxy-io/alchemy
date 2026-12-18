@@ -65,15 +65,17 @@ func (q *Queries) CountRunningSandboxes(ctx context.Context) (int64, error) {
 const countSandboxes = `-- name: CountSandboxes :one
 SELECT count(*) FROM sandboxes
 WHERE tenant_id = $1 AND NOT is_deleted AND ($2::text = '' OR name ILIKE '%' || $2 || '%')
+  AND ($3::text = '' OR host = $3)
 `
 
 type CountSandboxesParams struct {
 	TenantID string
 	Search   string
+	Host     string
 }
 
 func (q *Queries) CountSandboxes(ctx context.Context, arg CountSandboxesParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countSandboxes, arg.TenantID, arg.Search)
+	row := q.db.QueryRow(ctx, countSandboxes, arg.TenantID, arg.Search, arg.Host)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -200,9 +202,10 @@ func (q *Queries) GetSandbox(ctx context.Context, arg GetSandboxParams) (*Sandbo
 const insertSandboxMetrics = `-- name: InsertSandboxMetrics :exec
 INSERT INTO sandbox_metrics (
   sandbox_id, tenant_id, sampled_at, cpu_usage,
-  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes
+  memory_used_bytes, memory_total_bytes, disk_used_bytes, disk_total_bytes,
+  host, vcpus, memory_mib, disk_mib
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (sandbox_id, sampled_at) DO NOTHING
 `
 
@@ -215,6 +218,10 @@ type InsertSandboxMetricsParams struct {
 	MemoryTotalBytes int64
 	DiskUsedBytes    int64
 	DiskTotalBytes   int64
+	Host             string
+	Vcpus            int32
+	MemoryMib        int32
+	DiskMib          int32
 }
 
 // One sample per sandbox and moment, whichever server took it.
@@ -228,6 +235,10 @@ func (q *Queries) InsertSandboxMetrics(ctx context.Context, arg InsertSandboxMet
 		arg.MemoryTotalBytes,
 		arg.DiskUsedBytes,
 		arg.DiskTotalBytes,
+		arg.Host,
+		arg.Vcpus,
+		arg.MemoryMib,
+		arg.DiskMib,
 	)
 	return err
 }
@@ -281,13 +292,15 @@ func (q *Queries) ListPlacedSandboxes(ctx context.Context) ([]*Sandbox, error) {
 const listSandboxes = `-- name: ListSandboxes :many
 SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at FROM sandboxes
 WHERE tenant_id = $1 AND NOT is_deleted AND ($2::text = '' OR name ILIKE '%' || $2 || '%')
+  AND ($3::text = '' OR host = $3)
 ORDER BY created_at, id
-LIMIT $4 OFFSET $3
+LIMIT $5 OFFSET $4
 `
 
 type ListSandboxesParams struct {
 	TenantID  string
 	Search    string
+	Host      string
 	RowOffset int32
 	RowLimit  int32
 }
@@ -296,6 +309,7 @@ func (q *Queries) ListSandboxes(ctx context.Context, arg ListSandboxesParams) ([
 	rows, err := q.db.Query(ctx, listSandboxes,
 		arg.TenantID,
 		arg.Search,
+		arg.Host,
 		arg.RowOffset,
 		arg.RowLimit,
 	)

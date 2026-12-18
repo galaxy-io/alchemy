@@ -78,6 +78,8 @@ message GetSandboxResponse {
 message ListSandboxesRequest {
   functions.v1.PaginationRequest pagination = 1;
   string search = 2;
+  // Only the sandboxes placed on this host.
+  string host = 3;
 }
 
 message ListSandboxesResponse {

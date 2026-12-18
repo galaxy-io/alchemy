@@ -1,8 +1,12 @@
 package server
 
 import (
+	"cmp"
 	"context"
+	"fmt"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -10,6 +14,7 @@ import (
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
+	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
 	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/sealed"
 )
@@ -253,16 +258,95 @@ func (s *Service) ListInstances(ctx context.Context, req *connect.Request[functi
 }
 
 // ListHosts returns every live host, by hostname.
-func (s *Service) ListHosts(context.Context, *connect.Request[functionsv1.ListHostsRequest]) (*connect.Response[functionsv1.ListHostsResponse], error) {
-	return connect.NewResponse(&functionsv1.ListHostsResponse{Hosts: s.liveHosts()}), nil
+func (s *Service) ListHosts(ctx context.Context, _ *connect.Request[functionsv1.ListHostsRequest]) (*connect.Response[functionsv1.ListHostsResponse], error) {
+	hosts, err := s.nameImages(ctx, s.liveHosts())
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&functionsv1.ListHostsResponse{Hosts: hosts}), nil
 }
 
-// GetHost returns the first live host by hostname. ListHosts supersedes it
-// now that there can be several.
-func (s *Service) GetHost(context.Context, *connect.Request[functionsv1.GetHostRequest]) (*connect.Response[functionsv1.GetHostResponse], error) {
-	hosts := s.liveHosts()
-	if len(hosts) == 0 {
+// GetHost returns one live host by hostname, or the first when none is named.
+func (s *Service) GetHost(ctx context.Context, req *connect.Request[functionsv1.GetHostRequest]) (*connect.Response[functionsv1.GetHostResponse], error) {
+	hostname := strings.TrimSpace(req.Msg.GetHostname())
+	live := s.liveHosts()
+	if hostname == "" && len(live) == 0 {
 		return nil, connect.NewError(connect.CodeUnavailable, errNoHosts)
 	}
-	return connect.NewResponse(&functionsv1.GetHostResponse{Host: hosts[0]}), nil
+	for _, host := range live {
+		if hostname != "" && host.GetHostname() != hostname {
+			continue
+		}
+		hosts, err := s.nameImages(ctx, []*functionsv1.Host{host})
+		if err != nil {
+			return nil, err
+		}
+		return connect.NewResponse(&functionsv1.GetHostResponse{Host: hosts[0]}), nil
+	}
+	return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("host %q is not live", hostname))
+}
+
+// nameImages returns copies of hosts with their cached images named after
+// the tenant's own functions and sandboxes.
+func (s *Service) nameImages(ctx context.Context, hosts []*functionsv1.Host) ([]*functionsv1.Host, error) {
+	tenant, err := tenantFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	digests := []string{}
+	for _, host := range hosts {
+		for _, img := range host.GetImages() {
+			if !slices.Contains(digests, img.GetDigest()) {
+				digests = append(digests, img.GetDigest())
+			}
+		}
+	}
+	if len(digests) == 0 {
+		return hosts, nil
+	}
+	rows, err := s.store.ListImageReferences(ctx, sqlcgen.ListImageReferencesParams{TenantID: tenant, Digests: digests})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	byDigest := make(map[string][]*sqlcgen.ListImageReferencesRow, len(digests))
+	for _, row := range rows {
+		byDigest[row.Digest] = append(byDigest[row.Digest], row)
+	}
+	out := make([]*functionsv1.Host, len(hosts))
+	for i, host := range hosts {
+		out[i] = proto.CloneOf(host)
+		for _, img := range out[i].GetImages() {
+			for _, row := range byDigest[img.GetDigest()] {
+				s.nameImage(img, host.GetHostname(), row)
+			}
+		}
+	}
+	return out, nil
+}
+
+// nameImage adds to img what row says about it, and who uses it when that
+// is on host now.
+func (s *Service) nameImage(img *functionsv1.HostImage, host string, row *sqlcgen.ListImageReferencesRow) {
+	if img.GetImage() == "" {
+		img.Image = row.Image
+		img.Kind = functionsv1.HostImageKind_HOST_IMAGE_KIND_FUNCTION
+		if row.IsSandbox {
+			img.Kind = functionsv1.HostImageKind_HOST_IMAGE_KIND_SANDBOX
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	known := s.hosts[host]
+	if known == nil {
+		return
+	}
+	held := known.sandboxes[row.UsedID]
+	if !row.IsSandbox {
+		state := known.artifacts[row.UsedID]
+		held = state.GetIdle()+state.GetBusy() > 0
+	}
+	name := cmp.Or(row.UsedBy, row.UsedID)
+	if held && !slices.Contains(img.UsedBy, name) {
+		img.UsedBy = append(img.UsedBy, name)
+	}
 }

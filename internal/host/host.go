@@ -1027,10 +1027,16 @@ func (h *Host) committedLocked() resources {
 	for _, live := range h.instances {
 		total = total.plus(needs(live.artifact.GetMemoryMib(), live.artifact.GetVcpus()))
 	}
+	return total.plus(h.sandboxesLocked())
+}
+
+// sandboxesLocked is what sandboxes hold.
+func (h *Host) sandboxesLocked() resources {
+	var held resources
 	for _, sb := range h.sandboxes {
-		total = total.plus(needs(sb.spec.GetMemoryMib(), sb.spec.GetVcpus()))
+		held = held.plus(needs(sb.spec.GetMemoryMib(), sb.spec.GetVcpus()))
 	}
-	return total
+	return held
 }
 
 // minimumAllocation is the least a function may ask for, as the server allows.
@@ -1105,7 +1111,15 @@ func (h *Host) describe() *functionsv1.Host {
 	info := h.driver.Info(h.background)
 	h.mu.Lock()
 	committed, warm := h.committedLocked(), h.warmLocked()
+	sandboxes, held := len(h.sandboxes), h.sandboxesLocked()
 	h.mu.Unlock()
+	images := make([]*functionsv1.HostImage, len(info.Images))
+	for i, img := range info.Images {
+		images[i] = &functionsv1.HostImage{Digest: img.Digest, SizeBytes: img.SizeBytes, LastUsedAt: img.UsedAt.UnixMilli()}
+		if img.IsBuilder {
+			images[i].Kind = functionsv1.HostImageKind_HOST_IMAGE_KIND_BUILDER
+		}
+	}
 	return &functionsv1.Host{
 		Hostname:           h.cfg.Name,
 		StartedAt:          h.startedAt.UnixMilli(),
@@ -1121,6 +1135,10 @@ func (h *Host) describe() *functionsv1.Host {
 		Kernel:             info.Kernel,
 		RootfsCacheBytes:   info.RootfsCacheBytes,
 		RootfsCacheImages:  info.RootfsCacheImages,
+		Sandboxes:          int32(sandboxes), //nolint:gosec // small
+		SandboxVcpus:       held.vcpus,
+		SandboxMemoryMib:   held.memoryMiB,
+		Images:             images,
 	}
 }
 

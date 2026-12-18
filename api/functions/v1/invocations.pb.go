@@ -1027,6 +1027,7 @@ type ListInvocationsRequest struct {
 	Pagination    *PaginationRequest `protobuf:"bytes,4,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	SinceMs       int64              `protobuf:"varint,5,opt,name=since_ms,json=sinceMs,proto3" json:"since_ms,omitempty"`
 	UntilMs       int64              `protobuf:"varint,6,opt,name=until_ms,json=untilMs,proto3" json:"until_ms,omitempty"`
+	Hosts         []string           `protobuf:"bytes,7,rep,name=hosts,proto3" json:"hosts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1101,6 +1102,13 @@ func (x *ListInvocationsRequest) GetUntilMs() int64 {
 		return x.UntilMs
 	}
 	return 0
+}
+
+func (x *ListInvocationsRequest) GetHosts() []string {
+	if x != nil {
+		return x.Hosts
+	}
+	return nil
 }
 
 type ListInvocationsResponse struct {
@@ -1478,7 +1486,7 @@ const file_functions_v1_invocations_proto_rawDesc = "" +
 	"\x15GetInvocationResponse\x128\n" +
 	"\n" +
 	"invocation\x18\x01 \x01(\v2\x18.functions.v1.InvocationR\n" +
-	"invocation\"\xa8\x02\n" +
+	"invocation\"\xbe\x02\n" +
 	"\x16ListInvocationsRequest\x12!\n" +
 	"\ffunction_ids\x18\x01 \x03(\tR\vfunctionIds\x12:\n" +
 	"\bstatuses\x18\x02 \x03(\x0e2\x1e.functions.v1.InvocationStatusR\bstatuses\x128\n" +
@@ -1488,7 +1496,8 @@ const file_functions_v1_invocations_proto_rawDesc = "" +
 	"pagination\x18\x04 \x01(\v2\x1f.functions.v1.PaginationRequestR\n" +
 	"pagination\x12\x19\n" +
 	"\bsince_ms\x18\x05 \x01(\x03R\asinceMs\x12\x19\n" +
-	"\buntil_ms\x18\x06 \x01(\x03R\auntilMs\"\x97\x01\n" +
+	"\buntil_ms\x18\x06 \x01(\x03R\auntilMs\x12\x14\n" +
+	"\x05hosts\x18\a \x03(\tR\x05hosts\"\x97\x01\n" +
 	"\x17ListInvocationsResponse\x12:\n" +
 	"\vinvocations\x18\x01 \x03(\v2\x18.functions.v1.InvocationR\vinvocations\x12@\n" +
 	"\n" +
