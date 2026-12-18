@@ -151,17 +151,3 @@ export const EVENTS_TABLE_COLUMN_WIDTH_HOST_CREATED_AT = 180;
 export const EVENTS_TABLE_COLUMN_WIDTH_HOSTS_EVENT = 200;
 export const EVENTS_TABLE_COLUMN_WIDTH_HOSTS_HOST = 120;
 export const EVENTS_TABLE_COLUMN_WIDTH_HOSTS_CREATED_AT = 180;
-
-export const EVENTS_EXPORT_FILENAME = "alchemy-events.csv";
-
-export const EVENTS_EXPORT_COLUMNS = [
-  "id",
-  "event",
-  "status",
-  "workload",
-  "version",
-  "host",
-  "detail",
-  "duration_us",
-  "created_at",
-];
