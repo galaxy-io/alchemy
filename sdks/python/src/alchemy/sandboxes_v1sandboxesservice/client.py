@@ -190,6 +190,7 @@ class SandboxesV1SandboxesserviceClient:
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         search: typing.Optional[str] = OMIT,
+        host: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SandboxesV1ListSandboxesResponse:
         """
@@ -201,6 +202,9 @@ class SandboxesV1SandboxesserviceClient:
         pagination : typing.Optional[FunctionsV1PaginationRequest]
 
         search : typing.Optional[str]
+
+        host : typing.Optional[str]
+            Only the sandboxes placed on this host.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -223,7 +227,11 @@ class SandboxesV1SandboxesserviceClient:
         )
         """
         _response = self._raw_client.listsandboxes(
-            connect_timeout_ms=connect_timeout_ms, pagination=pagination, search=search, request_options=request_options
+            connect_timeout_ms=connect_timeout_ms,
+            pagination=pagination,
+            search=search,
+            host=host,
+            request_options=request_options,
         )
         return _response.data
 
@@ -613,6 +621,7 @@ class AsyncSandboxesV1SandboxesserviceClient:
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         search: typing.Optional[str] = OMIT,
+        host: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SandboxesV1ListSandboxesResponse:
         """
@@ -624,6 +633,9 @@ class AsyncSandboxesV1SandboxesserviceClient:
         pagination : typing.Optional[FunctionsV1PaginationRequest]
 
         search : typing.Optional[str]
+
+        host : typing.Optional[str]
+            Only the sandboxes placed on this host.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -654,7 +666,11 @@ class AsyncSandboxesV1SandboxesserviceClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.listsandboxes(
-            connect_timeout_ms=connect_timeout_ms, pagination=pagination, search=search, request_options=request_options
+            connect_timeout_ms=connect_timeout_ms,
+            pagination=pagination,
+            search=search,
+            host=host,
+            request_options=request_options,
         )
         return _response.data
 

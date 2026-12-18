@@ -230,6 +230,7 @@ class RawSandboxesV1SandboxesserviceClient:
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         search: typing.Optional[str] = OMIT,
+        host: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[SandboxesV1ListSandboxesResponse]:
         """
@@ -241,6 +242,9 @@ class RawSandboxesV1SandboxesserviceClient:
         pagination : typing.Optional[FunctionsV1PaginationRequest]
 
         search : typing.Optional[str]
+
+        host : typing.Optional[str]
+            Only the sandboxes placed on this host.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -258,6 +262,7 @@ class RawSandboxesV1SandboxesserviceClient:
                     object_=pagination, annotation=FunctionsV1PaginationRequest, direction="write"
                 ),
                 "search": search,
+                "host": host,
             },
             headers={
                 "content-type": "application/json",
@@ -737,6 +742,7 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
         pagination: typing.Optional[FunctionsV1PaginationRequest] = OMIT,
         search: typing.Optional[str] = OMIT,
+        host: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[SandboxesV1ListSandboxesResponse]:
         """
@@ -748,6 +754,9 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
         pagination : typing.Optional[FunctionsV1PaginationRequest]
 
         search : typing.Optional[str]
+
+        host : typing.Optional[str]
+            Only the sandboxes placed on this host.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -765,6 +774,7 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
                     object_=pagination, annotation=FunctionsV1PaginationRequest, direction="write"
                 ),
                 "search": search,
+                "host": host,
             },
             headers={
                 "content-type": "application/json",

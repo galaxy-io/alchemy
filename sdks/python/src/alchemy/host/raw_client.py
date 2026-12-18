@@ -10,7 +10,6 @@ from ..core.parse_error import ParsingError
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..types.connect_timeout_header import ConnectTimeoutHeader
-from ..types.functions_v1get_host_request import FunctionsV1GetHostRequest
 from ..types.functions_v1get_host_response import FunctionsV1GetHostResponse
 from ..types.functions_v1list_hosts_request import FunctionsV1ListHostsRequest
 from ..types.functions_v1list_hosts_response import FunctionsV1ListHostsResponse
@@ -27,17 +26,17 @@ class RawHostClient:
     def get(
         self,
         *,
-        request: FunctionsV1GetHostRequest,
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
+        hostname: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[FunctionsV1GetHostResponse]:
         """
         Parameters
         ----------
-        request : FunctionsV1GetHostRequest
-
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]
             Define the timeout, in ms
+
+        hostname : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -50,7 +49,9 @@ class RawHostClient:
         _response = self._client_wrapper.httpx_client.request(
             "functions.v1.FunctionsService/GetHost",
             method="POST",
-            json=request,
+            json={
+                "hostname": hostname,
+            },
             headers={
                 "content-type": "application/json",
                 "Connect-Timeout-Ms": str(connect_timeout_ms) if connect_timeout_ms is not None else None,
@@ -138,17 +139,17 @@ class AsyncRawHostClient:
     async def get(
         self,
         *,
-        request: FunctionsV1GetHostRequest,
         connect_timeout_ms: typing.Optional[ConnectTimeoutHeader] = None,
+        hostname: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[FunctionsV1GetHostResponse]:
         """
         Parameters
         ----------
-        request : FunctionsV1GetHostRequest
-
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]
             Define the timeout, in ms
+
+        hostname : typing.Optional[str]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -161,7 +162,9 @@ class AsyncRawHostClient:
         _response = await self._client_wrapper.httpx_client.request(
             "functions.v1.FunctionsService/GetHost",
             method="POST",
-            json=request,
+            json={
+                "hostname": hostname,
+            },
             headers={
                 "content-type": "application/json",
                 "Connect-Timeout-Ms": str(connect_timeout_ms) if connect_timeout_ms is not None else None,

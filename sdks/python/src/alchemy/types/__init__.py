@@ -42,6 +42,8 @@ if typing.TYPE_CHECKING:
     from .functions_v1create_function_response import FunctionsV1CreateFunctionResponse
     from .functions_v1create_function_version_response import FunctionsV1CreateFunctionVersionResponse
     from .functions_v1delete_function_response import FunctionsV1DeleteFunctionResponse
+    from .functions_v1event import FunctionsV1Event
+    from .functions_v1event_kind import FunctionsV1EventKind
     from .functions_v1function import FunctionsV1Function
     from .functions_v1function_error import FunctionsV1FunctionError
     from .functions_v1function_error_kind import FunctionsV1FunctionErrorKind
@@ -50,7 +52,6 @@ if typing.TYPE_CHECKING:
     from .functions_v1function_version_status import FunctionsV1FunctionVersionStatus
     from .functions_v1get_function_response import FunctionsV1GetFunctionResponse
     from .functions_v1get_function_version_response import FunctionsV1GetFunctionVersionResponse
-    from .functions_v1get_host_request import FunctionsV1GetHostRequest
     from .functions_v1get_host_response import FunctionsV1GetHostResponse
     from .functions_v1get_invocation_logs_request import FunctionsV1GetInvocationLogsRequest
     from .functions_v1get_invocation_logs_response import FunctionsV1GetInvocationLogsResponse
@@ -58,6 +59,8 @@ if typing.TYPE_CHECKING:
     from .functions_v1get_version_request import FunctionsV1GetVersionRequest
     from .functions_v1get_version_response import FunctionsV1GetVersionResponse
     from .functions_v1host import FunctionsV1Host
+    from .functions_v1host_image import FunctionsV1HostImage
+    from .functions_v1host_image_kind import FunctionsV1HostImageKind
     from .functions_v1instance import FunctionsV1Instance
     from .functions_v1instance_status import FunctionsV1InstanceStatus
     from .functions_v1invocation import FunctionsV1Invocation
@@ -69,6 +72,7 @@ if typing.TYPE_CHECKING:
     from .functions_v1invoke_response_error import FunctionsV1InvokeResponseError
     from .functions_v1invoke_response_output import FunctionsV1InvokeResponseOutput
     from .functions_v1json_schema_contract import FunctionsV1JsonSchemaContract
+    from .functions_v1list_events_response import FunctionsV1ListEventsResponse
     from .functions_v1list_function_versions_response import FunctionsV1ListFunctionVersionsResponse
     from .functions_v1list_functions_response import FunctionsV1ListFunctionsResponse
     from .functions_v1list_hosts_request import FunctionsV1ListHostsRequest
@@ -168,6 +172,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FunctionsV1CreateFunctionResponse": ".functions_v1create_function_response",
     "FunctionsV1CreateFunctionVersionResponse": ".functions_v1create_function_version_response",
     "FunctionsV1DeleteFunctionResponse": ".functions_v1delete_function_response",
+    "FunctionsV1Event": ".functions_v1event",
+    "FunctionsV1EventKind": ".functions_v1event_kind",
     "FunctionsV1Function": ".functions_v1function",
     "FunctionsV1FunctionError": ".functions_v1function_error",
     "FunctionsV1FunctionErrorKind": ".functions_v1function_error_kind",
@@ -176,7 +182,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FunctionsV1FunctionVersionStatus": ".functions_v1function_version_status",
     "FunctionsV1GetFunctionResponse": ".functions_v1get_function_response",
     "FunctionsV1GetFunctionVersionResponse": ".functions_v1get_function_version_response",
-    "FunctionsV1GetHostRequest": ".functions_v1get_host_request",
     "FunctionsV1GetHostResponse": ".functions_v1get_host_response",
     "FunctionsV1GetInvocationLogsRequest": ".functions_v1get_invocation_logs_request",
     "FunctionsV1GetInvocationLogsResponse": ".functions_v1get_invocation_logs_response",
@@ -184,6 +189,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FunctionsV1GetVersionRequest": ".functions_v1get_version_request",
     "FunctionsV1GetVersionResponse": ".functions_v1get_version_response",
     "FunctionsV1Host": ".functions_v1host",
+    "FunctionsV1HostImage": ".functions_v1host_image",
+    "FunctionsV1HostImageKind": ".functions_v1host_image_kind",
     "FunctionsV1Instance": ".functions_v1instance",
     "FunctionsV1InstanceStatus": ".functions_v1instance_status",
     "FunctionsV1Invocation": ".functions_v1invocation",
@@ -195,6 +202,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FunctionsV1InvokeResponseError": ".functions_v1invoke_response_error",
     "FunctionsV1InvokeResponseOutput": ".functions_v1invoke_response_output",
     "FunctionsV1JsonSchemaContract": ".functions_v1json_schema_contract",
+    "FunctionsV1ListEventsResponse": ".functions_v1list_events_response",
     "FunctionsV1ListFunctionVersionsResponse": ".functions_v1list_function_versions_response",
     "FunctionsV1ListFunctionsResponse": ".functions_v1list_functions_response",
     "FunctionsV1ListHostsRequest": ".functions_v1list_hosts_request",
@@ -318,6 +326,8 @@ __all__ = [
     "FunctionsV1CreateFunctionResponse",
     "FunctionsV1CreateFunctionVersionResponse",
     "FunctionsV1DeleteFunctionResponse",
+    "FunctionsV1Event",
+    "FunctionsV1EventKind",
     "FunctionsV1Function",
     "FunctionsV1FunctionError",
     "FunctionsV1FunctionErrorKind",
@@ -326,7 +336,6 @@ __all__ = [
     "FunctionsV1FunctionVersionStatus",
     "FunctionsV1GetFunctionResponse",
     "FunctionsV1GetFunctionVersionResponse",
-    "FunctionsV1GetHostRequest",
     "FunctionsV1GetHostResponse",
     "FunctionsV1GetInvocationLogsRequest",
     "FunctionsV1GetInvocationLogsResponse",
@@ -334,6 +343,8 @@ __all__ = [
     "FunctionsV1GetVersionRequest",
     "FunctionsV1GetVersionResponse",
     "FunctionsV1Host",
+    "FunctionsV1HostImage",
+    "FunctionsV1HostImageKind",
     "FunctionsV1Instance",
     "FunctionsV1InstanceStatus",
     "FunctionsV1Invocation",
@@ -345,6 +356,7 @@ __all__ = [
     "FunctionsV1InvokeResponseError",
     "FunctionsV1InvokeResponseOutput",
     "FunctionsV1JsonSchemaContract",
+    "FunctionsV1ListEventsResponse",
     "FunctionsV1ListFunctionVersionsResponse",
     "FunctionsV1ListFunctionsResponse",
     "FunctionsV1ListHostsRequest",

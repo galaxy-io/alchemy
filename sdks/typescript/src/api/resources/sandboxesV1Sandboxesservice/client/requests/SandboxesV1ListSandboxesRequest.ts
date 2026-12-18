@@ -13,4 +13,6 @@ export interface SandboxesV1ListSandboxesRequest {
     "Connect-Timeout-Ms"?: Alchemy.ConnectTimeoutHeader;
     pagination?: Alchemy.FunctionsV1PaginationRequest;
     search?: string;
+    /** Only the sandboxes placed on this host. */
+    host?: string;
 }
