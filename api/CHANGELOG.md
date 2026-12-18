@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.0](https://github.com/galaxy-io/alchemy/compare/api/v0.11.0...api/v0.12.0) (2026-12-18)
+
+
+### Features
+
+* **sandboxes:** run terminals over one WebSocket ([#174](https://github.com/galaxy-io/alchemy/issues/174)) ([778be00](https://github.com/galaxy-io/alchemy/commit/778be00f3672f60fc076d65090c959bb0006e0d8))
+* **server:** log events and serve them with ListEvents ([#170](https://github.com/galaxy-io/alchemy/issues/170)) ([6cec660](https://github.com/galaxy-io/alchemy/commit/6cec660e1bef7c2851604e814562f1dadca0fce3))
+* **server:** record host metrics and serve host detail and filters ([#169](https://github.com/galaxy-io/alchemy/issues/169)) ([26eb290](https://github.com/galaxy-io/alchemy/commit/26eb2907a759f436f44208d2db1868cb0828113d))
+
 ## [0.11.0](https://github.com/galaxy-io/alchemy/compare/api/v0.10.0...api/v0.11.0) (2026-12-18)
 
 
