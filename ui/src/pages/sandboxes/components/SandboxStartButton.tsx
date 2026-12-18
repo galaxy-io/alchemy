@@ -7,7 +7,7 @@ import { IconWeight } from "@galaxy-io/dls/icons/Icon";
 
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
-import { useSandboxActions } from "@/pages/sandboxes/hooks/useSandboxActions";
+import { useSandboxActions } from "@/components/sandboxes/hooks/useSandboxActions";
 
 import { useSandboxPendingActions } from "@/api/queries/sandboxes";
 

@@ -11,11 +11,17 @@ declare module "@tanstack/react-router" {
 }
 
 export enum AlchemyNavItem {
-  OBSERVABILITY = "OBSERVABILITY",
+  HOSTS = "HOSTS",
+  FUNCTIONS_OVERVIEW = "FUNCTIONS_OVERVIEW",
+  FUNCTIONS = "FUNCTIONS",
+  FUNCTIONS_EVENTS = "FUNCTIONS_EVENTS",
+  SANDBOXES_OVERVIEW = "SANDBOXES_OVERVIEW",
+  SANDBOXES = "SANDBOXES",
+}
+
+export enum AlchemyNavGroup {
   FUNCTIONS = "FUNCTIONS",
   SANDBOXES = "SANDBOXES",
-  HOSTS = "HOSTS",
-  INVOCATIONS = "INVOCATIONS",
 }
 
 export enum GalaxyProduct {

@@ -11,10 +11,12 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { Function as AlchemyFunction } from "@/gen/functions/v1/functions_pb";
+import type { Host } from "@/gen/functions/v1/host_pb";
 import {
   GetQueueRequestSchema,
   Metric,
   MetricDimension,
+  type MetricFilter,
   MetricFilterSchema,
   type MetricGranularity,
   MetricsService,
@@ -33,7 +35,10 @@ import {
 } from "@/api/queries/constants";
 import { createListInvocationsQueryKey } from "@/api/queries/invocations";
 
-const createQueryTimeseriesQueryKey = (input?: QueryTimeseriesRequest, transport?: Transport) => {
+export const createQueryTimeseriesQueryKey = (
+  input?: QueryTimeseriesRequest,
+  transport?: Transport,
+) => {
   return createConnectQueryKey({
     schema: MetricsService.method.queryTimeseries,
     input,
@@ -150,6 +155,39 @@ export const createSandboxMetricsInput = ({
     sinceMs,
     granularity,
     tzOffsetMinutes: -new Date().getTimezoneOffset(),
+  });
+
+export const createMetricsTimeseriesInput = ({
+  metrics,
+  groupBy,
+  filters = [],
+  sinceMs,
+  granularity,
+}: {
+  metrics: Metric[];
+  groupBy: MetricDimension;
+  filters?: MetricFilter[];
+  sinceMs: bigint;
+  granularity: MetricGranularity;
+}) =>
+  create(QueryTimeseriesRequestSchema, {
+    metrics,
+    groupBy,
+    filters,
+    sinceMs,
+    granularity,
+    tzOffsetMinutes: -new Date().getTimezoneOffset(),
+  });
+
+export const createHostMetricFilters = (host: Host["hostname"] | undefined) =>
+  host ? [create(MetricFilterSchema, { dimension: MetricDimension.HOST, values: [host] })] : [];
+
+export const createInstanceMetricsInput = (host: Host["hostname"], sinceMs: bigint) =>
+  create(QueryAggregateRequestSchema, {
+    metrics: [Metric.INVOCATION_COUNT, Metric.INVOCATION_TOTAL_DURATION_P50],
+    groupBy: MetricDimension.INSTANCE_ID,
+    filters: createHostMetricFilters(host),
+    sinceMs,
   });
 
 export const useRefreshObservabilityQueries = () => {

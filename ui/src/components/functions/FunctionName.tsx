@@ -16,9 +16,10 @@ import { createGetFunctionInput, useGetFunctionQuery } from "@/api/queries/funct
 
 interface FunctionNameProps {
   functionId: AlchemyFunction["id"];
+  fallback?: string;
 }
 
-const FunctionName: FC<FunctionNameProps> = ({ functionId }) => {
+const FunctionName: FC<FunctionNameProps> = ({ functionId, fallback }) => {
   const { data, isLoading } = useGetFunctionQuery({
     input: createGetFunctionInput(functionId),
     options: { retry: false },
@@ -39,8 +40,8 @@ const FunctionName: FC<FunctionNameProps> = ({ functionId }) => {
   return (
     <Flex alignItems={AlignItems.CENTER} gap={8} minWidth={0}>
       {runtime && <FunctionRuntimeIcon runtime={runtime} />}
-      <Text size={TextSize.BODY_SM} lineClamp={1} shouldTooltipOnOverflow>
-        {alchemyFunction?.name ?? functionId}
+      <Text size={TextSize.BODY_MD} lineClamp={1} shouldTooltipOnOverflow>
+        {alchemyFunction?.name ?? (fallback || functionId)}
       </Text>
     </Flex>
   );

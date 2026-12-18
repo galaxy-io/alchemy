@@ -12,11 +12,11 @@ interface StatProps {
 
 const Stat: FC<StatProps> = ({ label, value, align }) => (
   <Flex direction={FlexDirection.COLUMN} gap={4} minWidth={0}>
-    <Text size={TextSize.CAPTION} variant={TextVariant.TERTIARY} align={align}>
+    <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY} align={align}>
       {label}
     </Text>
     <Text
-      size={TextSize.BODY_SM}
+      size={TextSize.BODY_MD}
       family={FontFamily.MONO}
       align={align}
       lineClamp={1}

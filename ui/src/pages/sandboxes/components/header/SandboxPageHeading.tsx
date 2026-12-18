@@ -11,8 +11,7 @@ import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import IconTile from "@/components/IconTile";
 import RouterLink from "@/components/RouterLink";
-
-import { getSandboxLabel } from "@/pages/sandboxes/utils";
+import { getSandboxLabel } from "@/components/sandboxes/utils";
 
 import { AlchemyPath, createAlchemyHref } from "@/module/paths";
 

@@ -9,6 +9,7 @@ import FunctionName from "@/components/functions/FunctionName";
 import InvocationStartKind from "@/components/invocations/InvocationStartKind";
 import KeyValueList from "@/components/KeyValueList";
 import KeyValueListRow from "@/components/KeyValueListRow";
+import MonoText from "@/components/MonoText";
 import RouterLink from "@/components/RouterLink";
 
 import { AlchemyPath, createAlchemyHref } from "@/module/paths";
@@ -38,6 +39,18 @@ const InvocationDrawerFacts: FC<InvocationDrawerFactsProps> = ({ invocation }) =
     <KeyValueListRow
       label="Start"
       value={<InvocationStartKind startKind={invocation.startKind} />}
+    />
+    <KeyValueListRow
+      label="Host"
+      value={
+        invocation.host ? (
+          <Link href={createAlchemyHref(AlchemyPath.HOST, { id: invocation.host })} as={RouterLink}>
+            <MonoText value={invocation.host} />
+          </Link>
+        ) : (
+          EMPTY_VALUE
+        )
+      }
     />
     <KeyValueListRow label="Instance" value={invocation.instanceId || EMPTY_VALUE} isMono />
     <KeyValueListRow

@@ -18,12 +18,12 @@ import {
 } from "@/module/constants";
 import { useAlchemyFlowOpen, useAlchemyMountedBase } from "@/module/hooks";
 import {
+  ALCHEMY_NAV_ALL_ITEMS,
   ALCHEMY_NAV_ITEM_TO_COMMAND_ID_MAP,
+  ALCHEMY_NAV_ITEM_TO_COMMAND_LABEL_MAP,
   ALCHEMY_NAV_ITEM_TO_ICON_MAP,
   ALCHEMY_NAV_ITEM_TO_KEYWORDS_MAP,
-  ALCHEMY_NAV_ITEM_TO_LABEL_MAP,
   ALCHEMY_NAV_ITEM_TO_PATH_MAP,
-  ALCHEMY_NAV_ITEMS,
 } from "@/module/nav";
 import { AlchemyPath, createAlchemyFlowSearch } from "@/module/paths";
 import type { AlchemyLayoutSearch } from "@/module/schemas";
@@ -79,9 +79,9 @@ export const useAlchemyCommandItems = ({
     };
 
     return [
-      ...ALCHEMY_NAV_ITEMS.map((item) => ({
+      ...ALCHEMY_NAV_ALL_ITEMS.map((item) => ({
         id: ALCHEMY_NAV_ITEM_TO_COMMAND_ID_MAP[item],
-        label: ALCHEMY_NAV_ITEM_TO_LABEL_MAP[item],
+        label: ALCHEMY_NAV_ITEM_TO_COMMAND_LABEL_MAP[item],
         icon: ALCHEMY_NAV_ITEM_TO_ICON_MAP[item],
         group: ALCHEMY_COMMAND_GROUP_GO_TO,
         keywords: ALCHEMY_NAV_ITEM_TO_KEYWORDS_MAP[item],

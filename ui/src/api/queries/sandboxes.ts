@@ -6,6 +6,7 @@ import {
   createConnectQueryKey,
   type UseMutationOptions,
   useMutation,
+  useQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
   useTransport,
@@ -16,6 +17,7 @@ import {
   type GetSandboxRequest,
   GetSandboxRequestSchema,
   type ListSandboxesRequest,
+  ListSandboxesRequestSchema,
   type Sandbox,
   StartSandboxRequestSchema,
   StopSandboxRequestSchema,
@@ -25,6 +27,7 @@ import { SandboxesService } from "@/gen/sandboxes/v1/service_pb";
 import type { ListSearchParams } from "@/module/schemas";
 
 import {
+  HOST_SANDBOXES_PAGE_SIZE,
   SANDBOX_START_MUTATION_KEY,
   SANDBOX_STOP_MUTATION_KEY,
   SANDBOXES_REFETCH_INTERVAL,
@@ -36,7 +39,16 @@ import {
   type InfiniteQueryInput,
 } from "@/api/utils";
 
-export const createListSandboxesInput = (search: ListSearchParams) => createListSearchInput(search);
+export const createListSandboxesInput = (search: ListSearchParams, host = "") => ({
+  ...createListSearchInput(search),
+  host,
+});
+
+export const createHostSandboxesInput = (host: Sandbox["host"]) =>
+  create(ListSandboxesRequestSchema, {
+    host,
+    pagination: { pageSize: HOST_SANDBOXES_PAGE_SIZE },
+  });
 
 export const createListSandboxesQueryKey = (
   input?: ListSandboxesRequest,
@@ -47,6 +59,18 @@ export const createListSandboxesQueryKey = (
     input,
     transport,
     cardinality: undefined,
+  });
+};
+
+export const useListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }) => {
+  return useQuery(SandboxesService.method.listSandboxes, input, {
+    refetchInterval: SANDBOXES_REFETCH_INTERVAL,
+  });
+};
+
+export const useSuspenseListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }) => {
+  return useSuspenseQuery(SandboxesService.method.listSandboxes, input, {
+    refetchInterval: SANDBOXES_REFETCH_INTERVAL,
   });
 };
 

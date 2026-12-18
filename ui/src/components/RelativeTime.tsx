@@ -16,7 +16,7 @@ const RelativeTime: FC<RelativeTimeProps> = ({ unixMillis }) => {
 
   if (!unixMillis) {
     return (
-      <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY}>
+      <Text size={TextSize.BODY_MD} variant={TextVariant.TERTIARY}>
         {EMPTY_VALUE}
       </Text>
     );
@@ -24,7 +24,7 @@ const RelativeTime: FC<RelativeTimeProps> = ({ unixMillis }) => {
 
   return (
     <Tooltip body={formatDate(unixMillis, { style: "dateTime" })}>
-      <Text size={TextSize.BODY_SM} lineClamp={1}>
+      <Text size={TextSize.BODY_MD} lineClamp={1}>
         {now - Number(unixMillis) < RELATIVE_TIME_TICK_INTERVAL
           ? RELATIVE_TIME_RECENT_LABEL
           : formatRelativeTime(unixMillis, { now })}
