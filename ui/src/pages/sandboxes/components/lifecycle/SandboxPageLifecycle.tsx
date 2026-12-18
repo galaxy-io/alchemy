@@ -8,13 +8,13 @@ import Flex, { AlignItems, FlexDirection, FlexVariant, FlexWrap } from "@galaxy-
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import RelativeTime from "@/components/RelativeTime";
+import { SANDBOX_STATUS_TO_LABEL_MAP } from "@/components/sandboxes/constants";
 
 import SandboxPageDurationChip from "@/pages/sandboxes/components/lifecycle/SandboxPageDurationChip";
 import SandboxPageLifecycleItem from "@/pages/sandboxes/components/lifecycle/SandboxPageLifecycleItem";
 import SandboxPageUptime from "@/pages/sandboxes/components/lifecycle/SandboxPageUptime";
 import {
   SANDBOX_PAGE_LIFECYCLE_MIN_HEIGHT,
-  SANDBOX_STATUS_TO_LABEL_MAP,
   SANDBOX_STATUS_TO_LIFECYCLE_STATE_MAP,
 } from "@/pages/sandboxes/constants";
 import { SandboxPageLifecycleState } from "@/pages/sandboxes/types";

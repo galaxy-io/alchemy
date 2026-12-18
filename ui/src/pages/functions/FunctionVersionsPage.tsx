@@ -11,6 +11,7 @@ import { useToast } from "@galaxy-io/dls/toast/useToast";
 import { CreateFunctionVersionRequestSchema } from "@/gen/functions/v1/functions_pb";
 
 import { getFunctionCurrentVersion } from "@/components/functions/utils";
+import { TABLE_END_BORDER_CSS } from "@/components/table/constants";
 
 import { FUNCTION_VERSIONS_TABLE_COLUMNS } from "@/pages/functions/versions/constants";
 import FunctionVersionsDetails from "@/pages/functions/versions/FunctionVersionsDetails";
@@ -102,6 +103,7 @@ const FunctionVersionsPage: FC = () => {
     <Flex direction={FlexDirection.COLUMN} grow={1} basis={0} minHeight={0} fillWidth>
       <InfiniteTable<FunctionVersionsTableRow>
         ariaLabel="Versions"
+        className={TABLE_END_BORDER_CSS}
         columns={FUNCTION_VERSIONS_TABLE_COLUMNS}
         data={rows}
         getRowId={(row) => String(row.version.version)}

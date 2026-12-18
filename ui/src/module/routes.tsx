@@ -3,19 +3,27 @@ import type { FC } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import FunctionNotFoundPage from "@/pages/functions/FunctionNotFoundPage";
+import HostNotFoundPage from "@/pages/hosts/HostNotFoundPage";
 import SandboxNotFoundPage from "@/pages/sandboxes/SandboxNotFoundPage";
 
 import AlchemyErrorComponent from "@/module/AlchemyErrorComponent";
 import AlchemyFunctionErrorComponent from "@/module/AlchemyFunctionErrorComponent";
+import AlchemyHostErrorComponent from "@/module/AlchemyHostErrorComponent";
 import AlchemyPendingComponent from "@/module/AlchemyPendingComponent";
 import AlchemySandboxErrorComponent from "@/module/AlchemySandboxErrorComponent";
 import {
   alchemyLayoutSearchSchema,
+  eventsSearchSchema,
   functionSearchSchema,
   functionsSearchSchema,
   functionWorkbenchSearchSchema,
+  hostEventsSearchSchema,
+  hostFunctionsSearchSchema,
+  hostOverviewSearchSchema,
+  hostsSearchSchema,
   invocationsSearchSchema,
   observabilitySearchSchema,
+  sandboxesOverviewSearchSchema,
   sandboxesSearchSchema,
   sandboxSearchSchema,
 } from "@/module/schemas";
@@ -40,7 +48,7 @@ export const alchemyLayoutRouteOptions = createAlchemyRouteOptions({
 
 export const alchemyNotFoundRouteOptions = createAlchemyRouteOptions({});
 
-export const observabilityRouteOptions = createAlchemyRouteOptions({
+export const functionsOverviewRouteOptions = createAlchemyRouteOptions({
   validateSearch: observabilitySearchSchema,
 });
 
@@ -70,6 +78,10 @@ export const functionInvocationsRouteOptions = createAlchemyRouteOptions({
 
 export const functionSettingsRouteOptions = createAlchemyRouteOptions({});
 
+export const sandboxesOverviewRouteOptions = createAlchemyRouteOptions({
+  validateSearch: sandboxesOverviewSearchSchema,
+});
+
 export const sandboxesRouteOptions = createAlchemyRouteOptions({
   validateSearch: sandboxesSearchSchema,
 });
@@ -80,8 +92,29 @@ export const sandboxRouteOptions = createAlchemyRouteOptions({
   notFoundComponent: SandboxNotFoundPage,
 });
 
-export const hostsRouteOptions = createAlchemyRouteOptions({});
+export const hostsRouteOptions = createAlchemyRouteOptions({
+  validateSearch: hostsSearchSchema,
+});
 
-export const invocationsRouteOptions = createAlchemyRouteOptions({
-  validateSearch: invocationsSearchSchema,
+export const hostRouteOptions = createAlchemyRouteOptions({
+  errorComponent: AlchemyHostErrorComponent,
+  notFoundComponent: HostNotFoundPage,
+});
+
+export const hostOverviewRouteOptions = createAlchemyRouteOptions({
+  validateSearch: hostOverviewSearchSchema,
+});
+
+export const hostFunctionsRouteOptions = createAlchemyRouteOptions({
+  validateSearch: hostFunctionsSearchSchema,
+});
+
+export const hostSandboxesRouteOptions = createAlchemyRouteOptions({});
+
+export const hostEventsRouteOptions = createAlchemyRouteOptions({
+  validateSearch: hostEventsSearchSchema,
+});
+
+export const functionsEventsRouteOptions = createAlchemyRouteOptions({
+  validateSearch: eventsSearchSchema,
 });

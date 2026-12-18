@@ -1,4 +1,3 @@
-import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
 import { Network } from "@/gen/functions/v1/common_pb";
@@ -6,38 +5,12 @@ import { SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import { SandboxPageLifecycleState, type SandboxTerminalEmptyLine } from "@/pages/sandboxes/types";
 
-import type { StatusTone } from "@/types";
-
-export const SANDBOX_ID_PREFIX_LENGTH = 8;
 export const SANDBOX_PAGE_STORAGE_KEY = "alchemy:sandbox-panels";
 export const SANDBOX_PAGE_PANEL_DEFAULT_WIDTH = 440;
 export const SANDBOX_PAGE_PANEL_MIN_WIDTH = 420;
 export const SANDBOX_PAGE_PANEL_MAX_WIDTH = 560;
 export const SANDBOX_PAGE_LIFECYCLE_MIN_HEIGHT = `calc(${t.size.control.small} + 2 * ${t.space[8]})`;
 export const SANDBOX_UPTIME_TICK_INTERVAL = 1000;
-
-export const SANDBOX_STATUS_TO_LABEL_MAP: Record<SandboxStatus, string> = {
-  [SandboxStatus.UNSPECIFIED]: "Unknown",
-  [SandboxStatus.STARTING]: "Starting",
-  [SandboxStatus.RUNNING]: "Running",
-  [SandboxStatus.STOPPED]: "Stopped",
-  [SandboxStatus.FAILED]: "Failed",
-  [SandboxStatus.LOST]: "Lost",
-};
-
-export const SANDBOX_STATUS_TO_TONE_MAP: Record<SandboxStatus, StatusTone> = {
-  [SandboxStatus.UNSPECIFIED]: { variant: SquareVariant.TERTIARY },
-  [SandboxStatus.STARTING]: { color: "yellow" },
-  [SandboxStatus.RUNNING]: { color: "success" },
-  [SandboxStatus.STOPPED]: { variant: SquareVariant.TERTIARY },
-  [SandboxStatus.FAILED]: { color: "error" },
-  [SandboxStatus.LOST]: { color: "error" },
-};
-
-export const SANDBOX_STARTABLE_STATUSES = new Set<SandboxStatus>([
-  SandboxStatus.STOPPED,
-  SandboxStatus.FAILED,
-]);
 
 export const SANDBOX_NETWORK_TO_LABEL_MAP: Record<Network, string> = {
   [Network.UNSPECIFIED]: "None",

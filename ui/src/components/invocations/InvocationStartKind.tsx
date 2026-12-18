@@ -1,7 +1,7 @@
 import type { FC } from "react";
 
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
-import Square, { SquareSize } from "@galaxy-io/dls/shapes/Square";
+import Square from "@galaxy-io/dls/shapes/Square";
 import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 import Tooltip from "@galaxy-io/dls/tooltip/Tooltip";
 import { EMPTY_VALUE } from "@galaxy-io/dls/utils/format";
@@ -23,7 +23,7 @@ const InvocationStartKind: FC<InvocationStartKindProps> = ({ startKind }) => {
 
   if (!hue) {
     return (
-      <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY}>
+      <Text size={TextSize.BODY_MD} variant={TextVariant.TERTIARY}>
         {EMPTY_VALUE}
       </Text>
     );
@@ -32,8 +32,8 @@ const InvocationStartKind: FC<InvocationStartKindProps> = ({ startKind }) => {
   return (
     <Tooltip body={START_KIND_TO_DESCRIPTION_MAP[startKind]}>
       <Flex alignItems={AlignItems.CENTER} gap={8}>
-        <Square color={hue} size={SquareSize.SMALL} />
-        <Text size={TextSize.BODY_SM} lineClamp={1}>
+        <Square color={hue} />
+        <Text size={TextSize.BODY_MD} lineClamp={1}>
           {START_KIND_TO_LABEL_MAP[startKind]}
         </Text>
       </Flex>

@@ -7,7 +7,13 @@ export type { GalaxyProductUrls } from "@/module/types";
 export { Flow, GalaxyProduct };
 
 export enum AlchemyPath {
-  OBSERVABILITY = "./observability",
+  HOSTS = "./hosts",
+  HOST = "./hosts/$id",
+  HOST_FUNCTIONS = "./hosts/$id/functions",
+  HOST_SANDBOXES = "./hosts/$id/sandboxes",
+  HOST_EVENTS = "./hosts/$id/events",
+  FUNCTIONS_OVERVIEW = "./functions/overview",
+  FUNCTIONS_EVENTS = "./functions/events",
   FUNCTIONS = "./functions",
   FUNCTION = "./functions/$id",
   FUNCTION_WORKBENCH = "./functions/$id/workbench",
@@ -15,10 +21,9 @@ export enum AlchemyPath {
   FUNCTION_VERSIONS = "./functions/$id/versions",
   FUNCTION_INVOCATIONS = "./functions/$id/invocations",
   FUNCTION_SETTINGS = "./functions/$id/settings",
+  SANDBOXES_OVERVIEW = "./sandboxes/overview",
   SANDBOXES = "./sandboxes",
   SANDBOX = "./sandboxes/$id",
-  HOSTS = "./hosts",
-  INVOCATIONS = "./invocations",
 }
 
 export const createAlchemyHref = (path: AlchemyPath, params: Record<string, string> = {}) =>

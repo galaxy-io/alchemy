@@ -24,10 +24,15 @@ const INVOCATIONS_STATUS_FILTER_OPTIONS: SelectOption[] = INVOCATION_STATUSES.ma
 interface InvocationsStatusFilterProps {
   value: InvocationStatus[];
   onChange: (statuses: InvocationStatus[]) => void;
+  width?: number;
 }
 
-const InvocationsStatusFilter: FC<InvocationsStatusFilterProps> = ({ value, onChange }) => (
-  <Box width={INVOCATIONS_STATUS_FILTER_WIDTH}>
+const InvocationsStatusFilter: FC<InvocationsStatusFilterProps> = ({
+  value,
+  onChange,
+  width = INVOCATIONS_STATUS_FILTER_WIDTH,
+}) => (
+  <Box width={width}>
     <MultiSelectInput
       ariaLabel="Status"
       placeholder="All statuses"

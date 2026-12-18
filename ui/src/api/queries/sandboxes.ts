@@ -6,16 +6,22 @@ import {
   createConnectQueryKey,
   type UseMutationOptions,
   useMutation,
+  useQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
   useTransport,
 } from "@connectrpc/connect-query";
-import { useMutationState, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutationState,
+  useQueryClient,
+  useSuspenseQuery as useSuspenseClientQuery,
+} from "@tanstack/react-query";
 
 import {
   type GetSandboxRequest,
   GetSandboxRequestSchema,
   type ListSandboxesRequest,
+  ListSandboxesRequestSchema,
   type Sandbox,
   StartSandboxRequestSchema,
   StopSandboxRequestSchema,
@@ -25,6 +31,7 @@ import { SandboxesService } from "@/gen/sandboxes/v1/service_pb";
 import type { ListSearchParams } from "@/module/schemas";
 
 import {
+  HOST_SANDBOXES_PAGE_SIZE,
   SANDBOX_START_MUTATION_KEY,
   SANDBOX_STOP_MUTATION_KEY,
   SANDBOXES_REFETCH_INTERVAL,
@@ -36,7 +43,16 @@ import {
   type InfiniteQueryInput,
 } from "@/api/utils";
 
-export const createListSandboxesInput = (search: ListSearchParams) => createListSearchInput(search);
+export const createListSandboxesInput = (search: ListSearchParams, host = "") => ({
+  ...createListSearchInput(search),
+  host,
+});
+
+export const createHostSandboxesInput = (host: Sandbox["host"]) =>
+  create(ListSandboxesRequestSchema, {
+    host,
+    pagination: { pageSize: HOST_SANDBOXES_PAGE_SIZE },
+  });
 
 export const createListSandboxesQueryKey = (
   input?: ListSandboxesRequest,
@@ -47,6 +63,41 @@ export const createListSandboxesQueryKey = (
     input,
     transport,
     cardinality: undefined,
+  });
+};
+
+export const useListSandboxesQuery = ({ input }: { input: ListSandboxesRequest }) => {
+  return useQuery(SandboxesService.method.listSandboxes, input, {
+    refetchInterval: SANDBOXES_REFETCH_INTERVAL,
+  });
+};
+
+export const useSuspenseAllSandboxesQuery = (host: Sandbox["host"] = "") => {
+  const transport = useTransport();
+  return useSuspenseClientQuery({
+    queryKey: createConnectQueryKey({
+      schema: SandboxesService.method.listSandboxes,
+      input: createHostSandboxesInput(host),
+      transport,
+      cardinality: "finite",
+    }),
+    queryFn: async ({ signal }) => {
+      const client = createClient(SandboxesService, transport);
+      const sandboxes = new Map<Sandbox["id"], Sandbox>();
+      let cursor: string | undefined;
+      do {
+        const page = await client.listSandboxes(
+          { host, pagination: { pageSize: HOST_SANDBOXES_PAGE_SIZE, cursor } },
+          { signal },
+        );
+        for (const sandbox of page.sandboxes) {
+          sandboxes.set(sandbox.id, sandbox);
+        }
+        cursor = page.pagination?.nextCursor || undefined;
+      } while (cursor);
+      return [...sandboxes.values()];
+    },
+    refetchInterval: SANDBOXES_REFETCH_INTERVAL,
   });
 };
 

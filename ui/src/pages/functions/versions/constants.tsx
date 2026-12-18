@@ -31,7 +31,7 @@ export const FUNCTION_VERSIONS_TABLE_COLUMNS: TableColumn<FunctionVersionsTableR
     width: FUNCTION_VERSIONS_TABLE_COLUMN_WIDTH_VERSION,
     cell: ({ row }) => (
       <Flex gap={8} alignItems={AlignItems.CENTER}>
-        <Text size={TextSize.BODY_SM}>{formatVersion(row.version.version)}</Text>
+        <Text size={TextSize.BODY_MD}>{formatVersion(row.version.version)}</Text>
         {row.isCurrent && (
           <Chip label="Current" size={ChipSize.X_SMALL} variant={ChipVariant.SECONDARY} />
         )}
@@ -52,7 +52,7 @@ export const FUNCTION_VERSIONS_TABLE_COLUMNS: TableColumn<FunctionVersionsTableR
     minWidth: FUNCTION_VERSIONS_TABLE_COLUMN_MIN_WIDTH_IMAGE,
     cell: ({ row }) => (
       <Text
-        size={TextSize.BODY_SM}
+        size={TextSize.BODY_MD}
         family={FontFamily.MONO}
         variant={TextVariant.SECONDARY}
         lineClamp={1}
@@ -68,7 +68,7 @@ export const FUNCTION_VERSIONS_TABLE_COLUMNS: TableColumn<FunctionVersionsTableR
     align: "right",
     width: FUNCTION_VERSIONS_TABLE_COLUMN_WIDTH_BUILD,
     cell: ({ row }) => (
-      <Text size={TextSize.BODY_SM} family={FontFamily.MONO} isTabular>
+      <Text size={TextSize.BODY_MD} family={FontFamily.MONO} isTabular>
         {row.version.buildEndedAt
           ? formatMillis(row.version.buildEndedAt - row.version.buildStartedAt)
           : EMPTY_VALUE}

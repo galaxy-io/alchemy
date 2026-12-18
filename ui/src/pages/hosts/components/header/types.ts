@@ -1,0 +1,6 @@
+export enum HostPageTab {
+  OVERVIEW = "OVERVIEW",
+  FUNCTIONS = "FUNCTIONS",
+  SANDBOXES = "SANDBOXES",
+  EVENTS = "EVENTS",
+}

@@ -7,8 +7,7 @@ import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 
 import ListSearch from "@/components/ListSearch";
-
-import SandboxesTable from "@/pages/sandboxes/components/table/SandboxesTable";
+import SandboxesTable from "@/components/sandboxes/table/SandboxesTable";
 
 import { ALCHEMY_SANDBOX_CREATE_TITLE } from "@/module/constants";
 import { useAlchemyFlowOpen, useSandboxesSearch } from "@/module/hooks";

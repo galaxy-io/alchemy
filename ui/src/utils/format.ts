@@ -30,5 +30,13 @@ export const formatRatio = (ratio: number | null | undefined, precision = 1) =>
 export const formatMemory = (mib: bigint | number) =>
   formatBytes(Number(mib) * BYTES_PER_MIB, { binary: true });
 
+export const formatBinaryBytes = (bytes: bigint | number) => formatBytes(bytes, { binary: true });
+
 export const formatServerVersion = (version: string) =>
   /^\d/.test(version) ? `v${version}` : version;
+
+export const formatMemoryUsage = (used: number, budget: number) => {
+  const [value, unit] = formatMemory(used).split(" ");
+  const total = formatMemory(budget);
+  return total.endsWith(` ${unit}`) ? `${value} / ${total}` : `${formatMemory(used)} / ${total}`;
+};
