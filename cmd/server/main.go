@@ -188,8 +188,8 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	return nil
 }
 
-// routes serves the API, and Invoke and GetInvocation over plain HTTP, behind one interceptor
-// that authenticates both, and the UI rendered with uiConfig.
+// routes serves the API, Invoke and GetInvocation over plain HTTP, and sandbox terminals over
+// WebSockets, behind one interceptor that authenticates them all, and the UI rendered with uiConfig.
 func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, interceptor *server.AuthInterceptor, uiConfig ui.Config) *http.ServeMux {
 	// The read limit applies before the interceptors run, gzip included.
 	opts := []connect.HandlerOption{
@@ -199,10 +199,12 @@ func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, intercep
 	mux := http.NewServeMux()
 	mux.Handle(functionsv1connect.NewFunctionsServiceHandler(svc, opts...))
 	mux.Handle(metricsv1connect.NewMetricsServiceHandler(svc.NewMetricsService(), opts...))
-	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(svc.NewSandboxesService(), opts...))
+	sandboxes := svc.NewSandboxesService()
+	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(sandboxes, opts...))
 	mux.Handle(authv1connect.NewAuthServiceHandler(auth, opts...))
 	mux.Handle("POST /functions/{function}/invoke", interceptor.Handler(functionsv1connect.FunctionsServiceInvokeProcedure, http.HandlerFunc(svc.InvokeHTTP)))
 	mux.Handle("GET /invocations/{id}", interceptor.Handler(functionsv1connect.FunctionsServiceGetInvocationProcedure, http.HandlerFunc(svc.GetInvocationHTTP)))
+	mux.Handle("GET /sandboxes/{id}/shell", interceptor.Handler(sandboxesv1connect.SandboxesServiceOpenShellProcedure, http.HandlerFunc(sandboxes.ShellSocket)))
 	mux.Handle("/version", version.Handler())
 	// Load balancers check this on the public port.
 	mux.HandleFunc("GET /healthz", healthz)

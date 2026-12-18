@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"regexp"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/spf13/cobra"
@@ -11,6 +13,9 @@ import (
 	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
 	"github.com/galaxy-io/alchemy/cmd/internal/cli/interactive"
 )
+
+// sandboxPollInterval is how often create checks whether the sandbox runs yet.
+const sandboxPollInterval = time.Second
 
 // sandboxIDPattern tells a sandbox id from a sandbox name.
 var sandboxIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
@@ -94,7 +99,11 @@ func (a *cliApp) sandboxCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return a.text().Sandbox(res.Msg.GetSandbox())
+			sandbox, err := a.awaitSandbox(cmd.Context(), res.Msg.GetSandbox())
+			if err != nil {
+				return err
+			}
+			return a.text().Sandbox(sandbox)
 		},
 	}
 	cmd.Flags().StringVar(&request.Name, "name", "", "Name the sandbox `NAME`")
@@ -105,6 +114,28 @@ func (a *cliApp) sandboxCreateCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&egress, "egress", false, "Let the sandbox reach the internet")
 	cmd.Flags().StringToStringVar(&request.Env, "env", nil, "Set `KEY=VALUE` for every command, repeatable")
 	return cmd
+}
+
+// awaitSandbox polls sandbox until it runs, so the next command can use it.
+func (a *cliApp) awaitSandbox(ctx context.Context, sandbox *sandboxesv1.Sandbox) (*sandboxesv1.Sandbox, error) {
+	ticker := time.NewTicker(sandboxPollInterval)
+	defer ticker.Stop()
+	for sandbox.GetStatus() == sandboxesv1.SandboxStatus_SANDBOX_STATUS_STARTING {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-ticker.C:
+		}
+		res, err := a.sandboxes.GetSandbox(ctx, connect.NewRequest(&sandboxesv1.GetSandboxRequest{Id: sandbox.GetId()}))
+		if err != nil {
+			return nil, err
+		}
+		sandbox = res.Msg.GetSandbox()
+	}
+	if sandbox.GetStatus() != sandboxesv1.SandboxStatus_SANDBOX_STATUS_RUNNING {
+		return nil, fmt.Errorf("sandbox %s did not start: %s", sandbox.GetId(), sandbox.GetStatusMessage())
+	}
+	return sandbox, nil
 }
 
 func (a *cliApp) sandboxGetCommand() *cobra.Command {

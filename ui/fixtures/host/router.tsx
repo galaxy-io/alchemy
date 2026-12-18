@@ -99,7 +99,7 @@ const HomePage: FC = () => {
 
 const MountLayout: FC = () => (
   <TransportProvider transport={alchemyTransport}>
-    <AlchemyLayout productUrls={FIXTURE_PRODUCT_URLS} />
+    <AlchemyLayout productUrls={FIXTURE_PRODUCT_URLS} getSocketUrl={(path) => path} />
   </TransportProvider>
 );
 

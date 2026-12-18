@@ -30,3 +30,5 @@ export enum GalaxyProduct {
 }
 
 export type GalaxyProductUrls = Partial<Record<GalaxyProduct, string>>;
+
+export type GetSocketUrl = (path: string) => string;

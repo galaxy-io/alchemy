@@ -12,7 +12,7 @@ description: "Create, start, stop and delete sandboxes, run commands in them and
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `CreateSandbox` | `/sandboxes.v1.SandboxesService/CreateSandbox` | Makes a sandbox and starts it. Returns once it runs |
+| `CreateSandbox` | `/sandboxes.v1.SandboxesService/CreateSandbox` | Makes a sandbox and starts it. Returns while it is `STARTING` |
 | `GetSandbox` | `/sandboxes.v1.SandboxesService/GetSandbox` | Reads one sandbox |
 | `ListSandboxes` | `/sandboxes.v1.SandboxesService/ListSandboxes` | Lists sandboxes, with `search` and pagination |
 | `StartSandbox` | `/sandboxes.v1.SandboxesService/StartSandbox` | Boots a stopped or failed sandbox on its disk |
@@ -44,7 +44,7 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
 | `network` | `NETWORK_NONE` | `NETWORK_EGRESS` lets it reach the internet |
 | `env` | | Variables added for every command. Not for secrets |
 
-A first start on a host pulls the image, so it can take a while.
+A first start on a host pulls the image, so it can take a while. Poll `GetSandbox` until `status` is `RUNNING`. A sandbox that does not start is kept as `FAILED`, with the reason in `status_message`.
 
 ## The sandbox
 
@@ -82,3 +82,14 @@ The stream carries `stdout` and `stderr` chunks as they are written, then one `r
 `OpenShell` takes the same `command`, `env` and `working_dir`, plus `rows`, `cols` and `term`. An empty command is a login shell. The size defaults to 24 by 80 and the terminal type to `xterm-256color`.
 
 The first event names the session. Pass that `session_id` to `WriteShell` to type and to `ResizeShell` to change the window. Send writes for one session one at a time, so what was typed arrives in order.
+
+### Over a WebSocket
+
+`GET /sandboxes/{id}/shell` opens a login shell on one WebSocket, which is what the web app uses. It takes the same credentials as the RPCs, and `rows` and `cols` as query parameters. Browsers can only open it from the server's own origin.
+
+| Message | From you | From the server |
+| --- | --- | --- |
+| Binary | What is typed | What the terminal prints |
+| Text (JSON) | A resize, `{"rows": 40, "cols": 120}` | `{"started": {...}}` first, then `{"result": {...}}` when the shell exits |
+
+Wait for `started` before you send anything. The server closes the socket with code 1000 after the shell exits. If the session fails, the close reason says why.

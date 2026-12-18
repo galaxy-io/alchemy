@@ -39,8 +39,6 @@ const (
 	sandboxStartMargin = 15 * time.Second
 	// sandboxStopTimeout covers the guest's shutdown and the host's wait.
 	sandboxStopTimeout = 45 * time.Second
-	// sandboxDiscardTimeout bounds cleaning up after a create that failed.
-	sandboxDiscardTimeout = 30 * time.Second
 	// sandboxIDPrefix is how many characters of its id name an unnamed
 	// sandbox's guest.
 	sandboxIDPrefix = 8
@@ -86,8 +84,8 @@ func hostStreams() *http.Client {
 	return &http.Client{Transport: &http.Transport{Protocols: protocols}}
 }
 
-// CreateSandbox makes a sandbox and starts it on the least loaded host with
-// room. A sandbox that does not start is not kept.
+// CreateSandbox makes a sandbox and returns it while it starts on the least
+// loaded host with room. One that does not start is kept as failed.
 func (a *SandboxesService) CreateSandbox(ctx context.Context, req *connect.Request[sandboxesv1.CreateSandboxRequest]) (*connect.Response[sandboxesv1.CreateSandboxResponse], error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
@@ -101,12 +99,12 @@ func (a *SandboxesService) CreateSandbox(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, storeError(err, "a sandbox named %q already exists", params.Name)
 	}
-	started, err := a.svc.startSandbox(ctx, row)
-	if err != nil {
-		a.svc.discardSandbox(started)
-		return nil, err
-	}
-	return connect.NewResponse(&sandboxesv1.CreateSandboxResponse{Sandbox: sandboxProto(started)}), nil
+	a.svc.tasks.Go(func() {
+		if _, err := a.svc.startSandbox(ctx, row); err != nil {
+			a.svc.log.Info("sandbox did not start", "sandbox_id", row.ID, "err", err)
+		}
+	})
+	return connect.NewResponse(&sandboxesv1.CreateSandboxResponse{Sandbox: sandboxProto(row)}), nil
 }
 
 // GetSandbox returns one sandbox.
@@ -489,19 +487,6 @@ func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error
 		return connect.NewError(connect.CodeUnavailable, err)
 	}
 	return hostError(resp.GetError())
-}
-
-// discardSandbox drops a sandbox whose create failed, and the disk a host
-// may have made for it.
-func (s *Service) discardSandbox(row *sqlcgen.Sandbox) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.background), sandboxDiscardTimeout)
-	defer cancel()
-	if err := s.removeSandbox(ctx, row); err != nil {
-		s.log.Warn("remove disk of a sandbox that did not start", "sandbox_id", row.ID, "host", row.Host, "err", err)
-	}
-	if _, err := s.store.DeleteSandbox(ctx, sqlcgen.DeleteSandboxParams{TenantID: row.TenantID, ID: row.ID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		s.log.Warn("drop a sandbox that did not start", "sandbox_id", row.ID, "err", err)
-	}
 }
 
 // hostRequest sends req to one host and decodes its reply.

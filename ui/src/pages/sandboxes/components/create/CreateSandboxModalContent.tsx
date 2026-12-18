@@ -66,7 +66,7 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({ isOpen,
       }),
       {
         onSuccess: () => {
-          toast({ header: "Sandbox running", variant: ToastVariant.SUCCESS });
+          toast({ header: "Sandbox starting", variant: ToastVariant.SUCCESS });
           onClose();
         },
         onError: (error) => {

@@ -16,12 +16,17 @@ const API_SERVICE_PATHS = [
   "/auth.v1.AuthService",
 ];
 
-export const API_PROXY = Object.fromEntries(
-  API_SERVICE_PATHS.map((servicePath) => [
-    servicePath,
-    { target: API_PROXY_TARGET, changeOrigin: true },
-  ]),
-);
+const SANDBOX_SHELL_PATH = "^/sandboxes/[^/]+/shell";
+
+export const API_PROXY = {
+  ...Object.fromEntries(
+    API_SERVICE_PATHS.map((servicePath) => [
+      servicePath,
+      { target: API_PROXY_TARGET, changeOrigin: true },
+    ]),
+  ),
+  [SANDBOX_SHELL_PATH]: { target: API_PROXY_TARGET, ws: true },
+};
 const DEV_PRODUCT_URLS = {
   alchemy: process.env.GALAXY_ALCHEMY_URL ?? "http://localhost:5174",
   filament: process.env.GALAXY_FILAMENT_URL ?? "http://localhost:5173",

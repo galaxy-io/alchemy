@@ -63,7 +63,8 @@ pnpm check:host      # type-check and build the fixture host against the package
    - No `defaultPendingComponent`, `defaultErrorComponent` or `defaultNotFoundComponent` is needed. The route options carry Alchemy's own.
 6. **Own the query client.** Skip retries for `NotFound`, `PermissionDenied`, `Unauthenticated`, `InvalidArgument` and `Unimplemented`, or a missing function retries for about 7s before its not-found page. A `staleTime` of 30s is recommended.
 7. **Proxy** `/functions.v1.FunctionsService` and `/metrics.v1.MetricsService` to the Alchemy API at the transport's `baseUrl`. When another product the host mounts also serves `metrics.v1.MetricsService`, put one product behind a prefix.
-8. **Give the layout a box.** `AlchemyLayout` fills its parent, so the parent needs a definite height (a flex child with `min-height: 0`).
+8. **Point WebSockets at the server.** Pass `AlchemyLayout` a `getSocketUrl(path)` that returns the server's URL for an Alchemy path, with any prefix or query the host needs. Terminals use `/sandboxes/{id}/shell`, so proxy that path with upgrades allowed.
+9. **Give the layout a box.** `AlchemyLayout` fills its parent, so the parent needs a definite height (a flex child with `min-height: 0`).
 
 ### Deep links into a flow
 
