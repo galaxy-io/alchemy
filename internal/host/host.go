@@ -585,8 +585,7 @@ func (h *Host) invoke(ctx context.Context, req *hostv1.InvokeRequest) (reply *ho
 		if reusable && h.park(live) {
 			return
 		}
-		h.emitReleased(live, releasedUnkept)
-		h.release(live)
+		h.discard(live)
 	}()
 	acquired := time.Now()
 	acquireUs := acquired.Sub(start).Microseconds()
@@ -898,6 +897,12 @@ func (h *Host) drainWarm() {
 		h.emitReleased(live, releasedDraining)
 		h.release(live)
 	}
+}
+
+// discard releases live after an invocation it is not kept warm past.
+func (h *Host) discard(live *liveInstance) {
+	h.emitReleased(live, releasedUnkept)
+	h.release(live)
 }
 
 // release tears live down in the background. The memory it frees goes to
