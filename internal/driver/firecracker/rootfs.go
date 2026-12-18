@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -160,6 +161,19 @@ func (d *Driver) trusted(image string) bool {
 // nothing on another, or on the same host after its data dir moves.
 func (d *Driver) rootfsPath(digest string) string {
 	return filepath.Join(d.rootfsDir(), strings.ReplaceAll(digest, ":", "-")+"."+d.supervisorID+".ext4")
+}
+
+// rootfsDigest is the image digest in the name of a cached root filesystem.
+func (d *Driver) rootfsDigest(file string) string {
+	return strings.Replace(strings.TrimSuffix(file, "."+d.supervisorID+".ext4"), "-", ":", 1)
+}
+
+// markUsed stamps a cached root filesystem with now, its last use.
+func (d *Driver) markUsed(rootfs string) {
+	now := time.Now()
+	if err := os.Chtimes(rootfs, now, now); err != nil {
+		d.log.Debug("mark rootfs used", "path", rootfs, "err", err)
+	}
 }
 
 // dropStaleRootfs removes root filesystems built with another supervisor.

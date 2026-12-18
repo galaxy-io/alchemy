@@ -60,6 +60,7 @@ WHERE tenant_id = $1
   AND (cardinality(sqlc.arg('function_ids')::uuid[]) = 0 OR function_id = ANY(sqlc.arg('function_ids')::uuid[]))
   AND (cardinality(sqlc.arg('statuses')::text[]) = 0 OR status::text = ANY(sqlc.arg('statuses')::text[]))
   AND (cardinality(sqlc.arg('start_kinds')::text[]) = 0 OR start_kind::text = ANY(sqlc.arg('start_kinds')::text[]))
+  AND (cardinality(sqlc.arg('hosts')::text[]) = 0 OR host = ANY(sqlc.arg('hosts')::text[]))
   AND (sqlc.narg('since')::timestamptz IS NULL OR created_at >= sqlc.narg('since'))
   AND (sqlc.narg('until')::timestamptz IS NULL OR created_at < sqlc.narg('until'))
 ORDER BY created_at DESC, id DESC
@@ -71,5 +72,6 @@ WHERE tenant_id = $1
   AND (cardinality(sqlc.arg('function_ids')::uuid[]) = 0 OR function_id = ANY(sqlc.arg('function_ids')::uuid[]))
   AND (cardinality(sqlc.arg('statuses')::text[]) = 0 OR status::text = ANY(sqlc.arg('statuses')::text[]))
   AND (cardinality(sqlc.arg('start_kinds')::text[]) = 0 OR start_kind::text = ANY(sqlc.arg('start_kinds')::text[]))
+  AND (cardinality(sqlc.arg('hosts')::text[]) = 0 OR host = ANY(sqlc.arg('hosts')::text[]))
   AND (sqlc.narg('since')::timestamptz IS NULL OR created_at >= sqlc.narg('since'))
   AND (sqlc.narg('until')::timestamptz IS NULL OR created_at < sqlc.narg('until'));

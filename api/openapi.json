@@ -2522,6 +2522,12 @@
       },
       "functions.v1.GetHostRequest": {
         "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "title": "hostname"
+          }
+        },
         "title": "GetHostRequest",
         "additionalProperties": false
       },
@@ -2697,11 +2703,89 @@
             "type": "integer",
             "title": "rootfs_cache_images",
             "format": "int32"
+          },
+          "sandboxes": {
+            "type": "integer",
+            "title": "sandboxes",
+            "format": "int32",
+            "description": "Sandboxes on the host. Each holds one of the busy slots."
+          },
+          "sandboxVcpus": {
+            "type": "string",
+            "title": "sandbox_vcpus",
+            "format": "int64",
+            "description": "What its sandboxes hold of the committed vCPUs and memory."
+          },
+          "sandboxMemoryMib": {
+            "type": "string",
+            "title": "sandbox_memory_mib",
+            "format": "int64"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/functions.v1.HostImage"
+            },
+            "title": "images",
+            "description": "images are the root filesystems in the cache, largest first. The rest\n of rootfs_cache_bytes is layer drives."
           }
         },
         "title": "Host",
         "additionalProperties": false,
         "description": "Host describes one host process and the machine it runs on."
+      },
+      "functions.v1.HostImage": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "title": "digest"
+          },
+          "sizeBytes": {
+            "type": "string",
+            "title": "size_bytes",
+            "format": "int64"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "title": "last_used_at",
+            "format": "int64"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.HostImageKind"
+              }
+            ],
+            "title": "kind"
+          },
+          "image": {
+            "type": "string",
+            "title": "image",
+            "description": "image is the OCI reference the digest was resolved from."
+          },
+          "usedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "used_by",
+            "description": "used_by names what on this host runs the image."
+          }
+        },
+        "title": "HostImage",
+        "additionalProperties": false,
+        "description": "HostImage is one cached root filesystem. A host knows its digest, and the\n server fills in kind, image and used_by from the caller's own functions\n and sandboxes."
+      },
+      "functions.v1.HostImageKind": {
+        "type": "string",
+        "title": "HostImageKind",
+        "enum": [
+          "HOST_IMAGE_KIND_UNSPECIFIED",
+          "HOST_IMAGE_KIND_FUNCTION",
+          "HOST_IMAGE_KIND_SANDBOX",
+          "HOST_IMAGE_KIND_BUILDER"
+        ]
       },
       "functions.v1.Instance": {
         "type": "object",
@@ -3337,6 +3421,13 @@
             "type": "string",
             "title": "until_ms",
             "format": "int64"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "hosts"
           }
         },
         "title": "ListInvocationsRequest",
@@ -3984,7 +4075,28 @@
           "METRIC_SANDBOX_MEMORY_USED_BYTES",
           "METRIC_SANDBOX_MEMORY_TOTAL_BYTES",
           "METRIC_SANDBOX_DISK_USED_BYTES",
-          "METRIC_SANDBOX_DISK_TOTAL_BYTES"
+          "METRIC_SANDBOX_DISK_TOTAL_BYTES",
+          "METRIC_HOST_VCPUS",
+          "METRIC_HOST_VCPUS_BUSY",
+          "METRIC_HOST_MEMORY_MIB",
+          "METRIC_HOST_MEMORY_MIB_BUSY",
+          "METRIC_HOST_SLOTS",
+          "METRIC_HOST_FUNCTION_SLOTS",
+          "METRIC_HOST_SANDBOX_SLOTS",
+          "METRIC_HOST_ROOTFS_CACHE_BYTES",
+          "METRIC_HOST_SAMPLES",
+          "METRIC_HOST_STARTS",
+          "METRIC_HOST_FUNCTION_VCPUS",
+          "METRIC_HOST_SANDBOX_VCPUS",
+          "METRIC_HOST_FUNCTION_MEMORY_MIB",
+          "METRIC_HOST_SANDBOX_MEMORY_MIB",
+          "METRIC_INVOCATION_TOTAL_DURATION_P50",
+          "METRIC_INVOCATION_TOTAL_DURATION_P95",
+          "METRIC_INVOCATION_SUCCESS_RATE",
+          "METRIC_SANDBOX_COUNT",
+          "METRIC_SANDBOX_VCPUS",
+          "METRIC_SANDBOX_MEMORY_MIB",
+          "METRIC_SANDBOX_DISK_MIB"
         ],
         "description": "Metric is an aggregatable measure over invocations or over sandbox\n samples. A query holds metrics of one kind. COUNT and the byte\n metrics are sums. The duration metrics are means in milliseconds over\n invocations that recorded the phase (a zero column means the phase never\n happened, e.g. acquire on an errored call, and is excluded)."
       },
@@ -3997,7 +4109,9 @@
           "METRIC_DIMENSION_FUNCTION_ID",
           "METRIC_DIMENSION_STATUS",
           "METRIC_DIMENSION_START_KIND",
-          "METRIC_DIMENSION_SANDBOX_ID"
+          "METRIC_DIMENSION_SANDBOX_ID",
+          "METRIC_DIMENSION_HOST",
+          "METRIC_DIMENSION_INSTANCE_ID"
         ],
         "description": "MetricDimension names an invocations column usable for grouping and\n filtering. STATUS and START_KIND values are the lowercase wire tokens\n (\"succeeded\", \"cold_boot\"); the id dimensions are UUIDs."
       },
@@ -4467,6 +4581,11 @@
           "search": {
             "type": "string",
             "title": "search"
+          },
+          "host": {
+            "type": "string",
+            "title": "host",
+            "description": "Only the sandboxes placed on this host."
           }
         },
         "title": "ListSandboxesRequest",

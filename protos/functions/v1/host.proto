@@ -40,6 +40,29 @@ message ListInstancesResponse {
   repeated Instance instances = 1;
 }
 
+enum HostImageKind {
+  // UNSPECIFIED: nothing of the caller's uses the image.
+  HOST_IMAGE_KIND_UNSPECIFIED = 0;
+  HOST_IMAGE_KIND_FUNCTION = 1;
+  HOST_IMAGE_KIND_SANDBOX = 2;
+  // BUILDER is what the host itself builds images in.
+  HOST_IMAGE_KIND_BUILDER = 3;
+}
+
+// HostImage is one cached root filesystem. A host knows its digest, and the
+// server fills in kind, image and used_by from the caller's own functions
+// and sandboxes.
+message HostImage {
+  string digest = 1;
+  int64 size_bytes = 2;
+  int64 last_used_at = 3;
+  HostImageKind kind = 4;
+  // image is the OCI reference the digest was resolved from.
+  string image = 5;
+  // used_by names what on this host runs the image.
+  repeated string used_by = 6;
+}
+
 // Host describes one host process and the machine it runs on.
 message Host {
   string hostname = 1;
@@ -62,6 +85,14 @@ message Host {
   string kernel = 12;
   int64 rootfs_cache_bytes = 13;
   int32 rootfs_cache_images = 14;
+  // Sandboxes on the host. Each holds one of the busy slots.
+  int32 sandboxes = 15;
+  // What its sandboxes hold of the committed vCPUs and memory.
+  int64 sandbox_vcpus = 16;
+  int64 sandbox_memory_mib = 17;
+  // images are the root filesystems in the cache, largest first. The rest
+  // of rootfs_cache_bytes is layer drives.
+  repeated HostImage images = 18;
 }
 
 message ListHostsRequest {}
@@ -71,7 +102,9 @@ message ListHostsResponse {
   repeated Host hosts = 1;
 }
 
-message GetHostRequest {}
+message GetHostRequest {
+  string hostname = 1;
+}
 
 message GetHostResponse {
   Host host = 1;

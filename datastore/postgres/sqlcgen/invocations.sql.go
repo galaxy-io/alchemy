@@ -17,8 +17,9 @@ WHERE tenant_id = $1
   AND (cardinality($2::uuid[]) = 0 OR function_id = ANY($2::uuid[]))
   AND (cardinality($3::text[]) = 0 OR status::text = ANY($3::text[]))
   AND (cardinality($4::text[]) = 0 OR start_kind::text = ANY($4::text[]))
-  AND ($5::timestamptz IS NULL OR created_at >= $5)
-  AND ($6::timestamptz IS NULL OR created_at < $6)
+  AND (cardinality($5::text[]) = 0 OR host = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL OR created_at >= $6)
+  AND ($7::timestamptz IS NULL OR created_at < $7)
 `
 
 type CountInvocationsParams struct {
@@ -26,6 +27,7 @@ type CountInvocationsParams struct {
 	FunctionIds []string
 	Statuses    []string
 	StartKinds  []string
+	Hosts       []string
 	Since       pgtype.Timestamptz
 	Until       pgtype.Timestamptz
 }
@@ -36,6 +38,7 @@ func (q *Queries) CountInvocations(ctx context.Context, arg CountInvocationsPara
 		arg.FunctionIds,
 		arg.Statuses,
 		arg.StartKinds,
+		arg.Hosts,
 		arg.Since,
 		arg.Until,
 	)
@@ -198,10 +201,11 @@ WHERE tenant_id = $1
   AND (cardinality($2::uuid[]) = 0 OR function_id = ANY($2::uuid[]))
   AND (cardinality($3::text[]) = 0 OR status::text = ANY($3::text[]))
   AND (cardinality($4::text[]) = 0 OR start_kind::text = ANY($4::text[]))
-  AND ($5::timestamptz IS NULL OR created_at >= $5)
-  AND ($6::timestamptz IS NULL OR created_at < $6)
+  AND (cardinality($5::text[]) = 0 OR host = ANY($5::text[]))
+  AND ($6::timestamptz IS NULL OR created_at >= $6)
+  AND ($7::timestamptz IS NULL OR created_at < $7)
 ORDER BY created_at DESC, id DESC
-LIMIT $8 OFFSET $7
+LIMIT $9 OFFSET $8
 `
 
 type ListInvocationsParams struct {
@@ -209,6 +213,7 @@ type ListInvocationsParams struct {
 	FunctionIds []string
 	Statuses    []string
 	StartKinds  []string
+	Hosts       []string
 	Since       pgtype.Timestamptz
 	Until       pgtype.Timestamptz
 	RowOffset   int32
@@ -221,6 +226,7 @@ func (q *Queries) ListInvocations(ctx context.Context, arg ListInvocationsParams
 		arg.FunctionIds,
 		arg.Statuses,
 		arg.StartKinds,
+		arg.Hosts,
 		arg.Since,
 		arg.Until,
 		arg.RowOffset,

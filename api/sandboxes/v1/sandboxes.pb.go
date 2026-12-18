@@ -482,9 +482,11 @@ func (x *GetSandboxResponse) GetSandbox() *Sandbox {
 }
 
 type ListSandboxesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pagination    *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
-	Search        string                 `protobuf:"bytes,2,opt,name=search,proto3" json:"search,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Pagination *v1.PaginationRequest  `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	Search     string                 `protobuf:"bytes,2,opt,name=search,proto3" json:"search,omitempty"`
+	// Only the sandboxes placed on this host.
+	Host          string `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -529,6 +531,13 @@ func (x *ListSandboxesRequest) GetPagination() *v1.PaginationRequest {
 func (x *ListSandboxesRequest) GetSearch() string {
 	if x != nil {
 		return x.Search
+	}
+	return ""
+}
+
+func (x *ListSandboxesRequest) GetHost() string {
+	if x != nil {
+		return x.Host
 	}
 	return ""
 }
@@ -1574,12 +1583,13 @@ const file_sandboxes_v1_sandboxes_proto_rawDesc = "" +
 	"\x11GetSandboxRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"E\n" +
 	"\x12GetSandboxResponse\x12/\n" +
-	"\asandbox\x18\x01 \x01(\v2\x15.sandboxes.v1.SandboxR\asandbox\"o\n" +
+	"\asandbox\x18\x01 \x01(\v2\x15.sandboxes.v1.SandboxR\asandbox\"\x83\x01\n" +
 	"\x14ListSandboxesRequest\x12?\n" +
 	"\n" +
 	"pagination\x18\x01 \x01(\v2\x1f.functions.v1.PaginationRequestR\n" +
 	"pagination\x12\x16\n" +
-	"\x06search\x18\x02 \x01(\tR\x06search\"\x8e\x01\n" +
+	"\x06search\x18\x02 \x01(\tR\x06search\x12\x12\n" +
+	"\x04host\x18\x03 \x01(\tR\x04host\"\x8e\x01\n" +
 	"\x15ListSandboxesResponse\x123\n" +
 	"\tsandboxes\x18\x01 \x03(\v2\x15.sandboxes.v1.SandboxR\tsandboxes\x12@\n" +
 	"\n" +

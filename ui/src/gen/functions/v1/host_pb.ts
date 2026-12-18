@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file functions/v1/host.proto.
  */
 export const file_functions_v1_host: GenFile = /*@__PURE__*/
-  fileDesc("ChdmdW5jdGlvbnMvdjEvaG9zdC5wcm90bxIMZnVuY3Rpb25zLnYxIpsCCghJbnN0YW5jZRIKCgJpZBgBIAEoCRITCgtmdW5jdGlvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgDEiwKBnN0YXR1cxgEIAEoDjIcLmZ1bmN0aW9ucy52MS5JbnN0YW5jZVN0YXR1cxIrCgpzdGFydF9raW5kGAUgASgOMhcuZnVuY3Rpb25zLnYxLlN0YXJ0S2luZBISCgpzdGFydGVkX2F0GAYgASgDEhUKDWludm9jYXRpb25faWQYByABKAkSDQoFdmNwdXMYCCABKA0SEgoKbWVtb3J5X21pYhgJIAEoDRITCgthcnRpZmFjdF9pZBgKIAEoCRIMCgRob3N0GAsgASgJEhEKCXRlbmFudF9pZBgMIAEoCSIrChRMaXN0SW5zdGFuY2VzUmVxdWVzdBITCgtmdW5jdGlvbl9pZBgBIAEoCSJCChVMaXN0SW5zdGFuY2VzUmVzcG9uc2USKQoJaW5zdGFuY2VzGAEgAygLMhYuZnVuY3Rpb25zLnYxLkluc3RhbmNlIr4CCgRIb3N0EhAKCGhvc3RuYW1lGAEgASgJEhIKCnN0YXJ0ZWRfYXQYAiABKAMSDQoFc2xvdHMYAyABKAUSFAoMc2xvdHNfaW5fdXNlGAQgASgFEhwKFG1lbW9yeV9taWJfY29tbWl0dGVkGAUgASgDEhIKCm1lbW9yeV9taWIYBiABKAMSDQoFdmNwdXMYByABKAMSFwoPdmNwdXNfY29tbWl0dGVkGAggASgDEhcKD21lbW9yeV9taWJfaWRsZRgJIAEoAxISCgp2Y3B1c19pZGxlGAogASgDEhsKE2ZpcmVjcmFja2VyX3ZlcnNpb24YCyABKAkSDgoGa2VybmVsGAwgASgJEhoKEnJvb3Rmc19jYWNoZV9ieXRlcxgNIAEoAxIbChNyb290ZnNfY2FjaGVfaW1hZ2VzGA4gASgFIhIKEExpc3RIb3N0c1JlcXVlc3QiNgoRTGlzdEhvc3RzUmVzcG9uc2USIQoFaG9zdHMYASADKAsyEi5mdW5jdGlvbnMudjEuSG9zdCIQCg5HZXRIb3N0UmVxdWVzdCIzCg9HZXRIb3N0UmVzcG9uc2USIAoEaG9zdBgBIAEoCzISLmZ1bmN0aW9ucy52MS5Ib3N0KqIBCg5JbnN0YW5jZVN0YXR1cxIfChtJTlNUQU5DRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdJTlNUQU5DRV9TVEFUVVNfQk9PVElORxABEhkKFUlOU1RBTkNFX1NUQVRVU19SRUFEWRACEhgKFElOU1RBTkNFX1NUQVRVU19CVVNZEAMSHQoZSU5TVEFOQ0VfU1RBVFVTX1JFTEVBU0lORxAEYgZwcm90bzM", [file_functions_v1_invocations]);
+  fileDesc("ChdmdW5jdGlvbnMvdjEvaG9zdC5wcm90bxIMZnVuY3Rpb25zLnYxIpsCCghJbnN0YW5jZRIKCgJpZBgBIAEoCRITCgtmdW5jdGlvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgDEiwKBnN0YXR1cxgEIAEoDjIcLmZ1bmN0aW9ucy52MS5JbnN0YW5jZVN0YXR1cxIrCgpzdGFydF9raW5kGAUgASgOMhcuZnVuY3Rpb25zLnYxLlN0YXJ0S2luZBISCgpzdGFydGVkX2F0GAYgASgDEhUKDWludm9jYXRpb25faWQYByABKAkSDQoFdmNwdXMYCCABKA0SEgoKbWVtb3J5X21pYhgJIAEoDRITCgthcnRpZmFjdF9pZBgKIAEoCRIMCgRob3N0GAsgASgJEhEKCXRlbmFudF9pZBgMIAEoCSIrChRMaXN0SW5zdGFuY2VzUmVxdWVzdBITCgtmdW5jdGlvbl9pZBgBIAEoCSJCChVMaXN0SW5zdGFuY2VzUmVzcG9uc2USKQoJaW5zdGFuY2VzGAEgAygLMhYuZnVuY3Rpb25zLnYxLkluc3RhbmNlIpABCglIb3N0SW1hZ2USDgoGZGlnZXN0GAEgASgJEhIKCnNpemVfYnl0ZXMYAiABKAMSFAoMbGFzdF91c2VkX2F0GAMgASgDEikKBGtpbmQYBCABKA4yGy5mdW5jdGlvbnMudjEuSG9zdEltYWdlS2luZBINCgVpbWFnZRgFIAEoCRIPCgd1c2VkX2J5GAYgAygJIq0DCgRIb3N0EhAKCGhvc3RuYW1lGAEgASgJEhIKCnN0YXJ0ZWRfYXQYAiABKAMSDQoFc2xvdHMYAyABKAUSFAoMc2xvdHNfaW5fdXNlGAQgASgFEhwKFG1lbW9yeV9taWJfY29tbWl0dGVkGAUgASgDEhIKCm1lbW9yeV9taWIYBiABKAMSDQoFdmNwdXMYByABKAMSFwoPdmNwdXNfY29tbWl0dGVkGAggASgDEhcKD21lbW9yeV9taWJfaWRsZRgJIAEoAxISCgp2Y3B1c19pZGxlGAogASgDEhsKE2ZpcmVjcmFja2VyX3ZlcnNpb24YCyABKAkSDgoGa2VybmVsGAwgASgJEhoKEnJvb3Rmc19jYWNoZV9ieXRlcxgNIAEoAxIbChNyb290ZnNfY2FjaGVfaW1hZ2VzGA4gASgFEhEKCXNhbmRib3hlcxgPIAEoBRIVCg1zYW5kYm94X3ZjcHVzGBAgASgDEhoKEnNhbmRib3hfbWVtb3J5X21pYhgRIAEoAxInCgZpbWFnZXMYEiADKAsyFy5mdW5jdGlvbnMudjEuSG9zdEltYWdlIhIKEExpc3RIb3N0c1JlcXVlc3QiNgoRTGlzdEhvc3RzUmVzcG9uc2USIQoFaG9zdHMYASADKAsyEi5mdW5jdGlvbnMudjEuSG9zdCIiCg5HZXRIb3N0UmVxdWVzdBIQCghob3N0bmFtZRgBIAEoCSIzCg9HZXRIb3N0UmVzcG9uc2USIAoEaG9zdBgBIAEoCzISLmZ1bmN0aW9ucy52MS5Ib3N0KqIBCg5JbnN0YW5jZVN0YXR1cxIfChtJTlNUQU5DRV9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdJTlNUQU5DRV9TVEFUVVNfQk9PVElORxABEhkKFUlOU1RBTkNFX1NUQVRVU19SRUFEWRACEhgKFElOU1RBTkNFX1NUQVRVU19CVVNZEAMSHQoZSU5TVEFOQ0VfU1RBVFVTX1JFTEVBU0lORxAEKogBCg1Ib3N0SW1hZ2VLaW5kEh8KG0hPU1RfSU1BR0VfS0lORF9VTlNQRUNJRklFRBAAEhwKGEhPU1RfSU1BR0VfS0lORF9GVU5DVElPThABEhsKF0hPU1RfSU1BR0VfS0lORF9TQU5EQk9YEAISGwoXSE9TVF9JTUFHRV9LSU5EX0JVSUxERVIQA2IGcHJvdG8z", [file_functions_v1_invocations]);
 
 /**
  * Instance is one microVM on a host. A host knows the artifact it runs;
@@ -125,6 +125,56 @@ export const ListInstancesResponseSchema: GenMessage<ListInstancesResponse> = /*
   messageDesc(file_functions_v1_host, 2);
 
 /**
+ * HostImage is one cached root filesystem. A host knows its digest, and the
+ * server fills in kind, image and used_by from the caller's own functions
+ * and sandboxes.
+ *
+ * @generated from message functions.v1.HostImage
+ */
+export type HostImage = Message<"functions.v1.HostImage"> & {
+  /**
+   * @generated from field: string digest = 1;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: int64 size_bytes = 2;
+   */
+  sizeBytes: bigint;
+
+  /**
+   * @generated from field: int64 last_used_at = 3;
+   */
+  lastUsedAt: bigint;
+
+  /**
+   * @generated from field: functions.v1.HostImageKind kind = 4;
+   */
+  kind: HostImageKind;
+
+  /**
+   * image is the OCI reference the digest was resolved from.
+   *
+   * @generated from field: string image = 5;
+   */
+  image: string;
+
+  /**
+   * used_by names what on this host runs the image.
+   *
+   * @generated from field: repeated string used_by = 6;
+   */
+  usedBy: string[];
+};
+
+/**
+ * Describes the message functions.v1.HostImage.
+ * Use `create(HostImageSchema)` to create a new message.
+ */
+export const HostImageSchema: GenMessage<HostImage> = /*@__PURE__*/
+  messageDesc(file_functions_v1_host, 3);
+
+/**
  * Host describes one host process and the machine it runs on.
  *
  * @generated from message functions.v1.Host
@@ -207,6 +257,33 @@ export type Host = Message<"functions.v1.Host"> & {
    * @generated from field: int32 rootfs_cache_images = 14;
    */
   rootfsCacheImages: number;
+
+  /**
+   * Sandboxes on the host. Each holds one of the busy slots.
+   *
+   * @generated from field: int32 sandboxes = 15;
+   */
+  sandboxes: number;
+
+  /**
+   * What its sandboxes hold of the committed vCPUs and memory.
+   *
+   * @generated from field: int64 sandbox_vcpus = 16;
+   */
+  sandboxVcpus: bigint;
+
+  /**
+   * @generated from field: int64 sandbox_memory_mib = 17;
+   */
+  sandboxMemoryMib: bigint;
+
+  /**
+   * images are the root filesystems in the cache, largest first. The rest
+   * of rootfs_cache_bytes is layer drives.
+   *
+   * @generated from field: repeated functions.v1.HostImage images = 18;
+   */
+  images: HostImage[];
 };
 
 /**
@@ -214,7 +291,7 @@ export type Host = Message<"functions.v1.Host"> & {
  * Use `create(HostSchema)` to create a new message.
  */
 export const HostSchema: GenMessage<Host> = /*@__PURE__*/
-  messageDesc(file_functions_v1_host, 3);
+  messageDesc(file_functions_v1_host, 4);
 
 /**
  * @generated from message functions.v1.ListHostsRequest
@@ -227,7 +304,7 @@ export type ListHostsRequest = Message<"functions.v1.ListHostsRequest"> & {
  * Use `create(ListHostsRequestSchema)` to create a new message.
  */
 export const ListHostsRequestSchema: GenMessage<ListHostsRequest> = /*@__PURE__*/
-  messageDesc(file_functions_v1_host, 4);
+  messageDesc(file_functions_v1_host, 5);
 
 /**
  * @generated from message functions.v1.ListHostsResponse
@@ -246,12 +323,16 @@ export type ListHostsResponse = Message<"functions.v1.ListHostsResponse"> & {
  * Use `create(ListHostsResponseSchema)` to create a new message.
  */
 export const ListHostsResponseSchema: GenMessage<ListHostsResponse> = /*@__PURE__*/
-  messageDesc(file_functions_v1_host, 5);
+  messageDesc(file_functions_v1_host, 6);
 
 /**
  * @generated from message functions.v1.GetHostRequest
  */
 export type GetHostRequest = Message<"functions.v1.GetHostRequest"> & {
+  /**
+   * @generated from field: string hostname = 1;
+   */
+  hostname: string;
 };
 
 /**
@@ -259,7 +340,7 @@ export type GetHostRequest = Message<"functions.v1.GetHostRequest"> & {
  * Use `create(GetHostRequestSchema)` to create a new message.
  */
 export const GetHostRequestSchema: GenMessage<GetHostRequest> = /*@__PURE__*/
-  messageDesc(file_functions_v1_host, 6);
+  messageDesc(file_functions_v1_host, 7);
 
 /**
  * @generated from message functions.v1.GetHostResponse
@@ -276,7 +357,7 @@ export type GetHostResponse = Message<"functions.v1.GetHostResponse"> & {
  * Use `create(GetHostResponseSchema)` to create a new message.
  */
 export const GetHostResponseSchema: GenMessage<GetHostResponse> = /*@__PURE__*/
-  messageDesc(file_functions_v1_host, 7);
+  messageDesc(file_functions_v1_host, 8);
 
 /**
  * InstanceStatus is the live state of one microVM. Instances are not
@@ -316,4 +397,39 @@ export enum InstanceStatus {
  */
 export const InstanceStatusSchema: GenEnum<InstanceStatus> = /*@__PURE__*/
   enumDesc(file_functions_v1_host, 0);
+
+/**
+ * @generated from enum functions.v1.HostImageKind
+ */
+export enum HostImageKind {
+  /**
+   * UNSPECIFIED: nothing of the caller's uses the image.
+   *
+   * @generated from enum value: HOST_IMAGE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: HOST_IMAGE_KIND_FUNCTION = 1;
+   */
+  FUNCTION = 1,
+
+  /**
+   * @generated from enum value: HOST_IMAGE_KIND_SANDBOX = 2;
+   */
+  SANDBOX = 2,
+
+  /**
+   * BUILDER is what the host itself builds images in.
+   *
+   * @generated from enum value: HOST_IMAGE_KIND_BUILDER = 3;
+   */
+  BUILDER = 3,
+}
+
+/**
+ * Describes the enum functions.v1.HostImageKind.
+ */
+export const HostImageKindSchema: GenEnum<HostImageKind> = /*@__PURE__*/
+  enumDesc(file_functions_v1_host, 1);
 

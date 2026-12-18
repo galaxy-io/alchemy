@@ -85,5 +85,9 @@ func (s *Service) sampleSandbox(streams *http.Client, addr string, row *sqlcgen.
 		MemoryTotalBytes: int64(stats.GetMemoryTotalBytes()), //nolint:gosec // far below the limit
 		DiskUsedBytes:    int64(stats.GetDiskUsedBytes()),    //nolint:gosec // far below the limit
 		DiskTotalBytes:   int64(stats.GetDiskTotalBytes()),   //nolint:gosec // far below the limit
+		Host:             row.Host,
+		Vcpus:            row.Vcpus,
+		MemoryMib:        row.MemoryMib,
+		DiskMib:          row.DiskMib,
 	})
 }

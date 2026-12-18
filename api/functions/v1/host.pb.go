@@ -78,6 +78,60 @@ func (InstanceStatus) EnumDescriptor() ([]byte, []int) {
 	return file_functions_v1_host_proto_rawDescGZIP(), []int{0}
 }
 
+type HostImageKind int32
+
+const (
+	// UNSPECIFIED: nothing of the caller's uses the image.
+	HostImageKind_HOST_IMAGE_KIND_UNSPECIFIED HostImageKind = 0
+	HostImageKind_HOST_IMAGE_KIND_FUNCTION    HostImageKind = 1
+	HostImageKind_HOST_IMAGE_KIND_SANDBOX     HostImageKind = 2
+	// BUILDER is what the host itself builds images in.
+	HostImageKind_HOST_IMAGE_KIND_BUILDER HostImageKind = 3
+)
+
+// Enum value maps for HostImageKind.
+var (
+	HostImageKind_name = map[int32]string{
+		0: "HOST_IMAGE_KIND_UNSPECIFIED",
+		1: "HOST_IMAGE_KIND_FUNCTION",
+		2: "HOST_IMAGE_KIND_SANDBOX",
+		3: "HOST_IMAGE_KIND_BUILDER",
+	}
+	HostImageKind_value = map[string]int32{
+		"HOST_IMAGE_KIND_UNSPECIFIED": 0,
+		"HOST_IMAGE_KIND_FUNCTION":    1,
+		"HOST_IMAGE_KIND_SANDBOX":     2,
+		"HOST_IMAGE_KIND_BUILDER":     3,
+	}
+)
+
+func (x HostImageKind) Enum() *HostImageKind {
+	p := new(HostImageKind)
+	*p = x
+	return p
+}
+
+func (x HostImageKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HostImageKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_functions_v1_host_proto_enumTypes[1].Descriptor()
+}
+
+func (HostImageKind) Type() protoreflect.EnumType {
+	return &file_functions_v1_host_proto_enumTypes[1]
+}
+
+func (x HostImageKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use HostImageKind.Descriptor instead.
+func (HostImageKind) EnumDescriptor() ([]byte, []int) {
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{1}
+}
+
 // Instance is one microVM on a host. A host knows the artifact it runs;
 // the server fills in function_id and version from the artifact.
 // invocation_id is set while BUSY.
@@ -301,6 +355,95 @@ func (x *ListInstancesResponse) GetInstances() []*Instance {
 	return nil
 }
 
+// HostImage is one cached root filesystem. A host knows its digest, and the
+// server fills in kind, image and used_by from the caller's own functions
+// and sandboxes.
+type HostImage struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Digest     string                 `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	SizeBytes  int64                  `protobuf:"varint,2,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	LastUsedAt int64                  `protobuf:"varint,3,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
+	Kind       HostImageKind          `protobuf:"varint,4,opt,name=kind,proto3,enum=functions.v1.HostImageKind" json:"kind,omitempty"`
+	// image is the OCI reference the digest was resolved from.
+	Image string `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	// used_by names what on this host runs the image.
+	UsedBy        []string `protobuf:"bytes,6,rep,name=used_by,json=usedBy,proto3" json:"used_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HostImage) Reset() {
+	*x = HostImage{}
+	mi := &file_functions_v1_host_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostImage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostImage) ProtoMessage() {}
+
+func (x *HostImage) ProtoReflect() protoreflect.Message {
+	mi := &file_functions_v1_host_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HostImage.ProtoReflect.Descriptor instead.
+func (*HostImage) Descriptor() ([]byte, []int) {
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *HostImage) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *HostImage) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *HostImage) GetLastUsedAt() int64 {
+	if x != nil {
+		return x.LastUsedAt
+	}
+	return 0
+}
+
+func (x *HostImage) GetKind() HostImageKind {
+	if x != nil {
+		return x.Kind
+	}
+	return HostImageKind_HOST_IMAGE_KIND_UNSPECIFIED
+}
+
+func (x *HostImage) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *HostImage) GetUsedBy() []string {
+	if x != nil {
+		return x.UsedBy
+	}
+	return nil
+}
+
 // Host describes one host process and the machine it runs on.
 type Host struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
@@ -324,13 +467,21 @@ type Host struct {
 	Kernel             string `protobuf:"bytes,12,opt,name=kernel,proto3" json:"kernel,omitempty"`
 	RootfsCacheBytes   int64  `protobuf:"varint,13,opt,name=rootfs_cache_bytes,json=rootfsCacheBytes,proto3" json:"rootfs_cache_bytes,omitempty"`
 	RootfsCacheImages  int32  `protobuf:"varint,14,opt,name=rootfs_cache_images,json=rootfsCacheImages,proto3" json:"rootfs_cache_images,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Sandboxes on the host. Each holds one of the busy slots.
+	Sandboxes int32 `protobuf:"varint,15,opt,name=sandboxes,proto3" json:"sandboxes,omitempty"`
+	// What its sandboxes hold of the committed vCPUs and memory.
+	SandboxVcpus     int64 `protobuf:"varint,16,opt,name=sandbox_vcpus,json=sandboxVcpus,proto3" json:"sandbox_vcpus,omitempty"`
+	SandboxMemoryMib int64 `protobuf:"varint,17,opt,name=sandbox_memory_mib,json=sandboxMemoryMib,proto3" json:"sandbox_memory_mib,omitempty"`
+	// images are the root filesystems in the cache, largest first. The rest
+	// of rootfs_cache_bytes is layer drives.
+	Images        []*HostImage `protobuf:"bytes,18,rep,name=images,proto3" json:"images,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Host) Reset() {
 	*x = Host{}
-	mi := &file_functions_v1_host_proto_msgTypes[3]
+	mi := &file_functions_v1_host_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -342,7 +493,7 @@ func (x *Host) String() string {
 func (*Host) ProtoMessage() {}
 
 func (x *Host) ProtoReflect() protoreflect.Message {
-	mi := &file_functions_v1_host_proto_msgTypes[3]
+	mi := &file_functions_v1_host_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -355,7 +506,7 @@ func (x *Host) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Host.ProtoReflect.Descriptor instead.
 func (*Host) Descriptor() ([]byte, []int) {
-	return file_functions_v1_host_proto_rawDescGZIP(), []int{3}
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Host) GetHostname() string {
@@ -456,6 +607,34 @@ func (x *Host) GetRootfsCacheImages() int32 {
 	return 0
 }
 
+func (x *Host) GetSandboxes() int32 {
+	if x != nil {
+		return x.Sandboxes
+	}
+	return 0
+}
+
+func (x *Host) GetSandboxVcpus() int64 {
+	if x != nil {
+		return x.SandboxVcpus
+	}
+	return 0
+}
+
+func (x *Host) GetSandboxMemoryMib() int64 {
+	if x != nil {
+		return x.SandboxMemoryMib
+	}
+	return 0
+}
+
+func (x *Host) GetImages() []*HostImage {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
 type ListHostsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -464,7 +643,7 @@ type ListHostsRequest struct {
 
 func (x *ListHostsRequest) Reset() {
 	*x = ListHostsRequest{}
-	mi := &file_functions_v1_host_proto_msgTypes[4]
+	mi := &file_functions_v1_host_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +655,7 @@ func (x *ListHostsRequest) String() string {
 func (*ListHostsRequest) ProtoMessage() {}
 
 func (x *ListHostsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_functions_v1_host_proto_msgTypes[4]
+	mi := &file_functions_v1_host_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +668,7 @@ func (x *ListHostsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHostsRequest.ProtoReflect.Descriptor instead.
 func (*ListHostsRequest) Descriptor() ([]byte, []int) {
-	return file_functions_v1_host_proto_rawDescGZIP(), []int{4}
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{5}
 }
 
 type ListHostsResponse struct {
@@ -502,7 +681,7 @@ type ListHostsResponse struct {
 
 func (x *ListHostsResponse) Reset() {
 	*x = ListHostsResponse{}
-	mi := &file_functions_v1_host_proto_msgTypes[5]
+	mi := &file_functions_v1_host_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +693,7 @@ func (x *ListHostsResponse) String() string {
 func (*ListHostsResponse) ProtoMessage() {}
 
 func (x *ListHostsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_functions_v1_host_proto_msgTypes[5]
+	mi := &file_functions_v1_host_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +706,7 @@ func (x *ListHostsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHostsResponse.ProtoReflect.Descriptor instead.
 func (*ListHostsResponse) Descriptor() ([]byte, []int) {
-	return file_functions_v1_host_proto_rawDescGZIP(), []int{5}
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListHostsResponse) GetHosts() []*Host {
@@ -539,13 +718,14 @@ func (x *ListHostsResponse) GetHosts() []*Host {
 
 type GetHostRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Hostname      string                 `protobuf:"bytes,1,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetHostRequest) Reset() {
 	*x = GetHostRequest{}
-	mi := &file_functions_v1_host_proto_msgTypes[6]
+	mi := &file_functions_v1_host_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -557,7 +737,7 @@ func (x *GetHostRequest) String() string {
 func (*GetHostRequest) ProtoMessage() {}
 
 func (x *GetHostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_functions_v1_host_proto_msgTypes[6]
+	mi := &file_functions_v1_host_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -570,7 +750,14 @@ func (x *GetHostRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHostRequest.ProtoReflect.Descriptor instead.
 func (*GetHostRequest) Descriptor() ([]byte, []int) {
-	return file_functions_v1_host_proto_rawDescGZIP(), []int{6}
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetHostRequest) GetHostname() string {
+	if x != nil {
+		return x.Hostname
+	}
+	return ""
 }
 
 type GetHostResponse struct {
@@ -582,7 +769,7 @@ type GetHostResponse struct {
 
 func (x *GetHostResponse) Reset() {
 	*x = GetHostResponse{}
-	mi := &file_functions_v1_host_proto_msgTypes[7]
+	mi := &file_functions_v1_host_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -594,7 +781,7 @@ func (x *GetHostResponse) String() string {
 func (*GetHostResponse) ProtoMessage() {}
 
 func (x *GetHostResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_functions_v1_host_proto_msgTypes[7]
+	mi := &file_functions_v1_host_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -607,7 +794,7 @@ func (x *GetHostResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHostResponse.ProtoReflect.Descriptor instead.
 func (*GetHostResponse) Descriptor() ([]byte, []int) {
-	return file_functions_v1_host_proto_rawDescGZIP(), []int{7}
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetHostResponse) GetHost() *Host {
@@ -645,7 +832,16 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\vfunction_id\x18\x01 \x01(\tR\n" +
 	"functionId\"M\n" +
 	"\x15ListInstancesResponse\x124\n" +
-	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xf7\x03\n" +
+	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xc4\x01\n" +
+	"\tHostImage\x12\x16\n" +
+	"\x06digest\x18\x01 \x01(\tR\x06digest\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x02 \x01(\x03R\tsizeBytes\x12 \n" +
+	"\flast_used_at\x18\x03 \x01(\x03R\n" +
+	"lastUsedAt\x12/\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x1b.functions.v1.HostImageKindR\x04kind\x12\x14\n" +
+	"\x05image\x18\x05 \x01(\tR\x05image\x12\x17\n" +
+	"\aused_by\x18\x06 \x03(\tR\x06usedBy\"\x99\x05\n" +
 	"\x04Host\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x1d\n" +
 	"\n" +
@@ -665,11 +861,16 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\x13firecracker_version\x18\v \x01(\tR\x12firecrackerVersion\x12\x16\n" +
 	"\x06kernel\x18\f \x01(\tR\x06kernel\x12,\n" +
 	"\x12rootfs_cache_bytes\x18\r \x01(\x03R\x10rootfsCacheBytes\x12.\n" +
-	"\x13rootfs_cache_images\x18\x0e \x01(\x05R\x11rootfsCacheImages\"\x12\n" +
+	"\x13rootfs_cache_images\x18\x0e \x01(\x05R\x11rootfsCacheImages\x12\x1c\n" +
+	"\tsandboxes\x18\x0f \x01(\x05R\tsandboxes\x12#\n" +
+	"\rsandbox_vcpus\x18\x10 \x01(\x03R\fsandboxVcpus\x12,\n" +
+	"\x12sandbox_memory_mib\x18\x11 \x01(\x03R\x10sandboxMemoryMib\x12/\n" +
+	"\x06images\x18\x12 \x03(\v2\x17.functions.v1.HostImageR\x06images\"\x12\n" +
 	"\x10ListHostsRequest\"=\n" +
 	"\x11ListHostsResponse\x12(\n" +
-	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\"\x10\n" +
-	"\x0eGetHostRequest\"9\n" +
+	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\",\n" +
+	"\x0eGetHostRequest\x12\x1a\n" +
+	"\bhostname\x18\x01 \x01(\tR\bhostname\"9\n" +
 	"\x0fGetHostResponse\x12&\n" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host*\xa2\x01\n" +
 	"\x0eInstanceStatus\x12\x1f\n" +
@@ -677,7 +878,12 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\x17INSTANCE_STATUS_BOOTING\x10\x01\x12\x19\n" +
 	"\x15INSTANCE_STATUS_READY\x10\x02\x12\x18\n" +
 	"\x14INSTANCE_STATUS_BUSY\x10\x03\x12\x1d\n" +
-	"\x19INSTANCE_STATUS_RELEASING\x10\x04B\xa9\x01\n" +
+	"\x19INSTANCE_STATUS_RELEASING\x10\x04*\x88\x01\n" +
+	"\rHostImageKind\x12\x1f\n" +
+	"\x1bHOST_IMAGE_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18HOST_IMAGE_KIND_FUNCTION\x10\x01\x12\x1b\n" +
+	"\x17HOST_IMAGE_KIND_SANDBOX\x10\x02\x12\x1b\n" +
+	"\x17HOST_IMAGE_KIND_BUILDER\x10\x03B\xa9\x01\n" +
 	"\x10com.functions.v1B\tHostProtoP\x01Z9github.com/galaxy-io/alchemy/api/functions/v1;functionsv1\xa2\x02\x03FXX\xaa\x02\fFunctions.V1\xca\x02\fFunctions\\V1\xe2\x02\x18Functions\\V1\\GPBMetadata\xea\x02\rFunctions::V1b\x06proto3"
 
 var (
@@ -692,31 +898,35 @@ func file_functions_v1_host_proto_rawDescGZIP() []byte {
 	return file_functions_v1_host_proto_rawDescData
 }
 
-var file_functions_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_functions_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_functions_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_functions_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_functions_v1_host_proto_goTypes = []any{
 	(InstanceStatus)(0),           // 0: functions.v1.InstanceStatus
-	(*Instance)(nil),              // 1: functions.v1.Instance
-	(*ListInstancesRequest)(nil),  // 2: functions.v1.ListInstancesRequest
-	(*ListInstancesResponse)(nil), // 3: functions.v1.ListInstancesResponse
-	(*Host)(nil),                  // 4: functions.v1.Host
-	(*ListHostsRequest)(nil),      // 5: functions.v1.ListHostsRequest
-	(*ListHostsResponse)(nil),     // 6: functions.v1.ListHostsResponse
-	(*GetHostRequest)(nil),        // 7: functions.v1.GetHostRequest
-	(*GetHostResponse)(nil),       // 8: functions.v1.GetHostResponse
-	(StartKind)(0),                // 9: functions.v1.StartKind
+	(HostImageKind)(0),            // 1: functions.v1.HostImageKind
+	(*Instance)(nil),              // 2: functions.v1.Instance
+	(*ListInstancesRequest)(nil),  // 3: functions.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil), // 4: functions.v1.ListInstancesResponse
+	(*HostImage)(nil),             // 5: functions.v1.HostImage
+	(*Host)(nil),                  // 6: functions.v1.Host
+	(*ListHostsRequest)(nil),      // 7: functions.v1.ListHostsRequest
+	(*ListHostsResponse)(nil),     // 8: functions.v1.ListHostsResponse
+	(*GetHostRequest)(nil),        // 9: functions.v1.GetHostRequest
+	(*GetHostResponse)(nil),       // 10: functions.v1.GetHostResponse
+	(StartKind)(0),                // 11: functions.v1.StartKind
 }
 var file_functions_v1_host_proto_depIdxs = []int32{
-	0, // 0: functions.v1.Instance.status:type_name -> functions.v1.InstanceStatus
-	9, // 1: functions.v1.Instance.start_kind:type_name -> functions.v1.StartKind
-	1, // 2: functions.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
-	4, // 3: functions.v1.ListHostsResponse.hosts:type_name -> functions.v1.Host
-	4, // 4: functions.v1.GetHostResponse.host:type_name -> functions.v1.Host
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: functions.v1.Instance.status:type_name -> functions.v1.InstanceStatus
+	11, // 1: functions.v1.Instance.start_kind:type_name -> functions.v1.StartKind
+	2,  // 2: functions.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
+	1,  // 3: functions.v1.HostImage.kind:type_name -> functions.v1.HostImageKind
+	5,  // 4: functions.v1.Host.images:type_name -> functions.v1.HostImage
+	6,  // 5: functions.v1.ListHostsResponse.hosts:type_name -> functions.v1.Host
+	6,  // 6: functions.v1.GetHostResponse.host:type_name -> functions.v1.Host
+	7,  // [7:7] is the sub-list for method output_type
+	7,  // [7:7] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_functions_v1_host_proto_init() }
@@ -730,8 +940,8 @@ func file_functions_v1_host_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_functions_v1_host_proto_rawDesc), len(file_functions_v1_host_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   8,
+			NumEnums:      2,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

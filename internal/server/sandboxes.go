@@ -129,11 +129,12 @@ func (a *SandboxesService) ListSandboxes(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 	search := strings.TrimSpace(req.Msg.GetSearch())
-	rows, err := a.svc.store.ListSandboxes(ctx, sqlcgen.ListSandboxesParams{TenantID: tenant, Search: search, RowLimit: p.limit, RowOffset: p.offset})
+	host := strings.TrimSpace(req.Msg.GetHost())
+	rows, err := a.svc.store.ListSandboxes(ctx, sqlcgen.ListSandboxesParams{TenantID: tenant, Search: search, Host: host, RowLimit: p.limit, RowOffset: p.offset})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	total, err := a.svc.store.CountSandboxes(ctx, sqlcgen.CountSandboxesParams{TenantID: tenant, Search: search})
+	total, err := a.svc.store.CountSandboxes(ctx, sqlcgen.CountSandboxesParams{TenantID: tenant, Search: search, Host: host})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
