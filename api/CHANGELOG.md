@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/galaxy-io/alchemy/compare/api/v0.10.0...api/v0.11.0) (2026-12-18)
+
+
+### Features
+
+* **host:** admit on memory and vCPU budgets detected from the cgroup ([#148](https://github.com/galaxy-io/alchemy/issues/148)) ([b3cef06](https://github.com/galaxy-io/alchemy/commit/b3cef062dc05850eab2058149d266bea9f239222))
+* **scaling:** scale hosts on their busiest resource ([#150](https://github.com/galaxy-io/alchemy/issues/150)) ([930dab1](https://github.com/galaxy-io/alchemy/commit/930dab138a8210958f3d343d1ef0e27be7a8c968))
+* **supervisor:** build drives from layer archives inside the guest ([#163](https://github.com/galaxy-io/alchemy/issues/163)) ([07a28fa](https://github.com/galaxy-io/alchemy/commit/07a28fa455cc79edc15faafe280fefc13cf352ab))
+
+
+### Bug Fixes
+
+* cap concurrency, request and log sizes; run functions as alchemy ([#154](https://github.com/galaxy-io/alchemy/issues/154)) ([6a29b9d](https://github.com/galaxy-io/alchemy/commit/6a29b9d2c872887a41cea958636b6f80f15e753c))
+
 ## [0.10.0](https://github.com/galaxy-io/alchemy/compare/api/v0.9.0...api/v0.10.0) (2026-12-10)
 
 
