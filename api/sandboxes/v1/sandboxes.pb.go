@@ -349,6 +349,8 @@ func (x *CreateSandboxRequest) GetEnv() map[string]string {
 	return nil
 }
 
+// CreateSandboxResponse carries the sandbox while it is STARTING. Poll
+// GetSandbox until it is RUNNING, or FAILED with the reason.
 type CreateSandboxResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sandbox       *Sandbox               `protobuf:"bytes,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`

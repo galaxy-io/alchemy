@@ -174,6 +174,9 @@ export const CreateSandboxRequestSchema: GenMessage<CreateSandboxRequest> = /*@_
   messageDesc(file_sandboxes_v1_sandboxes, 1);
 
 /**
+ * CreateSandboxResponse carries the sandbox while it is STARTING. Poll
+ * GetSandbox until it is RUNNING, or FAILED with the reason.
+ *
  * @generated from message sandboxes.v1.CreateSandboxResponse
  */
 export type CreateSandboxResponse = Message<"sandboxes.v1.CreateSandboxResponse"> & {

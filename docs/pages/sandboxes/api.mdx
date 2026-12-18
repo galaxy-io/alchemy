@@ -25,7 +25,9 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
   }'
 ```
 
-The call returns once the sandbox is running. Keep the `id` from the response. Every other call takes it.
+The call returns right away, while the sandbox is `STARTING`. Keep the `id` from the response. Every other call takes it.
+
+Poll `GetSandbox` until it is `RUNNING`, or `FAILED` with the reason in `status_message`.
 
 ## Manage it
 

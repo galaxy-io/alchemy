@@ -63,6 +63,8 @@ message CreateSandboxRequest {
   map<string, string> env = 6;
 }
 
+// CreateSandboxResponse carries the sandbox while it is STARTING. Poll
+// GetSandbox until it is RUNNING, or FAILED with the reason.
 message CreateSandboxResponse {
   Sandbox sandbox = 1;
 }

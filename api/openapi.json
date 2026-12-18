@@ -4259,7 +4259,8 @@
           }
         },
         "title": "CreateSandboxResponse",
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "CreateSandboxResponse carries the sandbox while it is STARTING. Poll\n GetSandbox until it is RUNNING, or FAILED with the reason."
       },
       "sandboxes.v1.DeleteSandboxRequest": {
         "type": "object",

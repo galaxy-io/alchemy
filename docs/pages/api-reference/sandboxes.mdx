@@ -12,7 +12,7 @@ description: "Create, start, stop and delete sandboxes, run commands in them and
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `CreateSandbox` | `/sandboxes.v1.SandboxesService/CreateSandbox` | Makes a sandbox and starts it. Returns once it runs |
+| `CreateSandbox` | `/sandboxes.v1.SandboxesService/CreateSandbox` | Makes a sandbox and starts it. Returns while it is `STARTING` |
 | `GetSandbox` | `/sandboxes.v1.SandboxesService/GetSandbox` | Reads one sandbox |
 | `ListSandboxes` | `/sandboxes.v1.SandboxesService/ListSandboxes` | Lists sandboxes, with `search` and pagination |
 | `StartSandbox` | `/sandboxes.v1.SandboxesService/StartSandbox` | Boots a stopped or failed sandbox on its disk |
@@ -44,7 +44,7 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
 | `network` | `NETWORK_NONE` | `NETWORK_EGRESS` lets it reach the internet |
 | `env` | | Variables added for every command. Not for secrets |
 
-A first start on a host pulls the image, so it can take a while.
+A first start on a host pulls the image, so it can take a while. Poll `GetSandbox` until `status` is `RUNNING`. A sandbox that does not start is kept as `FAILED`, with the reason in `status_message`.
 
 ## The sandbox
 
