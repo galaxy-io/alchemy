@@ -7,6 +7,7 @@ description: "Deploy a Rust handler as source that a host compiles on the rust:1
 A Rust function is a static binary that reads its input on stdin and writes
 its output on stdout. Alchemy runs it two ways.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">From source</div>
@@ -17,6 +18,12 @@ its output on stdout. Alchemy runs it two ways.
     <p>You compile the binary yourself and copy it into an image on <code>static:13</code>.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **From source**: You send `main.rs`. A host compiles it in a microVM on the `rust:1.99-build` image and the version runs the binary on `rust:1.99`.
+  - **As an image**: You compile the binary yourself and copy it into an image on `static:13`.
+</Visibility>
 
 <Info>
   **Before you start**
@@ -298,6 +305,7 @@ See [HTTP invoke](/pages/usage/http).
 
 Every call starts your entrypoint as a new process inside the microVM.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">stdin</div>
@@ -316,6 +324,14 @@ Every call starts your entrypoint as a new process inside the microVM.
     <p>Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **stdin**: The input, then end of file. One Arrow IPC stream for an Arrow contract, one JSON value for a JSON Schema contract.
+  - **stdout**: The output, in the same encoding. Anything else you print here breaks the contract.
+  - **stderr**: Your log. It streams live and is kept with the invocation.
+  - **Exit code**: Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.
+</Visibility>
 
 Alchemy checks the input before your code runs and the output before the caller sees it. See [Contracts](/pages/concepts/contracts).
 

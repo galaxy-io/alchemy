@@ -6,6 +6,7 @@ description: "Give a model a tool that runs Python in an Alchemy sandbox for eac
 
 A code interpreter is a tool a model calls to run code and read the result. With a sandbox for each session, files the model writes are still there on its next call.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="The model writes code, your tool runs it in the session's sandbox, and the output goes back to the model">
   <div className="gx-flow-group">
     <div className="gx-flow-label">The model</div>
@@ -28,6 +29,15 @@ A code interpreter is a tool a model calls to run code and read the result. With
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  The model writes code, your tool runs it in the session's sandbox, and the output goes back to the model.
+
+  1. The model: Writes code (a tool call)
+  2. Your tool: Sandbox for the session (runs it, keeps the files)
+  3. Back to the model: Output or error (the tool result)
+</Visibility>
 
 <Steps titleSize="h3">
   <Step title="Create a sandbox when a session starts">
@@ -95,6 +105,7 @@ To keep variables between calls, write them to a file, or leave a long-running p
 
 ## Good to know
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Packages need the network</div>
@@ -109,6 +120,13 @@ To keep variables between calls, write them to a file, or leave a long-running p
     <p>It needs <code>alchemy</code> installed where your tool runs. The <a href="/pages/api-reference/sandboxes">API</a> does the same without it.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Packages need the network**: Create the sandbox with `--egress` to `pip install`, or bake the packages into [your own image](/pages/sandboxes/custom-image) and keep the network off.
+  - **Trim the output**: Send the model the tail of stdout and stderr, not all of it.
+  - **This example wraps the CLI**: It needs `alchemy` installed where your tool runs. The [API](/pages/api-reference/sandboxes) does the same without it.
+</Visibility>
 
 ## Next steps
 

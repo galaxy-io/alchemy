@@ -6,6 +6,7 @@ description: "An Alchemy function is code with a typed contract. Each call runs 
 
 A function is your code plus a contract. You call it with input, it runs in a fresh microVM and you get typed output back.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="Input is checked against the contract, your code runs in its own microVM, and typed output comes back with a record and a log">
   <div className="gx-flow-group">
     <div className="gx-flow-label">You send</div>
@@ -30,6 +31,15 @@ A function is your code plus a contract. You call it with input, it runs in a fr
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  Input is checked against the contract, your code runs in its own microVM, and typed output comes back with a record and a log.
+
+  1. You send: Input (Arrow or JSON)
+  2. Alchemy: Contract (checks both ways), Your code (one microVM per call)
+  3. You get: Output (plus a record and a log)
+</Visibility>
 
 ## The path
 
@@ -52,6 +62,7 @@ A function is your code plus a contract. You call it with input, it runs in a fr
 
 ## What you get
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Isolation on every call</div>
@@ -74,6 +85,15 @@ A function is your code plus a contract. You call it with input, it runs in a fr
     <p>Set a timeout, a concurrency cap and a retry count on each function.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Isolation on every call**: Each call runs in its own microVM. Code from a model or a customer can't reach its neighbors.
+  - **Typed in, typed out**: Bad input is rejected before any compute is used. Bad output never reaches the caller.
+  - **Fast starts**: New microVMs restore from a snapshot, with no kernel boot, and stay warm between calls.
+  - **A record of everything**: Every call keeps its status, attempts, timings and log.
+  - **Retries and limits**: Set a timeout, a concurrency cap and a retry count on each function.
+</Visibility>
 
 ## Go deeper
 

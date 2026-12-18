@@ -6,6 +6,7 @@ description: "Write a Python handler for the python:3.13 runtime, deploy it from
 
 A Python function is a handler that reads its input on stdin and writes its output on stdout. Alchemy runs it two ways.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">From source</div>
@@ -16,6 +17,12 @@ A Python function is a handler that reads its input on stdin and writes its outp
     <p>You build an image on the runtime and add the packages you need.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **From source**: You send `handler.py` and Alchemy lays it over its Python runtime image. Best when the runtime already has what you import.
+  - **As an image**: You build an image on the runtime and add the packages you need.
+</Visibility>
 
 <Info>
   **Before you start**
@@ -196,6 +203,7 @@ retries, idempotency keys and async calls.
 
 Every call starts your entrypoint as a new process inside the microVM.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">stdin</div>
@@ -214,6 +222,14 @@ Every call starts your entrypoint as a new process inside the microVM.
     <p>Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **stdin**: The input, then end of file. One Arrow IPC stream for an Arrow contract, one JSON value for a JSON Schema contract.
+  - **stdout**: The output, in the same encoding. Anything else you print here breaks the contract.
+  - **stderr**: Your log. It streams live and is kept with the invocation.
+  - **Exit code**: Anything but zero is a crash. The caller gets the exit status and the last 4 KiB of stderr.
+</Visibility>
 
 Alchemy checks the input before your code runs and the output before the caller sees it. See [Contracts](/pages/concepts/contracts).
 

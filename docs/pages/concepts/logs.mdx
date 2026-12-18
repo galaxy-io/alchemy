@@ -14,6 +14,7 @@ The supervisor streams the function's stderr to the host over vsock as the
 function writes it. A write blocks while the host is not reading. The host
 sends each piece two ways at once.
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">To NATS</div>
@@ -24,6 +25,12 @@ sends each piece two ways at once.
     <p>Gzipped and uploaded in 5 MiB parts, completed when the attempt ends.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **To NATS**: On a subject for each invocation, with the attempt number added for later attempts. The `LOGS` stream keeps the latest pieces for live and recent reads.
+  - **To the logs bucket**: Gzipped and uploaded in 5 MiB parts, completed when the attempt ends.
+</Visibility>
 
 The end of each attempt's log is marked on its subject, so a reader following
 it knows when to stop. A failing upload is logged by the host and stops only

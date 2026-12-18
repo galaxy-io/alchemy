@@ -6,6 +6,7 @@ description: "An Alchemy sandbox is a microVM that stays up and keeps its disk. 
 
 A sandbox is a machine you can hand to an agent. It is a microVM that stays up, keeps what's written to its disk, and takes commands until you stop it.
 
+<Visibility for="humans">
 <div className="gx-flow" role="img" aria-label="You create a sandbox, run commands and shells in it, stop it and start it again on the same disk">
   <div className="gx-flow-group">
     <div className="gx-flow-label">Once</div>
@@ -30,6 +31,15 @@ A sandbox is a machine you can hand to an agent. It is a microVM that stays up, 
     </div>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  You create a sandbox, run commands and shells in it, stop it and start it again on the same disk.
+
+  1. Once: Create (an image, a size)
+  2. As often as you like: Exec (one command, an exit code), Shell (a live terminal)
+  3. When idle: Stop and start (the disk is kept)
+</Visibility>
 
 ## The path
 
@@ -52,6 +62,7 @@ A sandbox is a machine you can hand to an agent. It is a microVM that stays up, 
 
 ## What you get
 
+<Visibility for="humans">
 <div className="gx-points">
   <div>
     <div className="gx-point-label">Its own kernel</div>
@@ -74,6 +85,15 @@ A sandbox is a machine you can hand to an agent. It is a microVM that stays up, 
     <p>The CLI, the web app's terminal and the API.</p>
   </div>
 </div>
+</Visibility>
+
+<Visibility for="agents">
+  - **Its own kernel**: A sandbox is a Firecracker microVM, isolated the same way as every function call.
+  - **A disk that lasts**: 10 GiB by default. What commands write is still there after a stop and a start.
+  - **Any image**: Bring an OCI image with your tools in it, or use the default Ubuntu image.
+  - **No network unless you say so**: Outbound access is off by default. Turned on, it reaches the internet and never your cluster.
+  - **Three ways in**: The CLI, the web app's terminal and the API.
+</Visibility>
 
 ## Go deeper
 
