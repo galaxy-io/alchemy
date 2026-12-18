@@ -13,7 +13,7 @@ const createSandboxShellUrl = ({
   dimensions,
 }: Pick<SandboxShellOptions, "url" | "dimensions">) => {
   const socketUrl = new URL(url, window.location.href);
-  socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
+  socketUrl.protocol = socketUrl.protocol.replace("http", "ws");
   if (dimensions) {
     socketUrl.searchParams.set("rows", String(dimensions.rows));
     socketUrl.searchParams.set("cols", String(dimensions.cols));

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -24,6 +26,8 @@ const (
 	shellPingInterval = 25 * time.Second
 	// shellPingTimeout is how long a browser has to answer a ping.
 	shellPingTimeout = 10 * time.Second
+	// maxShellPendingBytes is how much typed input waits for a busy shell.
+	maxShellPendingBytes = 8 * maxShellWriteBytes
 	// maxCloseReasonBytes is what the WebSocket protocol allows.
 	maxCloseReasonBytes = 123
 	// terminalSizeBits is the width of a terminal's rows and columns.
@@ -75,9 +79,11 @@ func (a *SandboxesService) relayShell(ctx context.Context, cancel context.Cancel
 			return err
 		}
 		if started := event.GetStarted(); started != nil {
+			input := &shellInput{ready: make(chan struct{}, 1)}
+			go writeShell(ctx, input, host, sandboxID, started.GetSessionId())
 			go func() {
 				defer cancel()
-				readShell(ctx, conn, host, sandboxID, started.GetSessionId())
+				readShell(ctx, conn, input, host, sandboxID, started.GetSessionId())
 			}()
 			go func() {
 				defer cancel()
@@ -99,20 +105,67 @@ func sendShellEvent(ctx context.Context, conn *websocket.Conn, event *sandboxesv
 	return conn.Write(ctx, websocket.MessageText, body)
 }
 
-// readShell passes what the browser sends to the session, in order, until
-// the browser goes away. A write can fail because the shell just exited, so
-// the event stream is what ends the session.
-func readShell(ctx context.Context, conn *websocket.Conn, host hostv1connect.HostServiceClient, sandboxID, sessionID string) {
+// shellInput holds what was typed until the shell takes it.
+type shellInput struct {
+	mu      sync.Mutex
+	pending []byte
+	ready   chan struct{}
+}
+
+// add reports whether data fit.
+func (i *shellInput) add(data []byte) bool {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if len(i.pending)+len(data) > maxShellPendingBytes {
+		return false
+	}
+	i.pending = append(i.pending, data...)
+	select {
+	case i.ready <- struct{}{}:
+	default:
+	}
+	return true
+}
+
+func (i *shellInput) take() []byte {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	data := i.pending
+	i.pending = nil
+	return data
+}
+
+// writeShell types input into the session, in order. A write can fail because
+// the shell just exited, so the event stream is what ends the session.
+func writeShell(ctx context.Context, input *shellInput, host hostv1connect.HostServiceClient, sandboxID, sessionID string) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-input.ready:
+		}
+		for data := range slices.Chunk(input.take(), maxShellWriteBytes) {
+			_, _ = host.WriteShell(ctx, connect.NewRequest(&hostv1.WriteShellRequest{
+				SandboxId: sandboxID,
+				Write:     &supervisorv1.WriteShellRequest{SessionId: sessionID, Data: data},
+			}))
+		}
+	}
+}
+
+// readShell takes what the browser sends until it goes away. It never waits
+// on the shell's input, which a busy program can block, so pings are answered.
+func readShell(ctx context.Context, conn *websocket.Conn, input *shellInput, host hostv1connect.HostServiceClient, sandboxID, sessionID string) {
 	for {
 		kind, data, err := conn.Read(ctx)
 		if err != nil {
 			return
 		}
 		if kind == websocket.MessageBinary {
-			_, _ = host.WriteShell(ctx, connect.NewRequest(&hostv1.WriteShellRequest{
-				SandboxId: sandboxID,
-				Write:     &supervisorv1.WriteShellRequest{SessionId: sessionID, Data: data},
-			}))
+			if !input.add(data) {
+				_ = conn.Close(websocket.StatusPolicyViolation, "the shell is not reading its input")
+				return
+			}
 			continue
 		}
 		var resize sandboxesv1.ResizeShellRequest

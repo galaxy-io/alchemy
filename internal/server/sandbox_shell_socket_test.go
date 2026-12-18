@@ -26,6 +26,7 @@ const (
 	testSandbox   = "sandbox"
 	testSession   = "session"
 	testExitCode  = 7
+	testStall     = "stall"
 	testShellWait = 5 * time.Second
 )
 
@@ -68,7 +69,11 @@ func (h *echoHost) OpenShell(ctx context.Context, req *connect.Request[hostv1.Op
 	}
 }
 
-func (h *echoHost) WriteShell(_ context.Context, req *connect.Request[hostv1.WriteShellRequest]) (*connect.Response[hostv1.WriteShellResponse], error) {
+func (h *echoHost) WriteShell(ctx context.Context, req *connect.Request[hostv1.WriteShellRequest]) (*connect.Response[hostv1.WriteShellResponse], error) {
+	if string(req.Msg.GetWrite().GetData()) == testStall {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
 	h.typed <- req.Msg.GetWrite().GetData()
 	return connect.NewResponse(&hostv1.WriteShellResponse{}), nil
 }
@@ -154,14 +159,19 @@ func TestShellSocket(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, want := range []string{"l", "s", "\r"} {
+	var printed string
+	for len(printed) < len("ls\r") {
 		kind, data, err := conn.Read(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if kind != websocket.MessageBinary || string(data) != want {
-			t.Errorf("read %v %q, want binary %q", kind, data, want)
+		if kind != websocket.MessageBinary {
+			t.Fatalf("got a text message %q, want binary", data)
 		}
+		printed += string(data)
+	}
+	if printed != "ls\r" {
+		t.Errorf("printed %q, want %q", printed, "ls\r")
 	}
 
 	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"rows":50,"cols":132}`)); err != nil {
@@ -184,6 +194,36 @@ func TestShellSocket(t *testing.T) {
 	}
 	if _, _, err := conn.Read(ctx); websocket.CloseStatus(err) != websocket.StatusNormalClosure {
 		t.Errorf("closed with %v, want a normal closure", err)
+	}
+}
+
+func TestShellSocketReadsWhileInputIsBlocked(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), testShellWait)
+	defer cancel()
+	host := &echoHost{}
+	conn := dialShell(ctx, t, shellServer(t, host))
+	readShellEvent(ctx, t, conn)
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(testStall)); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"rows":50,"cols":132}`)); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-host.resized:
+	case <-ctx.Done():
+		t.Fatal("blocked input stopped the socket from being read")
+	}
+
+	paste := make([]byte, maxShellWriteBytes)
+	var err error
+	for range maxShellPendingBytes/maxShellWriteBytes + 1 {
+		if err = conn.Write(ctx, websocket.MessageBinary, paste); err != nil {
+			break
+		}
+	}
+	if _, _, err = conn.Read(ctx); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+		t.Errorf("closed with %v, want a policy violation", err)
 	}
 }
 
