@@ -24,9 +24,9 @@ const SandboxPageHeading: FC<SandboxPageHeadingProps> = ({ sandbox }) => (
     <Button
       icon={ArrowLeftIcon}
       variant={ButtonVariant.TERTIARY}
-      ariaLabel="All sandboxes"
-      tooltip="All sandboxes"
-      href={createAlchemyHref(AlchemyPath.SANDBOXES)}
+      ariaLabel="Sandboxes overview"
+      tooltip="Sandboxes overview"
+      href={createAlchemyHref(AlchemyPath.SANDBOXES_OVERVIEW)}
       as={RouterLink}
     />
     <FlexItem shrink={0}>
