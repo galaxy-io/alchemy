@@ -131,8 +131,9 @@ type SandboxInstance interface {
 	// Exited is closed once the instance is gone, stopped or not.
 	Exited() <-chan struct{}
 	// Stop ends the guest's processes, flushes the disk and destroys the
-	// instance. The disk stays.
-	Stop(ctx context.Context) error
+	// instance. The disk stays. With ifIdle set it reports false and does
+	// nothing unless the sandbox has been idle that long.
+	Stop(ctx context.Context, ifIdle time.Duration) (bool, error)
 	// Release destroys the instance at once. The disk stays, as it is.
 	Release(ctx context.Context)
 }

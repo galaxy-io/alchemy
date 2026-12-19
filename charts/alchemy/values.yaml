@@ -275,6 +275,10 @@ server:
     # -- The largest disk a new sandbox may ask for, in MiB
     # (`MAX_SANDBOX_DISK_MIB`).
     maxDiskMiB: 10240
+    # -- How long a sandbox may be idle before it is stopped, with its
+    # disk kept, when it sets no timeout of its own
+    # (`SANDBOX_IDLE_TIMEOUT`). `0` never stops one.
+    idleTimeout: 15m
 
   # -- How long an invoke's idempotency key keeps a retry with the same key
   # from running the function again.

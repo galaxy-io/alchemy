@@ -42,9 +42,15 @@ message ExecResponse {
   }
 }
 
-message StopRequest {}
+message StopRequest {
+  // if_idle_ms stops the sandbox only when it has been idle this long. Zero stops it either way.
+  int64 if_idle_ms = 1;
+}
 
-message StopResponse {}
+message StopResponse {
+  // busy is set when if_idle_ms kept a sandbox in use running.
+  bool busy = 1;
+}
 
 // OpenShellRequest starts a process on a terminal of its own.
 message OpenShellRequest {
@@ -100,4 +106,6 @@ message StatsResponse {
   // disk is the root filesystem.
   uint64 disk_used_bytes = 4;
   uint64 disk_total_bytes = 5;
+  // idle_ms is how long the sandbox has gone unused: no command running, nothing typed and the guest's CPUs quiet.
+  int64 idle_ms = 6;
 }

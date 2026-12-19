@@ -104,6 +104,7 @@ func (s *Sandbox) WriteShell(_ context.Context, req *connect.Request[supervisorv
 	if err != nil {
 		return nil, err
 	}
+	s.touch()
 	if _, err := sh.pty.Write(req.Msg.GetData()); err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("session has ended: %w", err))
 	}
@@ -128,6 +129,9 @@ func (s *Sandbox) Stats(context.Context, *connect.Request[supervisorv1.StatsRequ
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
+	s.mu.Lock()
+	stats.IdleMs = s.idleLocked().Milliseconds()
+	s.mu.Unlock()
 	return connect.NewResponse(stats), nil
 }
 
@@ -181,6 +185,7 @@ func (s *Sandbox) startShell(msg *supervisorv1.OpenShellRequest) (*shell, error)
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("could not run %s: %w", argv[0], err))
 	}
 	s.running[cmd.Process.Pid] = true
+	s.lastUsed = time.Now()
 	sh := &shell{id: hex.EncodeToString(raw), pty: master, cmd: cmd, exited: make(chan struct{})}
 	if s.shells == nil {
 		s.shells = make(map[string]*shell)

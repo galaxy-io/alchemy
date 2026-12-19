@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
@@ -47,13 +49,15 @@ func (s *Service) sampleSandboxes() {
 	}
 }
 
-// sampleRound stores one sample of every running sandbox at the moment at.
+// sampleRound stores one sample of every running sandbox at the moment at,
+// then stops the ones idle past their timeout.
 func (s *Service) sampleRound(streams *http.Client, at time.Time) {
 	rows, err := s.store.ListPlacedSandboxes(s.background)
 	if err != nil {
 		s.log.Warn("list sandboxes to sample", "err", err)
 		return
 	}
+	var idled []*sqlcgen.Sandbox
 	for _, row := range rows {
 		if row.Status != sqlcgen.SandboxStatusRunning {
 			continue
@@ -62,22 +66,40 @@ func (s *Service) sampleRound(streams *http.Client, at time.Time) {
 		if addr == "" {
 			continue
 		}
-		if err := s.sampleSandbox(streams, addr, row, at); err != nil && s.background.Err() == nil {
+		idle, err := s.sampleSandbox(streams, addr, row, at)
+		if err != nil && s.background.Err() == nil {
 			s.log.Debug("sample sandbox", "sandbox", row.ID, "err", err)
 		}
+		if timeout := time.Duration(row.IdleTimeoutMs) * time.Millisecond; timeout > 0 && idle >= timeout {
+			idled = append(idled, row)
+		}
+	}
+	for _, row := range idled {
+		s.stopIdle(row)
 	}
 }
 
-func (s *Service) sampleSandbox(streams *http.Client, addr string, row *sqlcgen.Sandbox, at time.Time) error {
+// stopIdle stops row unless it was used since its sample. Every server
+// tries, and the stop is recorded once.
+func (s *Service) stopIdle(row *sqlcgen.Sandbox) {
+	_, err := s.stopSandbox(s.background, row, time.Duration(row.IdleTimeoutMs)*time.Millisecond)
+	if err != nil && !errors.Is(err, errSandboxBusy) && !errors.Is(err, pgx.ErrNoRows) {
+		s.log.Warn("stop idle sandbox", "sandbox_id", row.ID, "host", row.Host, "err", err)
+	}
+}
+
+// sampleSandbox stores one sample of row and returns how long it has been idle.
+func (s *Service) sampleSandbox(streams *http.Client, addr string, row *sqlcgen.Sandbox, at time.Time) (time.Duration, error) {
 	ctx, cancel := context.WithTimeout(s.background, sandboxMetricsTimeout)
 	defer cancel()
 	host := hostv1connect.NewHostServiceClient(streams, "http://"+addr)
 	resp, err := host.Stats(ctx, connect.NewRequest(&hostv1.StatsRequest{SandboxId: row.ID}))
 	if err != nil {
-		return err
+		return 0, err
 	}
 	stats := resp.Msg.GetStats()
-	return s.store.InsertSandboxMetrics(ctx, sqlcgen.InsertSandboxMetricsParams{
+	idle := time.Duration(stats.GetIdleMs()) * time.Millisecond
+	return idle, s.store.InsertSandboxMetrics(ctx, sqlcgen.InsertSandboxMetricsParams{
 		SandboxID:        row.ID,
 		TenantID:         row.TenantID,
 		SampledAt:        pgtype.Timestamptz{Time: at, Valid: true},
