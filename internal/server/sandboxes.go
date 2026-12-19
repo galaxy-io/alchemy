@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -36,6 +37,8 @@ const (
 	minSandboxDiskMiB       = 64
 	// minSandboxIdleTimeout leaves room for two samples of a sandbox.
 	minSandboxIdleTimeout = 2 * sandboxMetricsInterval
+	// maxSandboxIdleTimeoutMs is the longest timeout a time.Duration holds.
+	maxSandboxIdleTimeoutMs = math.MaxInt64 / int64(time.Millisecond)
 	// sandboxStartMargin is how long past the host's own limit a server
 	// waits for a start's reply.
 	sandboxStartMargin = 15 * time.Second
@@ -214,7 +217,7 @@ func (s *Service) stopSandbox(ctx context.Context, row *sqlcgen.Sandbox, ifIdle 
 	if resp.GetBusy() {
 		return nil, errSandboxBusy
 	}
-	stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
+	stopped, err := s.store.SetSandboxStopped(ctx, sqlcgen.SetSandboxStoppedParams{ID: row.ID, StartedAt: row.StartedAt})
 	if err == nil {
 		detail := "Stopped manually, disk kept"
 		if ifIdle > 0 {
@@ -354,14 +357,14 @@ func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxReq
 	if err != nil {
 		return sqlcgen.CreateSandboxParams{}, err
 	}
-	idle := time.Duration(req.GetIdleTimeoutMs()) * time.Millisecond
+	idleMs := req.GetIdleTimeoutMs()
 	switch {
-	case idle == 0:
-		idle = s.cfg.SandboxIdleTimeout
-	case idle < 0:
-		idle = 0
-	case idle < minSandboxIdleTimeout:
-		return invalid("idle_timeout_ms must be at least %d", minSandboxIdleTimeout.Milliseconds())
+	case idleMs == 0:
+		idleMs = s.cfg.SandboxIdleTimeout.Milliseconds()
+	case idleMs < 0:
+		idleMs = 0
+	case idleMs < minSandboxIdleTimeout.Milliseconds() || idleMs > maxSandboxIdleTimeoutMs:
+		return invalid("idle_timeout_ms must be between %d and %d", minSandboxIdleTimeout.Milliseconds(), maxSandboxIdleTimeoutMs)
 	}
 	env := req.GetEnv()
 	if env == nil {
@@ -380,7 +383,7 @@ func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxReq
 		DiskMib:       int32(disk),   //nolint:gosec // bounded above
 		Network:       int32(network),
 		Env:           raw,
-		IdleTimeoutMs: idle.Milliseconds(),
+		IdleTimeoutMs: idleMs,
 	}, nil
 }
 

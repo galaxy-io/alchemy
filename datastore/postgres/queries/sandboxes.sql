@@ -46,9 +46,10 @@ WHERE id = $1 AND status = 'starting'
 RETURNING *;
 
 -- name: SetSandboxStopped :one
+-- Matches the run that was stopped, so a late stop leaves a restart alone.
 UPDATE sandboxes
 SET status = 'stopped', stopped_at = now(), updated_at = now()
-WHERE id = $1 AND status = 'running'
+WHERE id = $1 AND status = 'running' AND started_at IS NOT DISTINCT FROM sqlc.narg('started_at')
 RETURNING *;
 
 -- name: SetSandboxLost :execrows

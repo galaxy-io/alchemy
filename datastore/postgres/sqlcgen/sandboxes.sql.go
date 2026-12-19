@@ -488,12 +488,18 @@ func (q *Queries) SetSandboxRunning(ctx context.Context, arg SetSandboxRunningPa
 const setSandboxStopped = `-- name: SetSandboxStopped :one
 UPDATE sandboxes
 SET status = 'stopped', stopped_at = now(), updated_at = now()
-WHERE id = $1 AND status = 'running'
+WHERE id = $1 AND status = 'running' AND started_at IS NOT DISTINCT FROM $2
 RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
 `
 
-func (q *Queries) SetSandboxStopped(ctx context.Context, id string) (*Sandbox, error) {
-	row := q.db.QueryRow(ctx, setSandboxStopped, id)
+type SetSandboxStoppedParams struct {
+	ID        string
+	StartedAt pgtype.Timestamptz
+}
+
+// Matches the run that was stopped, so a late stop leaves a restart alone.
+func (q *Queries) SetSandboxStopped(ctx context.Context, arg SetSandboxStoppedParams) (*Sandbox, error) {
+	row := q.db.QueryRow(ctx, setSandboxStopped, arg.ID, arg.StartedAt)
 	var i Sandbox
 	err := row.Scan(
 		&i.ID,
