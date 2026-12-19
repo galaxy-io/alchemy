@@ -238,14 +238,17 @@ func (s *sandbox) Stats(ctx context.Context) (*supervisorv1.StatsResponse, error
 }
 
 // Stop has the guest end its processes and flush the disk, then kills the
-// microVM either way. With ifIdle set, a guest that says it is in use
-// keeps running.
+// microVM either way. With ifIdle set, a guest that is in use or did not
+// answer keeps running.
 func (s *sandbox) Stop(ctx context.Context, ifIdle time.Duration) (bool, error) {
 	stopCtx, cancel := context.WithTimeout(ctx, stopTimeout)
 	defer cancel()
 	resp, err := s.client.Stop(stopCtx, connect.NewRequest(&supervisorv1.StopRequest{IfIdleMs: ifIdle.Milliseconds()}))
-	if err == nil && resp.Msg.GetBusy() {
+	switch {
+	case err == nil && resp.Msg.GetBusy():
 		return false, nil
+	case err != nil && ifIdle > 0 && !connect.IsWireError(err):
+		return false, fmt.Errorf("stop guest: %w", err)
 	}
 	s.Release(context.WithoutCancel(ctx))
 	if err != nil {

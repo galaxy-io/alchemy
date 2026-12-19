@@ -190,8 +190,15 @@ func (s *Sandbox) start(ctx context.Context, msg *supervisorv1.ExecRequest, out 
 // touch notes that the sandbox was just used.
 func (s *Sandbox) touch() {
 	s.mu.Lock()
-	s.lastUsed = time.Now()
+	s.touchLocked()
 	s.mu.Unlock()
+}
+
+// touchLocked leaves a stopped sandbox idle, so a stop that was cut off is retried.
+func (s *Sandbox) touchLocked() {
+	if !s.stopped {
+		s.lastUsed = time.Now()
+	}
 }
 
 // idleLocked is how long the sandbox has gone unused. A running command
@@ -208,7 +215,7 @@ func (s *Sandbox) done(pid int) {
 	s.mu.Lock()
 	delete(s.running, pid)
 	delete(s.execs, pid)
-	s.lastUsed = time.Now()
+	s.touchLocked()
 	s.mu.Unlock()
 	select {
 	case s.orphans <- struct{}{}:
