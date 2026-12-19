@@ -34,6 +34,8 @@ const (
 	defaultSandboxMemoryMiB = 512
 	defaultSandboxDiskMiB   = 2 << 10
 	minSandboxDiskMiB       = 64
+	// minSandboxIdleTimeout leaves room for two samples of a sandbox.
+	minSandboxIdleTimeout = 2 * sandboxMetricsInterval
 	// sandboxStartMargin is how long past the host's own limit a server
 	// waits for a start's reply.
 	sandboxStartMargin = 15 * time.Second
@@ -181,7 +183,7 @@ func (a *SandboxesService) StopSandbox(ctx context.Context, req *connect.Request
 	default:
 		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("sandbox is %s", row.Status))
 	}
-	stopped, err := a.svc.stopSandbox(ctx, row)
+	stopped, err := a.svc.stopSandbox(ctx, row, 0)
 	if errors.Is(err, pgx.ErrNoRows) {
 		stopped, err = a.sandbox(ctx, row.ID)
 	}
@@ -191,22 +193,34 @@ func (a *SandboxesService) StopSandbox(ctx context.Context, req *connect.Request
 	return connect.NewResponse(&sandboxesv1.StopSandboxResponse{Sandbox: sandboxProto(stopped)}), nil
 }
 
+// errSandboxBusy is a stop that found the sandbox in use.
+var errSandboxBusy = errors.New("the sandbox is in use")
+
 // stopSandbox has row's host stop it and records that. It returns
 // pgx.ErrNoRows when the sandbox no longer ran. The stop goes on when the
-// caller goes away, as the guest's does.
-func (s *Service) stopSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlcgen.Sandbox, error) {
+// caller goes away, as the guest's does. With ifIdle set it stops only a
+// sandbox idle that long, and returns errSandboxBusy for any other.
+func (s *Service) stopSandbox(ctx context.Context, row *sqlcgen.Sandbox, ifIdle time.Duration) (*sqlcgen.Sandbox, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
 	defer cancel()
 	resp := &hostv1.StopSandboxResponse{}
-	if err := s.hostRequest(ctx, bus.HostSandboxStopSubject(row.Host), row.Host, &hostv1.StopSandboxRequest{Id: row.ID}, resp); err != nil {
+	req := &hostv1.StopSandboxRequest{Id: row.ID, IfIdleMs: ifIdle.Milliseconds()}
+	if err := s.hostRequest(ctx, bus.HostSandboxStopSubject(row.Host), row.Host, req, resp); err != nil {
 		return nil, err
 	}
 	if err := hostError(resp.GetError()); err != nil {
 		return nil, err
 	}
+	if resp.GetBusy() {
+		return nil, errSandboxBusy
+	}
 	stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
 	if err == nil {
-		s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, stopped, "Stopped manually, disk kept")
+		detail := "Stopped manually, disk kept"
+		if ifIdle > 0 {
+			detail = "Stopped after " + ifIdle.String() + " idle, disk kept"
+		}
+		s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, stopped, detail)
 	}
 	return stopped, err
 }
@@ -340,6 +354,15 @@ func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxReq
 	if err != nil {
 		return sqlcgen.CreateSandboxParams{}, err
 	}
+	idle := time.Duration(req.GetIdleTimeoutMs()) * time.Millisecond
+	switch {
+	case idle == 0:
+		idle = s.cfg.SandboxIdleTimeout
+	case idle < 0:
+		idle = 0
+	case idle < minSandboxIdleTimeout:
+		return invalid("idle_timeout_ms must be at least %d", minSandboxIdleTimeout.Milliseconds())
+	}
 	env := req.GetEnv()
 	if env == nil {
 		env = map[string]string{}
@@ -349,14 +372,15 @@ func (s *Service) sandboxParams(tenant string, req *sandboxesv1.CreateSandboxReq
 		return invalid("env: %v", err)
 	}
 	return sqlcgen.CreateSandboxParams{
-		TenantID:  tenant,
-		Name:      name,
-		Image:     image,
-		Vcpus:     int32(vcpus),  //nolint:gosec // bounded above
-		MemoryMib: int32(memory), //nolint:gosec // bounded above
-		DiskMib:   int32(disk),   //nolint:gosec // bounded above
-		Network:   int32(network),
-		Env:       raw,
+		TenantID:      tenant,
+		Name:          name,
+		Image:         image,
+		Vcpus:         int32(vcpus),  //nolint:gosec // bounded above
+		MemoryMib:     int32(memory), //nolint:gosec // bounded above
+		DiskMib:       int32(disk),   //nolint:gosec // bounded above
+		Network:       int32(network),
+		Env:           raw,
+		IdleTimeoutMs: idle.Milliseconds(),
 	}, nil
 }
 
@@ -550,6 +574,7 @@ func sandboxProto(row *sqlcgen.Sandbox) *sandboxesv1.Sandbox {
 		UpdatedAt:     stamp(row.UpdatedAt),
 		StartedAt:     stamp(row.StartedAt),
 		StoppedAt:     stamp(row.StoppedAt),
+		IdleTimeoutMs: row.IdleTimeoutMs,
 	}
 }
 

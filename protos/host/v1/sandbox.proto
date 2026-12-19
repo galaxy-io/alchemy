@@ -38,10 +38,14 @@ message StartSandboxResponse {
 // is not running succeeds.
 message StopSandboxRequest {
   string id = 1;
+  // if_idle_ms stops the sandbox only when it has been idle this long. Zero stops it either way.
+  int64 if_idle_ms = 2;
 }
 
 message StopSandboxResponse {
   Error error = 1;
+  // busy is set when if_idle_ms kept a sandbox in use running.
+  bool busy = 2;
 }
 
 // RemoveSandboxRequest stops a sandbox and deletes its disk.

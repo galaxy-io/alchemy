@@ -3,6 +3,7 @@ import { type FC, useState } from "react";
 import { create } from "@bufbuild/protobuf";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
+import SelectInput from "@galaxy-io/dls/inputs/SelectInput";
 import SliderInput from "@galaxy-io/dls/inputs/SliderInput";
 import TextInput from "@galaxy-io/dls/inputs/TextInput";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
@@ -18,6 +19,8 @@ import {
   CREATE_SANDBOX_MODAL_DISK_GIB_MAX,
   CREATE_SANDBOX_MODAL_DISK_GIB_MIN,
   CREATE_SANDBOX_MODAL_DISK_SLIDER_MARKS,
+  CREATE_SANDBOX_MODAL_IDLE_OPTIONS,
+  CREATE_SANDBOX_MODAL_IDLE_TO_TIMEOUT_MS_MAP,
   CREATE_SANDBOX_MODAL_MEMORY_MIB_MAX,
   CREATE_SANDBOX_MODAL_MEMORY_MIB_MIN,
   CREATE_SANDBOX_MODAL_MEMORY_MIB_STEP,
@@ -63,6 +66,7 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({ isOpen,
         resources: { vcpus: state.vcpus, memoryMib: state.memoryMib },
         diskMib: getCreateSandboxModalDiskMib(state.diskGib),
         network: state.network,
+        idleTimeoutMs: CREATE_SANDBOX_MODAL_IDLE_TO_TIMEOUT_MS_MAP[state.idle],
       }),
       {
         onSuccess: () => {
@@ -158,6 +162,16 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({ isOpen,
         <SandboxNetworkToggle
           network={state.network}
           onChange={(network) => handleChange({ network })}
+        />
+        <SelectInput
+          label="Stop when idle"
+          labelTooltip="Idle means no command running, nothing typed and quiet CPUs. The disk is kept"
+          options={CREATE_SANDBOX_MODAL_IDLE_OPTIONS}
+          value={state.idle}
+          onChange={(idle) => {
+            if (idle) handleChange({ idle });
+          }}
+          fillWidth
         />
       </Flex>
     </Modal>

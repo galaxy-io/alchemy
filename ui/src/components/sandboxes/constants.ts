@@ -7,6 +7,7 @@ import { MetricGroup } from "@/components/metrics/types";
 import type { StatusTone } from "@/types";
 
 export const SANDBOX_ID_PREFIX_LENGTH = 8;
+export const SANDBOX_IDLE_STOP_NEVER_LABEL = "Never";
 
 export const SANDBOX_STATUS_TO_LABEL_MAP: Record<SandboxStatus, string> = {
   [SandboxStatus.UNSPECIFIED]: "Unknown",

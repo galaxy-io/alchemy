@@ -40,7 +40,9 @@ type liveSandbox struct {
 	instance driver.SandboxInstance
 	digest   string
 	err      error
-	stopping sync.Once
+	// stopping guards gone, which is set once the instance is forgotten.
+	stopping sync.Mutex
+	gone     bool
 }
 
 // sandboxError is err as the reply to a server, with a code that says
@@ -80,10 +82,11 @@ func (h *Host) handleSandboxStop(ctx context.Context, data []byte) proto.Message
 	}
 	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
 	defer cancel()
-	if err := h.stopSandbox(ctx, req.GetId()); err != nil {
+	stopped, err := h.stopSandbox(ctx, req.GetId(), time.Duration(req.GetIfIdleMs())*time.Millisecond)
+	if err != nil {
 		return &hostv1.StopSandboxResponse{Error: sandboxError(err)}
 	}
-	return &hostv1.StopSandboxResponse{}
+	return &hostv1.StopSandboxResponse{Busy: !stopped}
 }
 
 func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Message {
@@ -96,7 +99,7 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	}
 	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
 	defer cancel()
-	if err := h.stopSandbox(ctx, req.GetId()); err != nil {
+	if _, err := h.stopSandbox(ctx, req.GetId(), 0); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
 	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
@@ -166,15 +169,19 @@ func (h *Host) forgetLocked(id string, live *liveSandbox) {
 // watchSandbox forgets a sandbox whose microVM went away without a stop.
 func (h *Host) watchSandbox(id string, live *liveSandbox) {
 	<-live.instance.Exited()
-	live.stopping.Do(func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), releaseTimeout)
-		defer cancel()
-		live.instance.Release(ctx)
-		h.mu.Lock()
-		h.forgetLocked(id, live)
-		h.mu.Unlock()
-		h.log.Warn("sandbox exited", "sandbox_id", id)
-	})
+	live.stopping.Lock()
+	defer live.stopping.Unlock()
+	if live.gone {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), releaseTimeout)
+	defer cancel()
+	live.instance.Release(ctx)
+	h.mu.Lock()
+	h.forgetLocked(id, live)
+	h.mu.Unlock()
+	live.gone = true
+	h.log.Warn("sandbox exited", "sandbox_id", id)
 }
 
 // bootSandbox resolves spec's image, at its digest once it has one, and
@@ -229,34 +236,43 @@ func pinned(image, digest string) (string, error) {
 }
 
 // stopSandbox stops id once it has booted and forgets it. The disk stays.
-// A sandbox this host does not run is stopped already.
-func (h *Host) stopSandbox(ctx context.Context, id string) error {
+// A sandbox this host does not run is stopped already. With ifIdle set it
+// reports false and leaves alone a sandbox idle for less than that.
+func (h *Host) stopSandbox(ctx context.Context, id string, ifIdle time.Duration) (bool, error) {
 	h.mu.Lock()
 	live := h.sandboxes[id]
 	h.mu.Unlock()
 	if live == nil {
-		return nil
+		return true, nil
 	}
 	select {
 	case <-live.ready:
 	case <-ctx.Done():
-		return ctx.Err()
+		return false, ctx.Err()
 	}
 	if live.err != nil {
-		return nil
+		return true, nil
 	}
-	live.stopping.Do(func() {
-		// The microVM is gone either way, and the disk's journal covers a
-		// stop that did not flush.
-		if err := live.instance.Stop(ctx); err != nil {
-			h.log.Warn("sandbox stopped without a clean flush", "sandbox_id", id, "err", err)
-		}
-		h.mu.Lock()
-		h.forgetLocked(id, live)
-		h.mu.Unlock()
-		h.log.Info("sandbox stopped", "sandbox_id", id)
-	})
-	return nil
+	live.stopping.Lock()
+	defer live.stopping.Unlock()
+	if live.gone {
+		return true, nil
+	}
+	stopped, err := live.instance.Stop(ctx, ifIdle)
+	if !stopped {
+		return false, err
+	}
+	// The microVM is gone either way, and the disk's journal covers a
+	// stop that did not flush.
+	if err != nil {
+		h.log.Warn("sandbox stopped without a clean flush", "sandbox_id", id, "err", err)
+	}
+	h.mu.Lock()
+	h.forgetLocked(id, live)
+	h.mu.Unlock()
+	live.gone = true
+	h.log.Info("sandbox stopped", "sandbox_id", id)
+	return true, nil
 }
 
 // stopSandboxes stops every sandbox, so each disk is flushed before the
@@ -269,7 +285,7 @@ func (h *Host) stopSandboxes() {
 	defer cancel()
 	var wg sync.WaitGroup
 	for _, id := range ids {
-		wg.Go(func() { _ = h.stopSandbox(ctx, id) })
+		wg.Go(func() { _, _ = h.stopSandbox(ctx, id, 0) })
 	}
 	wg.Wait()
 }

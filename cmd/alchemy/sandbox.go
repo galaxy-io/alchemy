@@ -14,8 +14,14 @@ import (
 	"github.com/galaxy-io/alchemy/cmd/internal/cli/interactive"
 )
 
-// sandboxPollInterval is how often create checks whether the sandbox runs yet.
-const sandboxPollInterval = time.Second
+const (
+	// sandboxPollInterval is how often create checks whether the sandbox runs yet.
+	sandboxPollInterval = time.Second
+	// idleNever is the --idle-timeout that keeps an idle sandbox running.
+	idleNever = "never"
+	// idleNeverMs is the idle_timeout_ms that asks for that.
+	idleNeverMs = -1
+)
 
 // sandboxIDPattern tells a sandbox id from a sandbox name.
 var sandboxIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
@@ -85,6 +91,7 @@ func (a *cliApp) sandboxCreateCommand() *cobra.Command {
 		vcpus   uint32
 		memory  uint32
 		egress  bool
+		idle    string
 	)
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -94,6 +101,17 @@ func (a *cliApp) sandboxCreateCommand() *cobra.Command {
 			request.Resources = &functionsv1.Resources{Vcpus: vcpus, MemoryMib: memory}
 			if egress {
 				request.Network = functionsv1.Network_NETWORK_EGRESS
+			}
+			switch idle {
+			case "":
+			case idleNever:
+				request.IdleTimeoutMs = idleNeverMs
+			default:
+				timeout, err := time.ParseDuration(idle)
+				if err != nil || timeout <= 0 {
+					return fmt.Errorf("--idle-timeout %q is not a duration such as 30m, or %s", idle, idleNever)
+				}
+				request.IdleTimeoutMs = timeout.Milliseconds()
 			}
 			res, err := a.sandboxes.CreateSandbox(cmd.Context(), connect.NewRequest(&request))
 			if err != nil {
@@ -113,6 +131,7 @@ func (a *cliApp) sandboxCreateCommand() *cobra.Command {
 	cmd.Flags().Uint32Var(&request.DiskMib, "disk-mib", 0, "Disk in `MiB`")
 	cmd.Flags().BoolVar(&egress, "egress", false, "Let the sandbox reach the internet")
 	cmd.Flags().StringToStringVar(&request.Env, "env", nil, "Set `KEY=VALUE` for every command, repeatable")
+	cmd.Flags().StringVar(&idle, "idle-timeout", "", "Stop the sandbox once it is idle for `DURATION`, such as 30m, or "+idleNever)
 	return cmd
 }
 

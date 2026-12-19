@@ -244,8 +244,10 @@ func (x *StartSandboxResponse) GetError() *Error {
 // StopSandboxRequest stops a sandbox and keeps its disk. Stopping one that
 // is not running succeeds.
 type StopSandboxRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// if_idle_ms stops the sandbox only when it has been idle this long. Zero stops it either way.
+	IfIdleMs      int64 `protobuf:"varint,2,opt,name=if_idle_ms,json=ifIdleMs,proto3" json:"if_idle_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -287,9 +289,18 @@ func (x *StopSandboxRequest) GetId() string {
 	return ""
 }
 
+func (x *StopSandboxRequest) GetIfIdleMs() int64 {
+	if x != nil {
+		return x.IfIdleMs
+	}
+	return 0
+}
+
 type StopSandboxResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Error         *Error                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Error *Error                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
+	// busy is set when if_idle_ms kept a sandbox in use running.
+	Busy          bool `protobuf:"varint,2,opt,name=busy,proto3" json:"busy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -329,6 +340,13 @@ func (x *StopSandboxResponse) GetError() *Error {
 		return x.Error
 	}
 	return nil
+}
+
+func (x *StopSandboxResponse) GetBusy() bool {
+	if x != nil {
+		return x.Busy
+	}
+	return false
 }
 
 // RemoveSandboxRequest stops a sandbox and deletes its disk.
@@ -904,11 +922,14 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"\asandbox\x18\x01 \x01(\v2\x14.host.v1.SandboxSpecR\asandbox\"T\n" +
 	"\x14StartSandboxResponse\x12\x16\n" +
 	"\x06digest\x18\x01 \x01(\tR\x06digest\x12$\n" +
-	"\x05error\x18\x02 \x01(\v2\x0e.host.v1.ErrorR\x05error\"$\n" +
+	"\x05error\x18\x02 \x01(\v2\x0e.host.v1.ErrorR\x05error\"B\n" +
 	"\x12StopSandboxRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\";\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
+	"\n" +
+	"if_idle_ms\x18\x02 \x01(\x03R\bifIdleMs\"O\n" +
 	"\x13StopSandboxResponse\x12$\n" +
-	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\"&\n" +
+	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\x12\x12\n" +
+	"\x04busy\x18\x02 \x01(\bR\x04busy\"&\n" +
 	"\x14RemoveSandboxRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"=\n" +
 	"\x15RemoveSandboxResponse\x12$\n" +

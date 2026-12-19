@@ -4596,11 +4596,17 @@
               "type": "string",
               "title": "value"
             }
+          },
+          "idleTimeoutMs": {
+            "type": "string",
+            "title": "idle_timeout_ms",
+            "format": "int64",
+            "description": "idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never."
           }
         },
         "title": "CreateSandboxRequest",
         "additionalProperties": false,
-        "description": "CreateSandboxRequest makes a sandbox and starts it. Zero resources and\n disk_mib take the server defaults, an empty image the default sandbox\n image, and an unspecified network none."
+        "description": "CreateSandboxRequest makes a sandbox and starts it. Zero resources,\n disk_mib and idle_timeout_ms take the server defaults, an empty image the\n default sandbox image, and an unspecified network none."
       },
       "sandboxes.v1.CreateSandboxResponse": {
         "type": "object",
@@ -5115,6 +5121,12 @@
             "type": "string",
             "title": "stopped_at",
             "format": "int64"
+          },
+          "idleTimeoutMs": {
+            "type": "string",
+            "title": "idle_timeout_ms",
+            "format": "int64",
+            "description": "idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never."
           }
         },
         "title": "Sandbox",

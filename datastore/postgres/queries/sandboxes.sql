@@ -1,6 +1,6 @@
 -- name: CreateSandbox :one
-INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env, idle_timeout_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: GetSandbox :one
