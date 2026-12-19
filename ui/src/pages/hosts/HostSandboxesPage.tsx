@@ -53,8 +53,7 @@ const HostSandboxesPage: FC = () => {
           primary={
             <BigNumber
               label="Sandboxes running"
-              value={formatCount(activeSandboxes.length)}
-              description={`of ${formatCount(total)} on this host`}
+              value={`${formatCount(activeSandboxes.length)}/${formatCount(total)} on this host`}
             />
           }
         >
@@ -64,13 +63,15 @@ const HostSandboxesPage: FC = () => {
           />
           <BigNumber
             label="vCPU reserved"
-            value={formatCount(sumSandboxVcpus(activeSandboxes))}
-            description={`of ${formatCount(Number(host.vcpus))}`}
+            value={`${formatCount(sumSandboxVcpus(activeSandboxes))}/${formatCount(
+              Number(host.vcpus),
+            )}`}
           />
           <BigNumber
             label="Memory reserved"
-            value={formatMemory(sumSandboxMemoryMib(activeSandboxes))}
-            description={`of ${formatMemory(host.memoryMib)}`}
+            value={`${formatMemory(sumSandboxMemoryMib(activeSandboxes))} / ${formatMemory(
+              host.memoryMib,
+            )}`}
           />
           <BigNumber
             label="Disk allocated"
