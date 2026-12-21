@@ -5,12 +5,18 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .functions_v1host import FunctionsV1Host
+from .functions_v1host_demand import FunctionsV1HostDemand
 
 
 class FunctionsV1ListHostsResponse(UniversalBaseModel):
     hosts: typing.Optional[typing.List[FunctionsV1Host]] = pydantic.Field(default=None)
     """
     Every host that has sent a heartbeat recently, by hostname.
+    """
+
+    demand: typing.Optional[FunctionsV1HostDemand] = pydantic.Field(default=None)
+    """
+    Why the list is empty, where hosts scale to zero.
     """
 
     if IS_PYDANTIC_V2:
