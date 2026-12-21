@@ -84,6 +84,17 @@ class SandboxesV1Sandbox(UniversalBaseModel):
     stopped_at: typing_extensions.Annotated[
         typing.Optional[str], FieldMetadata(alias="stoppedAt"), pydantic.Field(alias="stoppedAt")
     ] = None
+    idle_timeout_ms: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="idleTimeoutMs"),
+        pydantic.Field(
+            alias="idleTimeoutMs",
+            description="idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.",
+        ),
+    ] = None
+    """
+    idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
