@@ -75,7 +75,7 @@ const HostFunctionsPage: FC = () => {
         <Widget
           header="Cached images"
           isCollapsible
-          defaultIsOpen
+          defaultIsOpen={false}
           isFlush
           gap={0}
           actions={
