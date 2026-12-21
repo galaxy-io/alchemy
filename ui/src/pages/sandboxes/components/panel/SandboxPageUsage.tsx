@@ -6,7 +6,6 @@ import ChartGroupProvider from "@galaxy-io/dls/charts/ChartGroupProvider";
 import { ChartPalette } from "@galaxy-io/dls/charts/types";
 import { useNow } from "@galaxy-io/dls/hooks/useNow";
 import { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
-import Divider from "@galaxy-io/dls/layout/Divider";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { AlignItems, FlexDirection, JustifyContent } from "@galaxy-io/dls/layout/Flex";
 import Text, { TextSize, TextWeight } from "@galaxy-io/dls/text/Text";
@@ -103,7 +102,7 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
 
     return (
       <ChartGroupProvider>
-        <Flex direction={FlexDirection.COLUMN} grow={1}>
+        <Flex direction={FlexDirection.COLUMN} grow={1} gap={12} padding={[0, 16, 16]}>
           <SandboxPageUsageMetric
             label="CPU"
             color={ChartPalette.PURPLE}
@@ -116,7 +115,6 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
             hasCategoryAxis={false}
             isLoading={isLoading}
           />
-          <Divider />
           <SandboxPageUsageMetric
             label="Memory"
             color={ChartPalette.TEAL}
@@ -129,7 +127,6 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
             hasCategoryAxis={false}
             isLoading={isLoading}
           />
-          <Divider />
           <SandboxPageUsageMetric
             label="Disk"
             color={ChartPalette.ORANGE}
@@ -164,7 +161,6 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
           size={ToggleInputSize.SMALL}
         />
       </Flex>
-      <Divider />
       {renderContent()}
     </Flex>
   );
