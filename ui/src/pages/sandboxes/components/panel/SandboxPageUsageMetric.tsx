@@ -9,9 +9,9 @@ import {
   type ChartValueDomain,
 } from "@galaxy-io/dls/charts/types";
 import Box from "@galaxy-io/dls/layout/Box";
-import Flex, { AlignItems, FlexDirection } from "@galaxy-io/dls/layout/Flex";
+import Flex, { AlignItems, FlexDirection, FlexVariant } from "@galaxy-io/dls/layout/Flex";
 import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
-import { FontFamily } from "@galaxy-io/dls/theme/enums";
+import { FontFamily, Radius } from "@galaxy-io/dls/theme/enums";
 
 import {
   SANDBOX_METRICS_SERIES_KEY,
@@ -45,7 +45,15 @@ const SandboxPageUsageMetric: FC<SandboxPageUsageMetricProps> = ({
   hasCategoryAxis,
   isLoading,
 }) => (
-  <Flex direction={FlexDirection.COLUMN} gap={12} padding={16} grow={1}>
+  <Flex
+    direction={FlexDirection.COLUMN}
+    gap={12}
+    padding={16}
+    grow={1}
+    variant={FlexVariant.PRIMARY}
+    radius={Radius.LG}
+    hasBorder
+  >
     <Flex direction={FlexDirection.COLUMN} gap={4}>
       <Text as="h3" size={TextSize.BODY_SM} variant={TextVariant.TERTIARY}>
         {label}

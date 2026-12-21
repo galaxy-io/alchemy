@@ -8,6 +8,7 @@ import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
 import SectionHeader from "@/components/SectionHeader";
+import ScrollTakeover from "@/components/scroll/ScrollTakeover";
 
 import HostsCard from "@/pages/hosts/components/card/HostsCard";
 import HostsMemoryWidget from "@/pages/hosts/components/charts/HostsMemoryWidget";
@@ -40,31 +41,34 @@ const HostsPage: FC = () => {
 
   return (
     <PageLayout header="Hosts" actions={<HostsPageActions />}>
-      <ScrollArea>
-        <Flex direction={FlexDirection.COLUMN} fillWidth>
-          <Flex gap={HOSTS_CARD_GAP} padding={16}>
-            <HostsVcpuWidget hosts={hosts} />
-            <HostsMemoryWidget hosts={hosts} />
-            <HostsWorkloadsWidget hosts={hosts} />
-          </Flex>
-          <SectionHeader label="Hosts" count={hosts.length} />
-          <ScrollArea ariaLabel="Hosts" canScrollHorizontally hasFadeEdges>
-            <Flex gap={HOSTS_CARD_GAP} padding={[12, 16]} fillWidth>
-              {hosts.map((host) => (
-                <Flex
-                  key={host.hostname}
-                  direction={FlexDirection.COLUMN}
-                  width={HOSTS_CARD_WIDTH}
-                  shrink={0}
-                >
-                  <HostsCard host={host} uptime={uptime.get(host.hostname) ?? []} />
-                </Flex>
-              ))}
+      <ScrollTakeover
+        lead={
+          <>
+            <Flex gap={HOSTS_CARD_GAP} padding={16}>
+              <HostsVcpuWidget hosts={hosts} />
+              <HostsMemoryWidget hosts={hosts} />
+              <HostsWorkloadsWidget hosts={hosts} />
             </Flex>
-          </ScrollArea>
-          <HostsEvents />
-        </Flex>
-      </ScrollArea>
+            <SectionHeader label="Hosts" count={hosts.length} />
+            <ScrollArea ariaLabel="Hosts" canScrollHorizontally hasFadeEdges>
+              <Flex gap={HOSTS_CARD_GAP} padding={[12, 16]} fillWidth>
+                {hosts.map((host) => (
+                  <Flex
+                    key={host.hostname}
+                    direction={FlexDirection.COLUMN}
+                    width={HOSTS_CARD_WIDTH}
+                    shrink={0}
+                  >
+                    <HostsCard host={host} uptime={uptime.get(host.hostname) ?? []} />
+                  </Flex>
+                ))}
+              </Flex>
+            </ScrollArea>
+          </>
+        }
+      >
+        <HostsEvents />
+      </ScrollTakeover>
     </PageLayout>
   );
 };

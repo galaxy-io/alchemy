@@ -1,11 +1,10 @@
 import { type FC, useMemo } from "react";
 
-import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
-import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 
 import { INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP } from "@/components/invocations/constants";
 import InvocationsTable from "@/components/invocations/table/InvocationsTable";
@@ -74,11 +73,15 @@ const ObservabilityHistoryWidget: FC = () => {
                 onClick={handleClear}
               />
             )}
-            <RouterLink href={createAlchemyHref(AlchemyPath.FUNCTIONS_EVENTS)}>
-              <Text size={TextSize.BODY_SM} variant={TextVariant.SECONDARY}>
-                View all events
-              </Text>
-            </RouterLink>
+            <Button
+              label="View all"
+              size={ButtonSize.SMALL}
+              variant={ButtonVariant.TERTIARY}
+              icon={ArrowRightIcon}
+              isIconTrailing
+              href={createAlchemyHref(AlchemyPath.FUNCTIONS_EVENTS)}
+              as={RouterLink}
+            />
           </Flex>
         }
       />
