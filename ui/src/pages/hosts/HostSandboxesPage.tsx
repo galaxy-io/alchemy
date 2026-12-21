@@ -3,7 +3,10 @@ import { type FC, useMemo } from "react";
 import BigNumber from "@galaxy-io/dls/charts/BigNumber";
 import BigNumberGroup, { BigNumberGroupVariant } from "@galaxy-io/dls/charts/BigNumberGroup";
 import Box from "@galaxy-io/dls/layout/Box";
+import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
+import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
+import { FontFamily } from "@galaxy-io/dls/theme/enums";
 
 import SectionHeader from "@/components/SectionHeader";
 import SandboxesGroupedTable from "@/components/sandboxes/table/SandboxesGroupedTable";
@@ -25,6 +28,24 @@ import {
 } from "@/api/queries/sandboxes";
 
 import { formatCount, formatMemory } from "@/utils/format";
+
+interface SandboxMetricValueProps {
+  value: string;
+  caption?: string;
+}
+
+const SandboxMetricValue: FC<SandboxMetricValueProps> = ({ value, caption }) => (
+  <Flex alignItems={AlignItems.BASELINE} gap={8} minWidth={0}>
+    <Text size={TextSize.HEADING_MD} family={FontFamily.MONO} isTabular>
+      {value}
+    </Text>
+    {caption && (
+      <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY} lineClamp={1}>
+        {caption}
+      </Text>
+    )}
+  </Flex>
+);
 
 const HostSandboxesPage: FC = () => {
   const { id } = useHostParams();
@@ -53,29 +74,44 @@ const HostSandboxesPage: FC = () => {
           primary={
             <BigNumber
               label="Sandboxes running"
-              value={`${formatCount(activeSandboxes.length)}/${formatCount(total)} on this host`}
+              value={
+                <SandboxMetricValue
+                  value={formatCount(activeSandboxes.length)}
+                  caption={`/ ${formatCount(total)} on this host`}
+                />
+              }
             />
           }
         >
           <BigNumber
             label="Stopped"
-            value={formatCount(hostSandboxes.length - activeSandboxes.length)}
+            value={
+              <SandboxMetricValue
+                value={formatCount(hostSandboxes.length - activeSandboxes.length)}
+              />
+            }
           />
           <BigNumber
             label="vCPU reserved"
-            value={`${formatCount(sumSandboxVcpus(activeSandboxes))}/${formatCount(
-              Number(host.vcpus),
-            )}`}
+            value={
+              <SandboxMetricValue
+                value={formatCount(sumSandboxVcpus(activeSandboxes))}
+                caption={`/ ${formatCount(Number(host.vcpus))}`}
+              />
+            }
           />
           <BigNumber
             label="Memory reserved"
-            value={`${formatMemory(sumSandboxMemoryMib(activeSandboxes))} / ${formatMemory(
-              host.memoryMib,
-            )}`}
+            value={
+              <SandboxMetricValue
+                value={formatMemory(sumSandboxMemoryMib(activeSandboxes))}
+                caption={`/ ${formatMemory(host.memoryMib)}`}
+              />
+            }
           />
           <BigNumber
             label="Disk allocated"
-            value={formatMemory(sumSandboxDiskMib(hostSandboxes))}
+            value={<SandboxMetricValue value={formatMemory(sumSandboxDiskMib(hostSandboxes))} />}
           />
         </BigNumberGroup>
       </Box>
