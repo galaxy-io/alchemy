@@ -1,13 +1,14 @@
 import { type FC, useMemo } from "react";
 
-import { CubeIcon, HardDrivesIcon } from "@phosphor-icons/react";
+import { FunctionIcon, HardDrivesIcon } from "@phosphor-icons/react";
 
+import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
-import Box from "@galaxy-io/dls/layout/Box";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import InfiniteTable from "@galaxy-io/dls/table/InfiniteTable";
+import Widget from "@galaxy-io/dls/widget/Widget";
 
 import type { HostImage } from "@/gen/functions/v1/host_pb";
 
@@ -36,6 +37,8 @@ import type { HostFunctionsSearch } from "@/module/schemas";
 
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 import { useSuspenseListInstancesQuery } from "@/api/queries/instances";
+
+import { formatCount } from "@/utils/format";
 
 const HostFunctionsPage: FC = () => {
   const { id } = useHostParams();
@@ -67,49 +70,61 @@ const HostFunctionsPage: FC = () => {
 
   return (
     <ScrollArea>
-      <Box padding={16}>
+      <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
         <HostFunctionsMetrics host={host} rows={rows} />
-      </Box>
-      <Flex direction={FlexDirection.COLUMN} fillWidth>
-        <SectionHeader
-          label="Function instances"
-          count={visibleRows.length}
+        <Widget
+          header="Cached images"
+          isCollapsible
+          defaultIsOpen={false}
+          isFlush
+          gap={0}
           actions={
-            <ToggleInput
-              ariaLabel="Activity"
-              size={ToggleInputSize.SMALL}
-              options={HOST_ACTIVITY_FILTER_OPTIONS}
-              value={activity}
-              onChange={handleActivityChange}
+            <Chip
+              label={formatCount(host.images.length)}
+              variant={ChipVariant.TERTIARY}
+              size={ChipSize.SMALL}
             />
           }
-        />
-        <InfiniteTable<HostsInstanceRow>
-          ariaLabel="Function instances"
-          columns={HOST_INSTANCES_TABLE_COLUMNS}
-          data={visibleRows}
-          getRowId={(row) => row.instance.id}
-          onRowClick={handleRowClick}
-          emptyState={
-            <EmptyLayout size={EmptyLayoutSize.SMALL} icon={CubeIcon} header="No instances" />
-          }
-        />
-        <SectionHeader label="Cached images" count={host.images.length} />
-        <InfiniteTable<HostImage>
-          ariaLabel="Cached images"
-          className={TABLE_END_BORDER_CSS}
-          columns={HOST_IMAGES_TABLE_COLUMNS}
-          data={host.images}
-          getRowId={(image) => image.digest}
-          emptyState={
-            <EmptyLayout
-              size={EmptyLayoutSize.SMALL}
-              icon={HardDrivesIcon}
-              header="No cached images"
-            />
-          }
-        />
+        >
+          <InfiniteTable<HostImage>
+            ariaLabel="Cached images"
+            columns={HOST_IMAGES_TABLE_COLUMNS}
+            data={host.images}
+            getRowId={(image) => image.digest}
+            emptyState={
+              <EmptyLayout
+                size={EmptyLayoutSize.SMALL}
+                icon={HardDrivesIcon}
+                header="No cached images"
+              />
+            }
+          />
+        </Widget>
       </Flex>
+      <SectionHeader
+        label="Function instances"
+        count={visibleRows.length}
+        actions={
+          <ToggleInput
+            ariaLabel="Activity"
+            size={ToggleInputSize.SMALL}
+            options={HOST_ACTIVITY_FILTER_OPTIONS}
+            value={activity}
+            onChange={handleActivityChange}
+          />
+        }
+      />
+      <InfiniteTable<HostsInstanceRow>
+        ariaLabel="Function instances"
+        className={TABLE_END_BORDER_CSS}
+        columns={HOST_INSTANCES_TABLE_COLUMNS}
+        data={visibleRows}
+        getRowId={(row) => row.instance.id}
+        onRowClick={handleRowClick}
+        emptyState={
+          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={FunctionIcon} header="No instances" />
+        }
+      />
     </ScrollArea>
   );
 };

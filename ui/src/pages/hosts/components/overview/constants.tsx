@@ -1,4 +1,4 @@
-import { TerminalWindowIcon } from "@phosphor-icons/react";
+import { TerminalIcon } from "@phosphor-icons/react";
 import { match } from "ts-pattern";
 
 import Icon, { IconVariant } from "@galaxy-io/dls/icons/Icon";
@@ -63,7 +63,7 @@ export const HOST_WORKLOADS_TABLE_COLUMNS: TableColumn<HostsWorkload>[] = [
         .with({ kind: HostsSlotKind.SANDBOX }, ({ sandbox }) => (
           <Flex alignItems={AlignItems.CENTER} gap={8} minWidth={0}>
             <Icon
-              component={TerminalWindowIcon}
+              component={TerminalIcon}
               size={HOST_WORKLOADS_TABLE_ICON_SIZE}
               variant={IconVariant.SECONDARY}
             />

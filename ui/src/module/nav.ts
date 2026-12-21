@@ -1,10 +1,10 @@
 import {
   ChartLineIcon,
   CpuIcon,
-  CubeIcon,
+  FunctionIcon,
   type Icon,
   ListMagnifyingGlassIcon,
-  TerminalWindowIcon,
+  TerminalIcon,
 } from "@phosphor-icons/react";
 
 import type { PaletteColor } from "@galaxy-io/dls/theme/tokens/types";
@@ -27,8 +27,8 @@ export const ALCHEMY_NAV_GROUP_TO_LABEL_MAP: Record<AlchemyNavGroup, string> = {
 export const ALCHEMY_NAV_GROUPS_LABEL = "Workloads";
 
 export const ALCHEMY_NAV_GROUP_TO_ICON_MAP: Record<AlchemyNavGroup, Icon> = {
-  [AlchemyNavGroup.FUNCTIONS]: CubeIcon,
-  [AlchemyNavGroup.SANDBOXES]: TerminalWindowIcon,
+  [AlchemyNavGroup.FUNCTIONS]: FunctionIcon,
+  [AlchemyNavGroup.SANDBOXES]: TerminalIcon,
 };
 
 export const ALCHEMY_NAV_GROUP_TO_COLOR_MAP: Record<AlchemyNavGroup, PaletteColor> = {
@@ -76,10 +76,10 @@ export const ALCHEMY_NAV_ITEM_TO_COMMAND_LABEL_MAP: Record<AlchemyNavItem, strin
 export const ALCHEMY_NAV_ITEM_TO_ICON_MAP: Record<AlchemyNavItem, Icon> = {
   [AlchemyNavItem.HOSTS]: CpuIcon,
   [AlchemyNavItem.FUNCTIONS_OVERVIEW]: ChartLineIcon,
-  [AlchemyNavItem.FUNCTIONS]: CubeIcon,
+  [AlchemyNavItem.FUNCTIONS]: FunctionIcon,
   [AlchemyNavItem.FUNCTIONS_EVENTS]: ListMagnifyingGlassIcon,
   [AlchemyNavItem.SANDBOXES_OVERVIEW]: ChartLineIcon,
-  [AlchemyNavItem.SANDBOXES]: TerminalWindowIcon,
+  [AlchemyNavItem.SANDBOXES]: TerminalIcon,
 };
 
 export const ALCHEMY_NAV_ITEM_TO_PATH_MAP: Record<AlchemyNavItem, AlchemyPath> = {

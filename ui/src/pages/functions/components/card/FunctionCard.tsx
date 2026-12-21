@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { CubeIcon } from "@phosphor-icons/react";
+import { FunctionIcon } from "@phosphor-icons/react";
 
 import { ChipSize } from "@galaxy-io/dls/chips/Chip";
 import Box from "@galaxy-io/dls/layout/Box";
@@ -50,7 +50,7 @@ const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, hosts, 
           alchemyFunction.name
         )
       }
-      icon={runtime ? undefined : CubeIcon}
+      icon={runtime ? undefined : FunctionIcon}
       ariaLabel={alchemyFunction.name}
       isInteractive
       onClick={handleOpen}

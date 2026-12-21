@@ -1,6 +1,6 @@
 import type { FC, RefObject } from "react";
 
-import { TerminalWindowIcon } from "@phosphor-icons/react";
+import { TerminalIcon } from "@phosphor-icons/react";
 
 import { useEndReached } from "@galaxy-io/dls/hooks/useEndReached";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
@@ -34,9 +34,7 @@ const SandboxesGroupedTable: FC<SandboxesGroupedTableProps> = ({
   });
 
   if (!sandboxes.length) {
-    return (
-      <EmptyLayout size={EmptyLayoutSize.SMALL} icon={TerminalWindowIcon} header={emptyHeader} />
-    );
+    return <EmptyLayout size={EmptyLayoutSize.SMALL} icon={TerminalIcon} header={emptyHeader} />;
   }
 
   const groups = [
