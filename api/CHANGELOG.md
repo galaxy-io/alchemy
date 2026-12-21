@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0](https://github.com/galaxy-io/alchemy/compare/api/v0.12.0...api/v0.13.0) (2026-12-21)
+
+
+### Features
+
+* **sandboxes:** stop idle sandboxes ([#182](https://github.com/galaxy-io/alchemy/issues/182)) ([b1e468a](https://github.com/galaxy-io/alchemy/commit/b1e468a90e93b3382c70582191b84308cf7c1c8f))
+* **server:** allow hosts scale to zero ([#187](https://github.com/galaxy-io/alchemy/issues/187)) ([87ba7a3](https://github.com/galaxy-io/alchemy/commit/87ba7a3afedf9575417ab88f882d02a8e772a55b))
+
 ## [0.12.0](https://github.com/galaxy-io/alchemy/compare/api/v0.11.0...api/v0.12.0) (2026-12-18)
 
 
