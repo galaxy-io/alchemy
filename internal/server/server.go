@@ -50,6 +50,9 @@ type Config struct {
 	GatherWindow time.Duration
 	// HostTTL is how long a host stays listed after its last heartbeat.
 	HostTTL time.Duration
+	// HostWait is how long a build or a new sandbox waits for a host when
+	// none is up, for hosts that scale to zero. Zero fails it at once.
+	HostWait time.Duration
 	// InvokeDeadline is how long a call waits for its result when its caller
 	// sets no deadline of its own, queued and running together.
 	InvokeDeadline time.Duration

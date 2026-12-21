@@ -93,6 +93,19 @@ func (q *Queries) ClaimStaleFunctionVersionBuilds(ctx context.Context, stale pgt
 	return items, nil
 }
 
+const countBuildingFunctionVersions = `-- name: CountBuildingFunctionVersions :one
+SELECT count(*) FROM function_versions v
+JOIN functions f ON f.id = v.function_id
+WHERE NOT f.is_deleted AND v.status = 'building'
+`
+
+func (q *Queries) CountBuildingFunctionVersions(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countBuildingFunctionVersions)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countFunctionVersions = `-- name: CountFunctionVersions :one
 SELECT count(*) FROM function_versions WHERE function_id = $1
 `

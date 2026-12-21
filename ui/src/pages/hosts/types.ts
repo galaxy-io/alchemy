@@ -50,3 +50,8 @@ export interface HostsInstanceRow {
   invocations: number;
   p50Ms: number | undefined;
 }
+
+export type HostsEmptyCopy = {
+  header: string;
+  description: string;
+};

@@ -2,7 +2,7 @@ import { SquareVariant } from "@galaxy-io/dls/shapes/Square";
 import type { PaletteColor } from "@galaxy-io/dls/theme/tokens/types";
 
 import type { EventKind } from "@/gen/functions/v1/events_pb";
-import { HostImageKind, InstanceStatus } from "@/gen/functions/v1/host_pb";
+import { HostDemand, HostImageKind, InstanceStatus } from "@/gen/functions/v1/host_pb";
 import { Metric } from "@/gen/metrics/v1/metrics_pb";
 
 import { HOST_EVENT_KINDS, SANDBOX_EVENT_KINDS } from "@/components/events/constants";
@@ -10,6 +10,7 @@ import { MetricGroup } from "@/components/metrics/types";
 
 import {
   HostsActivityFilter,
+  type HostsEmptyCopy,
   HostsHealth,
   HostsSlotKind,
   HostsUptimeState,
@@ -129,3 +130,18 @@ export const HOSTS_INSTANCE_STATUS_TO_TONE_MAP: Record<InstanceStatus, StatusTon
 export const HOSTS_EVENTS_PREVIEW_COUNT = 5;
 
 export const HOSTS_EVENT_KINDS: EventKind[] = [...SANDBOX_EVENT_KINDS, ...HOST_EVENT_KINDS];
+
+export const HOSTS_DEMAND_TO_EMPTY_COPY_MAP: Record<HostDemand, HostsEmptyCopy> = {
+  [HostDemand.UNSPECIFIED]: {
+    header: "No hosts",
+    description: "Hosts show up here once they send a heartbeat",
+  },
+  [HostDemand.IDLE]: {
+    header: "No hosts are running",
+    description: "A host starts when a function is invoked or built, or a sandbox is created",
+  },
+  [HostDemand.WAITING]: {
+    header: "Starting a host",
+    description: "The first host can take a few minutes",
+  },
+};

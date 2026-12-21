@@ -51,6 +51,11 @@ WHERE f.id = v.function_id AND NOT f.is_deleted
   AND (v.build_started_at IS NULL OR v.build_started_at < now() - sqlc.arg('stale')::interval)
 RETURNING v.*;
 
+-- name: CountBuildingFunctionVersions :one
+SELECT count(*) FROM function_versions v
+JOIN functions f ON f.id = v.function_id
+WHERE NOT f.is_deleted AND v.status = 'building';
+
 -- name: ReleaseFunctionVersionBuild :exec
 -- Gives up a claim, for another server to take the build, unless the build
 -- was taken over since.

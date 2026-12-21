@@ -16,7 +16,11 @@ import HostsVcpuWidget from "@/pages/hosts/components/charts/HostsVcpuWidget";
 import HostsWorkloadsWidget from "@/pages/hosts/components/charts/HostsWorkloadsWidget";
 import HostsEvents from "@/pages/hosts/components/HostsEvents";
 import HostsPageActions from "@/pages/hosts/components/HostsPageActions";
-import { HOSTS_CARD_GAP, HOSTS_CARD_WIDTH } from "@/pages/hosts/constants";
+import {
+  HOSTS_CARD_GAP,
+  HOSTS_CARD_WIDTH,
+  HOSTS_DEMAND_TO_EMPTY_COPY_MAP,
+} from "@/pages/hosts/constants";
 import { useHostsUptime } from "@/pages/hosts/hooks/useHostsUptime";
 
 import { useSuspenseListHostsQuery } from "@/api/queries/hosts";
@@ -30,11 +34,7 @@ const HostsPage: FC = () => {
   if (!hosts.length) {
     return (
       <PageLayout header="Hosts">
-        <EmptyLayout
-          icon={CpuIcon}
-          header="No hosts"
-          description="Hosts show up here once they send a heartbeat"
-        />
+        <EmptyLayout icon={CpuIcon} {...HOSTS_DEMAND_TO_EMPTY_COPY_MAP[hostsData.demand]} />
       </PageLayout>
     );
   }

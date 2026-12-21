@@ -399,7 +399,7 @@ func cmpNonZero(v, fallback uint32) uint32 {
 // It goes on when the caller goes away, so the row never stays starting.
 // On failure it returns the row as recorded beside the error.
 func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlcgen.Sandbox, error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.cfg.BuildTimeout+2*sandboxStartMargin)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.cfg.BuildTimeout+s.cfg.HostWait+2*sandboxStartMargin)
 	defer cancel()
 	host, digest, err := s.placeSandbox(ctx, row)
 	if err != nil {
@@ -449,6 +449,7 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 	}}
 	hosts := []string{row.Host}
 	if row.Host == "" {
+		s.awaitHost(ctx)
 		hosts = s.hostsByLoad()
 	}
 	startCtx, cancel := context.WithTimeout(ctx, s.cfg.BuildTimeout+sandboxStartMargin)

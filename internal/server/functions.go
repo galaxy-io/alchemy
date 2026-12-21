@@ -375,7 +375,7 @@ func (s *Service) startBuild(v *sqlcgen.FunctionVersion) {
 // build turns a claimed version's spec into an artifact and records the
 // outcome, unless another server has taken the build over since.
 func (s *Service) build(v *sqlcgen.FunctionVersion) {
-	ctx, cancel := context.WithTimeout(s.background, s.cfg.BuildTimeout)
+	ctx, cancel := context.WithTimeout(s.background, s.cfg.BuildTimeout+s.cfg.HostWait)
 	defer cancel()
 	log := s.log.With("function_id", v.FunctionID, "version", v.Version)
 
@@ -390,6 +390,7 @@ func (s *Service) build(v *sqlcgen.FunctionVersion) {
 	var compileLog, buildLog string
 	if err == nil {
 		failure = telemetry.BuildFailedCompile
+		s.awaitHost(ctx)
 		layers, compileLog, err = s.versionLayers(ctx, v, spec)
 	}
 	var fn *sqlcgen.Function
@@ -704,7 +705,7 @@ func (s *Service) resumeBuilds() {
 // Every server sweeps; the claim moves build_started_at, so each build is
 // taken by one.
 func (s *Service) resumeStaleBuilds() {
-	stale := s.cfg.BuildTimeout + resumeAfter
+	stale := s.cfg.BuildTimeout + s.cfg.HostWait + resumeAfter
 	rows, err := s.store.ClaimStaleFunctionVersionBuilds(s.background, pgtype.Interval{Microseconds: stale.Microseconds(), Valid: true})
 	if err != nil {
 		s.log.Warn("resume builds: claim stale builds", "err", err)

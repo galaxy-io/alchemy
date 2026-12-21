@@ -26,6 +26,8 @@ const (
 	// call may wait for it, so a host always takes it in time to record
 	// that it expired.
 	queueMargin = 10 * time.Minute
+	// hostPoll is how often work waiting for a host looks for one.
+	hostPoll = time.Second
 )
 
 // queueMaxAge is how long the queue keeps an invocation no host is done
@@ -124,6 +126,28 @@ func (s *Service) onResult(_ context.Context, data []byte) proto.Message {
 	default:
 	}
 	return nil
+}
+
+// awaitHost returns once a host is up or HostWait has passed, so work that
+// arrives with hosts scaled to zero finds the host it asked for.
+func (s *Service) awaitHost(ctx context.Context) {
+	if s.cfg.HostWait <= 0 || len(s.hostsByLoad()) > 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.cfg.HostWait)
+	defer cancel()
+	ticker := time.NewTicker(hostPoll)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if len(s.hostsByLoad()) > 0 {
+				return
+			}
+		}
+	}
 }
 
 // hostsByLoad is the live hosts, fewest busy slots first: where a build, a

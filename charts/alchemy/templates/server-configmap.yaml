@@ -29,6 +29,10 @@ data:
   # Sandboxes
   MAX_SANDBOX_DISK_MIB: {{ int64 .Values.server.sandboxes.maxDiskMiB | quote }}
   SANDBOX_IDLE_TIMEOUT: {{ .Values.server.sandboxes.idleTimeout | quote }}
+  # Hosts
+  {{- if and .Values.host.autoscaling.enabled (eq (int .Values.host.autoscaling.minReplicas) 0) }}
+  HOST_WAIT: {{ .Values.host.autoscaling.hostWait | quote }}
+  {{- end }}
   # Observability
   LOG_LEVEL: {{ .Values.server.logLevel | quote }}
   LOG_FORMAT: {{ .Values.server.logFormat | quote }}

@@ -2899,6 +2899,16 @@
         "additionalProperties": false,
         "description": "Host describes one host process and the machine it runs on."
       },
+      "functions.v1.HostDemand": {
+        "type": "string",
+        "title": "HostDemand",
+        "enum": [
+          "HOST_DEMAND_UNSPECIFIED",
+          "HOST_DEMAND_IDLE",
+          "HOST_DEMAND_WAITING"
+        ],
+        "description": "HostDemand says why no host is up where hosts scale to zero."
+      },
       "functions.v1.HostImage": {
         "type": "object",
         "properties": {
@@ -3591,6 +3601,15 @@
             },
             "title": "hosts",
             "description": "Every host that has sent a heartbeat recently, by hostname."
+          },
+          "demand": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/functions.v1.HostDemand"
+              }
+            ],
+            "title": "demand",
+            "description": "Why the list is empty, where hosts scale to zero."
           }
         },
         "title": "ListHostsResponse",
