@@ -40,13 +40,19 @@ type Config struct {
 	MaxConcurrency int32
 	// MaxSandboxDiskMiB caps the disk a new sandbox may ask for.
 	MaxSandboxDiskMiB uint32
-	DefaultVCPUs      uint32
-	DefaultMemMiB     uint32
-	BuildTimeout      time.Duration
+	// SandboxIdleTimeout stops a sandbox that names none once it has been
+	// idle this long. Zero is never.
+	SandboxIdleTimeout time.Duration
+	DefaultVCPUs       uint32
+	DefaultMemMiB      uint32
+	BuildTimeout       time.Duration
 	// GatherWindow is how long scatter/gather requests wait for hosts.
 	GatherWindow time.Duration
 	// HostTTL is how long a host stays listed after its last heartbeat.
 	HostTTL time.Duration
+	// HostWait is how long a build or a new sandbox waits for a host when
+	// none is up, for hosts that scale to zero. Zero fails it at once.
+	HostWait time.Duration
 	// InvokeDeadline is how long a call waits for its result when its caller
 	// sets no deadline of its own, queued and running together.
 	InvokeDeadline time.Duration
@@ -96,6 +102,7 @@ func DefaultConfig() Config {
 		MaxPayloadBytes:     bus.DefaultMaxPayloadBytes,
 		MaxConcurrency:      bus.DefaultMaxConcurrency,
 		MaxSandboxDiskMiB:   10 << 10,
+		SandboxIdleTimeout:  15 * time.Minute,
 		DefaultVCPUs:        1,
 		DefaultMemMiB:       128,
 		BuildTimeout:        5 * time.Minute,
@@ -126,6 +133,8 @@ func (c Config) Validate() error {
 	switch {
 	case c.MaxSandboxDiskMiB < minSandboxDiskMiB || c.MaxSandboxDiskMiB > math.MaxInt32:
 		return fmt.Errorf("max sandbox disk %d MiB must be between %d and %d", c.MaxSandboxDiskMiB, minSandboxDiskMiB, math.MaxInt32)
+	case c.SandboxIdleTimeout != 0 && c.SandboxIdleTimeout < minSandboxIdleTimeout:
+		return fmt.Errorf("sandbox idle timeout %s must be 0 or at least %s", c.SandboxIdleTimeout, minSandboxIdleTimeout)
 	case c.RetryBackoff <= 0 || c.RetryBackoff > maxRetryBackoff:
 		return fmt.Errorf("retry backoff %s must be over 0 and at most %s", c.RetryBackoff, maxRetryBackoff)
 	case c.RetryBackoffMax < c.RetryBackoff || c.RetryBackoffMax > maxRetryBackoff:

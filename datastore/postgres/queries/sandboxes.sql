@@ -1,6 +1,6 @@
 -- name: CreateSandbox :one
-INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env, idle_timeout_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: GetSandbox :one
@@ -46,9 +46,10 @@ WHERE id = $1 AND status = 'starting'
 RETURNING *;
 
 -- name: SetSandboxStopped :one
+-- Matches the run that was stopped, so a late stop leaves a restart alone.
 UPDATE sandboxes
 SET status = 'stopped', stopped_at = now(), updated_at = now()
-WHERE id = $1 AND status = 'running'
+WHERE id = $1 AND status = 'running' AND started_at IS NOT DISTINCT FROM sqlc.narg('started_at')
 RETURNING *;
 
 -- name: SetSandboxLost :execrows

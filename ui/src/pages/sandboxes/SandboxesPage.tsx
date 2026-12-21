@@ -1,17 +1,26 @@
 import { type FC, useMemo } from "react";
 
-import { MagnifyingGlassIcon, PlusIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TerminalWindowIcon,
+} from "@phosphor-icons/react";
 
-import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
+import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
+import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 
 import ListSearch from "@/components/ListSearch";
+import NavHeading from "@/components/NavHeading";
+import RouterLink from "@/components/RouterLink";
 import SandboxesTable from "@/components/sandboxes/table/SandboxesTable";
 
 import { ALCHEMY_SANDBOX_CREATE_TITLE } from "@/module/constants";
 import { useAlchemyFlowOpen, useSandboxesSearch } from "@/module/hooks";
-import { Flow } from "@/module/types";
+import { AlchemyPath, createAlchemyHref } from "@/module/paths";
+import { AlchemyNavGroup, AlchemyNavItem, Flow } from "@/module/types";
 
 import {
   createListSandboxesInput,
@@ -61,7 +70,19 @@ const SandboxesPage: FC = () => {
 
   return (
     <PageLayout
-      header="Sandboxes"
+      header={
+        <Flex alignItems={AlignItems.CENTER} gap={12}>
+          <Button
+            icon={ArrowLeftIcon}
+            variant={ButtonVariant.TERTIARY}
+            ariaLabel="Sandboxes overview"
+            tooltip="Sandboxes overview"
+            href={createAlchemyHref(AlchemyPath.SANDBOXES_OVERVIEW)}
+            as={RouterLink}
+          />
+          <NavHeading group={AlchemyNavGroup.SANDBOXES} item={AlchemyNavItem.SANDBOXES} />
+        </Flex>
+      }
       actions={
         <Button label={ALCHEMY_SANDBOX_CREATE_TITLE} icon={PlusIcon} onClick={handleNewSandbox} />
       }

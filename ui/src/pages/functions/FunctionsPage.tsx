@@ -1,17 +1,20 @@
 import { type FC, type RefObject, useMemo } from "react";
 
-import { CubeIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CubeIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 
-import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
+import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import { useEndReached } from "@galaxy-io/dls/hooks/useEndReached";
 import Box from "@galaxy-io/dls/layout/Box";
 import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
+import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
 import Grid from "@galaxy-io/dls/layout/Grid";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
 import { FUNCTION_CREATE_TITLE } from "@/components/functions/constants";
 import ListSearch from "@/components/ListSearch";
+import NavHeading from "@/components/NavHeading";
+import RouterLink from "@/components/RouterLink";
 
 import { FUNCTION_CARD_GRID_MIN_WIDTH } from "@/pages/functions/components/card/constants";
 import FunctionCard from "@/pages/functions/components/card/FunctionCard";
@@ -19,7 +22,8 @@ import { useFunctionCardMetrics } from "@/pages/functions/hooks/useFunctionCardM
 import { useFunctionHosts } from "@/pages/functions/hooks/useFunctionHosts";
 
 import { useAlchemyFlowOpen, useFunctionsSearch } from "@/module/hooks";
-import { Flow } from "@/module/types";
+import { AlchemyPath, createAlchemyHref } from "@/module/paths";
+import { AlchemyNavGroup, AlchemyNavItem, Flow } from "@/module/types";
 
 import {
   createListFunctionsInput,
@@ -94,7 +98,19 @@ const FunctionsPage: FC = () => {
 
   return (
     <PageLayout
-      header="Functions"
+      header={
+        <Flex alignItems={AlignItems.CENTER} gap={12}>
+          <Button
+            icon={ArrowLeftIcon}
+            variant={ButtonVariant.TERTIARY}
+            ariaLabel="Functions overview"
+            tooltip="Functions overview"
+            href={createAlchemyHref(AlchemyPath.FUNCTIONS_OVERVIEW)}
+            as={RouterLink}
+          />
+          <NavHeading group={AlchemyNavGroup.FUNCTIONS} item={AlchemyNavItem.FUNCTIONS} />
+        </Flex>
+      }
       actions={<Button label={FUNCTION_CREATE_TITLE} icon={PlusIcon} onClick={handleNewFunction} />}
       toolbar={<ListSearch placeholder="Search functions" />}
     >

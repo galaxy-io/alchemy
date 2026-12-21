@@ -86,9 +86,9 @@ const FunctionPageHeading: FC<FunctionPageHeadingProps> = ({ alchemyFunction }) 
       <Button
         icon={ArrowLeftIcon}
         variant={ButtonVariant.TERTIARY}
-        ariaLabel="All functions"
-        tooltip="All functions"
-        href={createAlchemyHref(AlchemyPath.FUNCTIONS)}
+        ariaLabel="Functions overview"
+        tooltip="Functions overview"
+        href={createAlchemyHref(AlchemyPath.FUNCTIONS_OVERVIEW)}
         as={RouterLink}
       />
       {runtime && (

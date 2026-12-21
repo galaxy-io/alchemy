@@ -5,4 +5,6 @@ import type * as Alchemy from "../index.js";
 export interface FunctionsV1ListHostsResponse {
     /** Every host that has sent a heartbeat recently, by hostname. */
     hosts?: Alchemy.FunctionsV1Host[] | undefined;
+    /** Why the list is empty, where hosts scale to zero. */
+    demand?: Alchemy.FunctionsV1HostDemand | undefined;
 }

@@ -26,18 +26,21 @@ type Scaling struct {
 	Waiting int `json:"waiting"`
 	// Sandboxes is the sandboxes starting and running.
 	Sandboxes int `json:"sandboxes"`
+	// Builds is the versions building.
+	Builds int `json:"builds"`
 	// Demand is the hosts wanted right now, in percent of one host: each
 	// host's busiest share of its slots, memory and vCPUs, warm instances
 	// left out since a cold boot takes their room, plus what is waiting,
-	// each at its function's busiest share of an average host.
+	// each at its function's busiest share of an average host. With no
+	// host up, anything that needs one asks for one.
 	Demand int `json:"demand"`
 	// Keep is the hosts to keep: all of them while a sandbox runs, since
 	// removing a host deletes the disks of the sandboxes on it.
 	Keep int `json:"keep"`
 }
 
-// Scaling reads the queue's depth, counts the sandboxes and sums live
-// hosts' last heartbeats.
+// Scaling reads the queue's depth, counts the sandboxes and builds and sums
+// live hosts' last heartbeats.
 func (s *Service) Scaling(ctx context.Context) (Scaling, error) {
 	queued, unacked, err := s.queue.Depth(ctx)
 	if err != nil {
@@ -47,11 +50,15 @@ func (s *Service) Scaling(ctx context.Context) (Scaling, error) {
 	if err != nil {
 		return Scaling{}, err
 	}
+	builds, err := s.store.CountBuildingFunctionVersions(ctx)
+	if err != nil {
+		return Scaling{}, err
+	}
 	inQueue, err := s.queue.Queued(ctx)
 	if err != nil {
 		return Scaling{}, err
 	}
-	out := Scaling{Sandboxes: int(sandboxes)}
+	out := Scaling{Sandboxes: int(sandboxes), Builds: int(builds)}
 	var used float64
 	var budget functionsv1.Host
 	held := 0
@@ -86,8 +93,8 @@ func (s *Service) Scaling(ctx context.Context) (Scaling, error) {
 		used += float64(out.Waiting) * s.waitingShare(ctx, inQueue, running, &budget)
 	}
 	out.Demand = int(math.Ceil(used * percent))
-	// With no host to size it by, waiting work asks for one.
-	if out.Waiting > 0 {
+	// With no host to size it by, work that needs one asks for one.
+	if out.Waiting > 0 || out.Hosts == 0 && out.Sandboxes+out.Builds > 0 {
 		out.Demand = max(out.Demand, 1)
 	}
 	if out.Sandboxes > 0 {

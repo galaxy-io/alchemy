@@ -325,6 +325,8 @@ func configure(cfg *server.Config) error {
 		{"ASYNC_MAX_AGE", &cfg.AsyncMaxAge},
 		{"RETRY_BACKOFF", &cfg.RetryBackoff},
 		{"RETRY_BACKOFF_MAX", &cfg.RetryBackoffMax},
+		{"SANDBOX_IDLE_TIMEOUT", &cfg.SandboxIdleTimeout},
+		{"HOST_WAIT", &cfg.HostWait},
 	} {
 		if s := os.Getenv(d.key); s != "" {
 			v, err := time.ParseDuration(s)

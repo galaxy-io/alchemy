@@ -1,6 +1,9 @@
 import { type FC, useMemo } from "react";
 
-import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+
+import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
+import Flex, { AlignItems, FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 
 import { FUNCTION_EVENT_KINDS } from "@/components/events/constants";
@@ -11,8 +14,8 @@ import { INVOCATIONS_DEFAULT_TIMEFRAME } from "@/components/invocations/constant
 import { useInvocationsTimeframeSince } from "@/components/invocations/hooks/useInvocationsTimeframeSince";
 import InvocationsTimeframeToggle from "@/components/invocations/InvocationsTimeframeToggle";
 import NavHeading from "@/components/NavHeading";
+import RouterLink from "@/components/RouterLink";
 
-import EventsExportButton from "@/pages/events/components/EventsExportButton";
 import EventsToolbar from "@/pages/events/components/EventsToolbar";
 
 import {
@@ -20,6 +23,7 @@ import {
   useAlchemySearchUpdate,
   useEventsSearch,
 } from "@/module/hooks";
+import { AlchemyPath, createAlchemyHref } from "@/module/paths";
 import type { EventsSearch } from "@/module/schemas";
 import { AlchemyNavGroup, AlchemyNavItem } from "@/module/types";
 
@@ -64,14 +68,19 @@ const EventsPage: FC = () => {
   return (
     <PageLayout
       header={
-        <NavHeading group={AlchemyNavGroup.FUNCTIONS} item={AlchemyNavItem.FUNCTIONS_EVENTS} />
-      }
-      actions={
-        <Flex gap={8}>
-          <InvocationsTimeframeToggle value={timeframe} onChange={handleTimeframeChange} />
-          <EventsExportButton input={input} />
+        <Flex alignItems={AlignItems.CENTER} gap={12}>
+          <Button
+            icon={ArrowLeftIcon}
+            variant={ButtonVariant.TERTIARY}
+            ariaLabel="Functions overview"
+            tooltip="Functions overview"
+            href={createAlchemyHref(AlchemyPath.FUNCTIONS_OVERVIEW)}
+            as={RouterLink}
+          />
+          <NavHeading group={AlchemyNavGroup.FUNCTIONS} item={AlchemyNavItem.FUNCTIONS_EVENTS} />
         </Flex>
       }
+      actions={<InvocationsTimeframeToggle value={timeframe} onChange={handleTimeframeChange} />}
       toolbar={<EventsToolbar />}
     >
       <Flex direction={FlexDirection.COLUMN} grow={1} basis={0} minHeight={0} fillWidth>

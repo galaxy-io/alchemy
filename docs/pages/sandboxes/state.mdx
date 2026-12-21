@@ -55,6 +55,22 @@ A sandbox restarts as a fresh boot on the same disk. Start any background proces
   - **To end everything in it**: A stop ends every process, including ones left in the background.
 </Visibility>
 
+## Idle stop
+
+A sandbox stops by itself once it has been idle for its timeout, 15 minutes unless you set another. The disk is kept, so starting it again brings your files back.
+
+A sandbox counts as in use while any of these is true:
+
+- A command started through the API or `alchemy sandbox exec` is running.
+- Someone is typing into one of its terminals.
+- Its CPUs are busy, which covers builds and jobs left in the background.
+
+An open terminal that nobody types into does not keep a sandbox up, and neither does a background process that is doing nothing. A stop ends every process, so set `--idle-timeout never` on a sandbox that has to keep a quiet server running.
+
+```sh Terminal
+alchemy sandbox create --name build --idle-timeout 2h
+```
+
 ## Where the disk lives
 
 A sandbox's disk stays on one host, and the sandbox always starts there. If that host goes away, the sandbox becomes `LOST` and can't be started again.

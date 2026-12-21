@@ -16,6 +16,7 @@ import {
   ALCHEMY_NAV_GROUP_TO_ICON_MAP,
   ALCHEMY_NAV_GROUP_TO_ITEMS_MAP,
   ALCHEMY_NAV_GROUP_TO_LABEL_MAP,
+  ALCHEMY_NAV_GROUP_TO_MAIN_ITEM_MAP,
   ALCHEMY_NAV_ITEM_TO_LABEL_MAP,
   ALCHEMY_NAV_ITEM_TO_PATH_MAP,
 } from "@/module/nav";
@@ -31,21 +32,41 @@ const MAIN_LAYOUT_SIDEBAR_CHILD_CSS = css`
 interface MainLayoutSidebarGroupProps {
   group: AlchemyNavGroup;
   activeItem: AlchemyNavItem | undefined;
-  isFirst: boolean;
+  isLast: boolean;
+  isCollapsed: boolean;
 }
 
 const MainLayoutSidebarGroup: FC<MainLayoutSidebarGroupProps> = ({
   group,
   activeItem,
-  isFirst,
+  isLast,
+  isCollapsed,
 }) => {
   const [isOpen, setIsOpen] = useState(true);
 
-  return (
-    <Flex direction={FlexDirection.COLUMN} gap={4} padding={isFirst ? 0 : [8, 0, 0]}>
+  const items = ALCHEMY_NAV_GROUP_TO_ITEMS_MAP[group];
+  const isGroupActive = activeItem !== undefined && items.includes(activeItem);
+
+  if (isCollapsed) {
+    return (
       <NavItem
         label={ALCHEMY_NAV_GROUP_TO_LABEL_MAP[group]}
         icon={ALCHEMY_NAV_GROUP_TO_ICON_MAP[group]}
+        href={createAlchemyHref(
+          ALCHEMY_NAV_ITEM_TO_PATH_MAP[ALCHEMY_NAV_GROUP_TO_MAIN_ITEM_MAP[group]],
+        )}
+        as={RouterLink}
+        isActive={isGroupActive}
+      />
+    );
+  }
+
+  return (
+    <Flex direction={FlexDirection.COLUMN} gap={4} padding={isOpen && !isLast ? [0, 0, 8] : 0}>
+      <NavItem
+        label={ALCHEMY_NAV_GROUP_TO_LABEL_MAP[group]}
+        icon={ALCHEMY_NAV_GROUP_TO_ICON_MAP[group]}
+        isActive={isGroupActive && !isOpen}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
         trailing={
@@ -60,7 +81,7 @@ const MainLayoutSidebarGroup: FC<MainLayoutSidebarGroupProps> = ({
         }
       />
       {isOpen &&
-        ALCHEMY_NAV_GROUP_TO_ITEMS_MAP[group].map((item) => (
+        items.map((item) => (
           <NavItem
             key={item}
             label={ALCHEMY_NAV_ITEM_TO_LABEL_MAP[item]}

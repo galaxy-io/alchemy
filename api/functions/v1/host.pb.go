@@ -132,6 +132,60 @@ func (HostImageKind) EnumDescriptor() ([]byte, []int) {
 	return file_functions_v1_host_proto_rawDescGZIP(), []int{1}
 }
 
+// HostDemand says why no host is up where hosts scale to zero.
+type HostDemand int32
+
+const (
+	// UNSPECIFIED: a host is up, or hosts do not scale to zero.
+	HostDemand_HOST_DEMAND_UNSPECIFIED HostDemand = 0
+	// IDLE: nothing needs a host.
+	HostDemand_HOST_DEMAND_IDLE HostDemand = 1
+	// WAITING: an invocation, a build or a sandbox is waiting for a host to
+	// come up.
+	HostDemand_HOST_DEMAND_WAITING HostDemand = 2
+)
+
+// Enum value maps for HostDemand.
+var (
+	HostDemand_name = map[int32]string{
+		0: "HOST_DEMAND_UNSPECIFIED",
+		1: "HOST_DEMAND_IDLE",
+		2: "HOST_DEMAND_WAITING",
+	}
+	HostDemand_value = map[string]int32{
+		"HOST_DEMAND_UNSPECIFIED": 0,
+		"HOST_DEMAND_IDLE":        1,
+		"HOST_DEMAND_WAITING":     2,
+	}
+)
+
+func (x HostDemand) Enum() *HostDemand {
+	p := new(HostDemand)
+	*p = x
+	return p
+}
+
+func (x HostDemand) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HostDemand) Descriptor() protoreflect.EnumDescriptor {
+	return file_functions_v1_host_proto_enumTypes[2].Descriptor()
+}
+
+func (HostDemand) Type() protoreflect.EnumType {
+	return &file_functions_v1_host_proto_enumTypes[2]
+}
+
+func (x HostDemand) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use HostDemand.Descriptor instead.
+func (HostDemand) EnumDescriptor() ([]byte, []int) {
+	return file_functions_v1_host_proto_rawDescGZIP(), []int{2}
+}
+
 // Instance is one microVM on a host. A host knows the artifact it runs;
 // the server fills in function_id and version from the artifact.
 // invocation_id is set while BUSY.
@@ -674,7 +728,9 @@ func (*ListHostsRequest) Descriptor() ([]byte, []int) {
 type ListHostsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Every host that has sent a heartbeat recently, by hostname.
-	Hosts         []*Host `protobuf:"bytes,1,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	Hosts []*Host `protobuf:"bytes,1,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	// Why the list is empty, where hosts scale to zero.
+	Demand        HostDemand `protobuf:"varint,2,opt,name=demand,proto3,enum=functions.v1.HostDemand" json:"demand,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -714,6 +770,13 @@ func (x *ListHostsResponse) GetHosts() []*Host {
 		return x.Hosts
 	}
 	return nil
+}
+
+func (x *ListHostsResponse) GetDemand() HostDemand {
+	if x != nil {
+		return x.Demand
+	}
+	return HostDemand_HOST_DEMAND_UNSPECIFIED
 }
 
 type GetHostRequest struct {
@@ -866,9 +929,10 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\rsandbox_vcpus\x18\x10 \x01(\x03R\fsandboxVcpus\x12,\n" +
 	"\x12sandbox_memory_mib\x18\x11 \x01(\x03R\x10sandboxMemoryMib\x12/\n" +
 	"\x06images\x18\x12 \x03(\v2\x17.functions.v1.HostImageR\x06images\"\x12\n" +
-	"\x10ListHostsRequest\"=\n" +
+	"\x10ListHostsRequest\"o\n" +
 	"\x11ListHostsResponse\x12(\n" +
-	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\",\n" +
+	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\x120\n" +
+	"\x06demand\x18\x02 \x01(\x0e2\x18.functions.v1.HostDemandR\x06demand\",\n" +
 	"\x0eGetHostRequest\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\"9\n" +
 	"\x0fGetHostResponse\x12&\n" +
@@ -883,7 +947,12 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\x1bHOST_IMAGE_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18HOST_IMAGE_KIND_FUNCTION\x10\x01\x12\x1b\n" +
 	"\x17HOST_IMAGE_KIND_SANDBOX\x10\x02\x12\x1b\n" +
-	"\x17HOST_IMAGE_KIND_BUILDER\x10\x03B\xa9\x01\n" +
+	"\x17HOST_IMAGE_KIND_BUILDER\x10\x03*X\n" +
+	"\n" +
+	"HostDemand\x12\x1b\n" +
+	"\x17HOST_DEMAND_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10HOST_DEMAND_IDLE\x10\x01\x12\x17\n" +
+	"\x13HOST_DEMAND_WAITING\x10\x02B\xa9\x01\n" +
 	"\x10com.functions.v1B\tHostProtoP\x01Z9github.com/galaxy-io/alchemy/api/functions/v1;functionsv1\xa2\x02\x03FXX\xaa\x02\fFunctions.V1\xca\x02\fFunctions\\V1\xe2\x02\x18Functions\\V1\\GPBMetadata\xea\x02\rFunctions::V1b\x06proto3"
 
 var (
@@ -898,35 +967,37 @@ func file_functions_v1_host_proto_rawDescGZIP() []byte {
 	return file_functions_v1_host_proto_rawDescData
 }
 
-var file_functions_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_functions_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_functions_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_functions_v1_host_proto_goTypes = []any{
 	(InstanceStatus)(0),           // 0: functions.v1.InstanceStatus
 	(HostImageKind)(0),            // 1: functions.v1.HostImageKind
-	(*Instance)(nil),              // 2: functions.v1.Instance
-	(*ListInstancesRequest)(nil),  // 3: functions.v1.ListInstancesRequest
-	(*ListInstancesResponse)(nil), // 4: functions.v1.ListInstancesResponse
-	(*HostImage)(nil),             // 5: functions.v1.HostImage
-	(*Host)(nil),                  // 6: functions.v1.Host
-	(*ListHostsRequest)(nil),      // 7: functions.v1.ListHostsRequest
-	(*ListHostsResponse)(nil),     // 8: functions.v1.ListHostsResponse
-	(*GetHostRequest)(nil),        // 9: functions.v1.GetHostRequest
-	(*GetHostResponse)(nil),       // 10: functions.v1.GetHostResponse
-	(StartKind)(0),                // 11: functions.v1.StartKind
+	(HostDemand)(0),               // 2: functions.v1.HostDemand
+	(*Instance)(nil),              // 3: functions.v1.Instance
+	(*ListInstancesRequest)(nil),  // 4: functions.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil), // 5: functions.v1.ListInstancesResponse
+	(*HostImage)(nil),             // 6: functions.v1.HostImage
+	(*Host)(nil),                  // 7: functions.v1.Host
+	(*ListHostsRequest)(nil),      // 8: functions.v1.ListHostsRequest
+	(*ListHostsResponse)(nil),     // 9: functions.v1.ListHostsResponse
+	(*GetHostRequest)(nil),        // 10: functions.v1.GetHostRequest
+	(*GetHostResponse)(nil),       // 11: functions.v1.GetHostResponse
+	(StartKind)(0),                // 12: functions.v1.StartKind
 }
 var file_functions_v1_host_proto_depIdxs = []int32{
 	0,  // 0: functions.v1.Instance.status:type_name -> functions.v1.InstanceStatus
-	11, // 1: functions.v1.Instance.start_kind:type_name -> functions.v1.StartKind
-	2,  // 2: functions.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
+	12, // 1: functions.v1.Instance.start_kind:type_name -> functions.v1.StartKind
+	3,  // 2: functions.v1.ListInstancesResponse.instances:type_name -> functions.v1.Instance
 	1,  // 3: functions.v1.HostImage.kind:type_name -> functions.v1.HostImageKind
-	5,  // 4: functions.v1.Host.images:type_name -> functions.v1.HostImage
-	6,  // 5: functions.v1.ListHostsResponse.hosts:type_name -> functions.v1.Host
-	6,  // 6: functions.v1.GetHostResponse.host:type_name -> functions.v1.Host
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	6,  // 4: functions.v1.Host.images:type_name -> functions.v1.HostImage
+	7,  // 5: functions.v1.ListHostsResponse.hosts:type_name -> functions.v1.Host
+	2,  // 6: functions.v1.ListHostsResponse.demand:type_name -> functions.v1.HostDemand
+	7,  // 7: functions.v1.GetHostResponse.host:type_name -> functions.v1.Host
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_functions_v1_host_proto_init() }
@@ -940,7 +1011,7 @@ func file_functions_v1_host_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_functions_v1_host_proto_rawDesc), len(file_functions_v1_host_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,

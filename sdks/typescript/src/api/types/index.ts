@@ -48,6 +48,7 @@ export * from "./FunctionsV1GetInvocationResponse.js";
 export * from "./FunctionsV1GetVersionRequest.js";
 export * from "./FunctionsV1GetVersionResponse.js";
 export * from "./FunctionsV1Host.js";
+export * from "./FunctionsV1HostDemand.js";
 export * from "./FunctionsV1HostImage.js";
 export * from "./FunctionsV1HostImageKind.js";
 export * from "./FunctionsV1Instance.js";

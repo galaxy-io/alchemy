@@ -59,7 +59,7 @@ func (s *Service) reconcileSandboxes() {
 // that is not up in missing, and in gone when it is new there.
 func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, now time.Time, gone map[string]time.Time, missing map[string]bool) {
 	if row.Status == sqlcgen.SandboxStatusStarting {
-		if limit := s.cfg.BuildTimeout + 4*sandboxStartMargin; now.Sub(row.UpdatedAt.Time) > limit {
+		if limit := s.cfg.BuildTimeout + s.cfg.HostWait + 4*sandboxStartMargin; now.Sub(row.UpdatedAt.Time) > limit {
 			failed, err := s.store.SetSandboxFailed(ctx, sqlcgen.SetSandboxFailedParams{ID: row.ID, StatusMessage: "the server starting the sandbox went away"})
 			if err != nil {
 				s.log.Warn("fail abandoned sandbox start", "sandbox_id", row.ID, "err", err)
@@ -94,7 +94,7 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 		return
 	}
 	if row.Status == sqlcgen.SandboxStatusRunning && !runs && now.Sub(row.UpdatedAt.Time) > sandboxUnlistedGrace {
-		stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
+		stopped, err := s.store.SetSandboxStopped(ctx, sqlcgen.SetSandboxStoppedParams{ID: row.ID, StartedAt: row.StartedAt})
 		if err != nil {
 			s.log.Warn("mark sandbox stopped", "sandbox_id", row.ID, "err", err)
 			return

@@ -95,11 +95,24 @@ message Host {
   repeated HostImage images = 18;
 }
 
+// HostDemand says why no host is up where hosts scale to zero.
+enum HostDemand {
+  // UNSPECIFIED: a host is up, or hosts do not scale to zero.
+  HOST_DEMAND_UNSPECIFIED = 0;
+  // IDLE: nothing needs a host.
+  HOST_DEMAND_IDLE = 1;
+  // WAITING: an invocation, a build or a sandbox is waiting for a host to
+  // come up.
+  HOST_DEMAND_WAITING = 2;
+}
+
 message ListHostsRequest {}
 
 message ListHostsResponse {
   // Every host that has sent a heartbeat recently, by hostname.
   repeated Host hosts = 1;
+  // Why the list is empty, where hosts scale to zero.
+  HostDemand demand = 2;
 }
 
 message GetHostRequest {

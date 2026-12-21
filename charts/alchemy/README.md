@@ -33,6 +33,8 @@ KEDA reads `/scaling` on the server every `host.autoscaling.pollingInterval` sec
 
 Hosts are added straight away. They are removed one per minute once demand has stayed low for `scaleDownStabilizationSeconds`, and each drains its microVMs first.
 
+With `host.autoscaling.minReplicas` at 0, hosts go away once nothing needs one. The next invocation, build or new sandbox asks for a host and waits for it, a build or a sandbox for up to `host.autoscaling.hostWait`.
+
 A new host only runs once it has a KVM node. Run a node autoscaler such as Karpenter or Cluster Autoscaler on the KVM node pool, or pending hosts wait for a node indefinitely.
 
 ## Installing
@@ -178,6 +180,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | server.podDisruptionBudget.minAvailable | int | `1` | Server pods that must stay up through voluntary disruptions such as node drains. With one replica a drain waits for it, so the budget only applies when there is more than one replica or autoscaling is on. |
 | server.replicas | int | `1` | Number of server replicas when `server.autoscaling.enabled` is false. Any replica serves any request. |
 | server.resources | object | `{}` (See [values.yaml]) | Server resource requests and limits. |
+| server.sandboxes.idleTimeout | string | `"15m"` | How long a sandbox may be idle before it is stopped, with its disk kept, when it sets no timeout of its own (`SANDBOX_IDLE_TIMEOUT`). `0` never stops one. |
 | server.sandboxes.maxDiskMiB | int | `10240` | The largest disk a new sandbox may ask for, in MiB (`MAX_SANDBOX_DISK_MIB`). |
 | server.service.annotations | object | `{}` | Annotations for the Service, e.g. cloud load balancer settings. |
 | server.service.internalPort | int | `8781` | Port for `/scaling` and `/healthz` (`INTERNAL_ADDR`), on its own ClusterIP Service, `<release>-server-internal`, whatever `type` is. |
@@ -193,8 +196,9 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 |-----|------|---------|-------------|
 | host.affinity | object | `{}` | Affinity for hosts, merged with the anti-affinity `podAntiAffinityPreset` adds. |
 | host.autoscaling.enabled | bool | `false` | Scale hosts with KEDA on slot demand: busy slots plus invocations waiting for one, read from the server's `/scaling`. Requires KEDA. |
+| host.autoscaling.hostWait | string | `"10m"` | How long a build or a new sandbox waits for a host when none is up (`HOST_WAIT`). Only used when `minReplicas` is 0. |
 | host.autoscaling.maxReplicas | int | `10` | Most hosts. |
-| host.autoscaling.minReplicas | int | `1` | Fewest hosts. Keep at least 1: a new KVM node takes minutes. |
+| host.autoscaling.minReplicas | int | `1` | Fewest hosts. With 0, hosts go away when nothing needs one and the first invocation, build or sandbox after that waits for a new host, which takes minutes when it needs a new KVM node. |
 | host.autoscaling.pollingInterval | int | `15` | Seconds between KEDA's reads of `/scaling`. |
 | host.autoscaling.scaleDownStabilizationSeconds | int | `300` | Seconds demand must stay low before hosts are removed. |
 | host.autoscaling.targetUtilization | int | `75` | Percent of each host to keep in use, by whichever of its slots, memory and vCPUs is busiest. Lower leaves more headroom for bursts and warm instances. |
