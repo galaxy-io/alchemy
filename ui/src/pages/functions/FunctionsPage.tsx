@@ -1,6 +1,6 @@
 import { type FC, type RefObject, useMemo } from "react";
 
-import { ArrowLeftIcon, CubeIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, FunctionIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import { useEndReached } from "@galaxy-io/dls/hooks/useEndReached";
@@ -59,7 +59,7 @@ const FunctionsPage: FC = () => {
     if (!functions.length) {
       return (
         <EmptyLayout
-          icon={CubeIcon}
+          icon={FunctionIcon}
           header="No functions yet"
           description="Build an image or handler with a typed contract that runs on demand"
           actions={

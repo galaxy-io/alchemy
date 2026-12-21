@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { ArrowLeftIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, TerminalIcon } from "@phosphor-icons/react";
 
 import Button from "@galaxy-io/dls/buttons/Button";
 import ErrorLayout from "@galaxy-io/dls/layout/ErrorLayout";
@@ -11,7 +11,7 @@ import { AlchemyPath, createAlchemyHref } from "@/module/paths";
 
 const SandboxNotFoundPage: FC = () => (
   <ErrorLayout
-    icon={TerminalWindowIcon}
+    icon={TerminalIcon}
     header="Sandbox not found"
     description="The sandbox you are looking for does not exist"
     actions={

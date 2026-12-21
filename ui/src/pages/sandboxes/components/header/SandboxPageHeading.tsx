@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { ArrowLeftIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, TerminalIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
@@ -30,7 +30,7 @@ const SandboxPageHeading: FC<SandboxPageHeadingProps> = ({ sandbox }) => (
       as={RouterLink}
     />
     <FlexItem shrink={0}>
-      <IconTile icon={TerminalWindowIcon} />
+      <IconTile icon={TerminalIcon} />
     </FlexItem>
     <FlexItem minWidth={0}>
       <Text as="h1" size={TextSize.HEADING_MD} weight={TextWeight.MEDIUM} lineClamp={1}>
