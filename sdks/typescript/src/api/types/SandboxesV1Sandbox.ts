@@ -39,4 +39,6 @@ export interface SandboxesV1Sandbox {
     updatedAt?: string | undefined;
     startedAt?: string | undefined;
     stoppedAt?: string | undefined;
+    /** idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never. */
+    idleTimeoutMs?: string | undefined;
 }

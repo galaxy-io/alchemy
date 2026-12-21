@@ -42,6 +42,7 @@ class RawSandboxesV1SandboxesserviceClient:
         disk_mib: typing.Optional[int] = OMIT,
         network: typing.Optional[FunctionsV1Network] = OMIT,
         env: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idle_timeout_ms: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[SandboxesV1CreateSandboxResponse]:
         """
@@ -65,6 +66,9 @@ class RawSandboxesV1SandboxesserviceClient:
 
         env : typing.Optional[typing.Dict[str, str]]
 
+        idle_timeout_ms : typing.Optional[str]
+            idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -85,6 +89,7 @@ class RawSandboxesV1SandboxesserviceClient:
                 "diskMib": disk_mib,
                 "network": network,
                 "env": env,
+                "idleTimeoutMs": idle_timeout_ms,
             },
             headers={
                 "content-type": "application/json",
@@ -554,6 +559,7 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
         disk_mib: typing.Optional[int] = OMIT,
         network: typing.Optional[FunctionsV1Network] = OMIT,
         env: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idle_timeout_ms: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[SandboxesV1CreateSandboxResponse]:
         """
@@ -577,6 +583,9 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
 
         env : typing.Optional[typing.Dict[str, str]]
 
+        idle_timeout_ms : typing.Optional[str]
+            idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -597,6 +606,7 @@ class AsyncRawSandboxesV1SandboxesserviceClient:
                 "diskMib": disk_mib,
                 "network": network,
                 "env": env,
+                "idleTimeoutMs": idle_timeout_ms,
             },
             headers={
                 "content-type": "application/json",
