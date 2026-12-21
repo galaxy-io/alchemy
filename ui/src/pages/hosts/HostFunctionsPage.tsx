@@ -5,7 +5,7 @@ import { CubeIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
-import Flex, { AlignItems, FlexDirection } from "@galaxy-io/dls/layout/Flex";
+import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import InfiniteTable from "@galaxy-io/dls/table/InfiniteTable";
 import Widget from "@galaxy-io/dls/widget/Widget";
@@ -73,53 +73,56 @@ const HostFunctionsPage: FC = () => {
       <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
         <HostFunctionsMetrics host={host} rows={rows} />
         <Widget
-          header="Function instances"
+          header="Cached images"
           isCollapsible
           defaultIsOpen
           isFlush
           gap={0}
           actions={
-            <Flex alignItems={AlignItems.CENTER} gap={8}>
-              <Chip
-                label={formatCount(visibleRows.length)}
-                variant={ChipVariant.TERTIARY}
-                size={ChipSize.SMALL}
-              />
-              <ToggleInput
-                ariaLabel="Activity"
-                size={ToggleInputSize.SMALL}
-                options={HOST_ACTIVITY_FILTER_OPTIONS}
-                value={activity}
-                onChange={handleActivityChange}
-              />
-            </Flex>
+            <Chip
+              label={formatCount(host.images.length)}
+              variant={ChipVariant.TERTIARY}
+              size={ChipSize.SMALL}
+            />
           }
         >
-          <InfiniteTable<HostsInstanceRow>
-            ariaLabel="Function instances"
-            columns={HOST_INSTANCES_TABLE_COLUMNS}
-            data={visibleRows}
-            getRowId={(row) => row.instance.id}
-            onRowClick={handleRowClick}
+          <InfiniteTable<HostImage>
+            ariaLabel="Cached images"
+            columns={HOST_IMAGES_TABLE_COLUMNS}
+            data={host.images}
+            getRowId={(image) => image.digest}
             emptyState={
-              <EmptyLayout size={EmptyLayoutSize.SMALL} icon={CubeIcon} header="No instances" />
+              <EmptyLayout
+                size={EmptyLayoutSize.SMALL}
+                icon={HardDrivesIcon}
+                header="No cached images"
+              />
             }
           />
         </Widget>
       </Flex>
-      <SectionHeader label="Cached images" count={host.images.length} />
-      <InfiniteTable<HostImage>
-        ariaLabel="Cached images"
-        className={TABLE_END_BORDER_CSS}
-        columns={HOST_IMAGES_TABLE_COLUMNS}
-        data={host.images}
-        getRowId={(image) => image.digest}
-        emptyState={
-          <EmptyLayout
-            size={EmptyLayoutSize.SMALL}
-            icon={HardDrivesIcon}
-            header="No cached images"
+      <SectionHeader
+        label="Function instances"
+        count={visibleRows.length}
+        actions={
+          <ToggleInput
+            ariaLabel="Activity"
+            size={ToggleInputSize.SMALL}
+            options={HOST_ACTIVITY_FILTER_OPTIONS}
+            value={activity}
+            onChange={handleActivityChange}
           />
+        }
+      />
+      <InfiniteTable<HostsInstanceRow>
+        ariaLabel="Function instances"
+        className={TABLE_END_BORDER_CSS}
+        columns={HOST_INSTANCES_TABLE_COLUMNS}
+        data={visibleRows}
+        getRowId={(row) => row.instance.id}
+        onRowClick={handleRowClick}
+        emptyState={
+          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={CubeIcon} header="No instances" />
         }
       />
     </ScrollArea>
