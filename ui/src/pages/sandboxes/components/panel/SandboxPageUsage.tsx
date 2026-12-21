@@ -136,7 +136,7 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
             valueDomain={{ min: 0, max: diskTotal }}
             valueFormatter={formatSandboxUsageBytes}
             labelFormatter={labelFormatter}
-            hasCategoryAxis
+            hasCategoryAxis={false}
             isLoading={isLoading}
           />
         </Flex>
