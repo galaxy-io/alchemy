@@ -1,7 +1,7 @@
 import { type FC, useRef } from "react";
 
 import { styled } from "@linaria/react";
-import { TerminalWindowIcon } from "@phosphor-icons/react";
+import { TerminalIcon } from "@phosphor-icons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { useStickToBottom } from "@galaxy-io/dls/hooks/useStickToBottom";
@@ -96,7 +96,7 @@ const InvocationLogs: FC<InvocationLogsProps> = ({
         {isEmpty ? (
           <EmptyLayout
             size={EmptyLayoutSize.SMALL}
-            icon={TerminalWindowIcon}
+            icon={TerminalIcon}
             header={isError ? "Failed to load logs" : "Nothing on stderr"}
           />
         ) : (

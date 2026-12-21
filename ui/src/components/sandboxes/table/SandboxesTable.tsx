@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { TerminalWindowIcon } from "@phosphor-icons/react";
+import { TerminalIcon } from "@phosphor-icons/react";
 
 import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
@@ -71,7 +71,7 @@ const SandboxesTable: FC<SandboxesTableProps> = ({
               onDelete={deleteConfirm.handleOpen}
             />
           )}
-          emptyState={<EmptyLayout icon={TerminalWindowIcon} header="No sandboxes" />}
+          emptyState={<EmptyLayout icon={TerminalIcon} header="No sandboxes" />}
         />
       </Flex>
       <SandboxDeleteDialog

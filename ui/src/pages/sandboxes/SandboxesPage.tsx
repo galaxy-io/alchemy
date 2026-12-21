@@ -1,11 +1,6 @@
 import { type FC, useMemo } from "react";
 
-import {
-  ArrowLeftIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  TerminalWindowIcon,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon, MagnifyingGlassIcon, PlusIcon, TerminalIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
@@ -46,7 +41,7 @@ const SandboxesPage: FC = () => {
     if (!sandboxes.length) {
       return (
         <EmptyLayout
-          icon={TerminalWindowIcon}
+          icon={TerminalIcon}
           header="No sandboxes yet"
           description="A microVM that stays up, keeps its disk and runs your commands"
           actions={

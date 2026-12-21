@@ -1,6 +1,6 @@
 import { type FC, useMemo } from "react";
 
-import { CubeIcon, HardDrivesIcon } from "@phosphor-icons/react";
+import { FunctionIcon, HardDrivesIcon } from "@phosphor-icons/react";
 
 import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
@@ -122,7 +122,7 @@ const HostFunctionsPage: FC = () => {
         getRowId={(row) => row.instance.id}
         onRowClick={handleRowClick}
         emptyState={
-          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={CubeIcon} header="No instances" />
+          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={FunctionIcon} header="No instances" />
         }
       />
     </ScrollArea>
