@@ -2085,6 +2085,14 @@ client.sandboxes_v1sandboxesservice.createsandbox(
 <dl>
 <dd>
 
+**idle_timeout_ms:** `typing.Optional[str]` — idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
     
 </dd>

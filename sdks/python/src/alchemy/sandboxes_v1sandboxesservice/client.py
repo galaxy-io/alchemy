@@ -47,6 +47,7 @@ class SandboxesV1SandboxesserviceClient:
         disk_mib: typing.Optional[int] = OMIT,
         network: typing.Optional[FunctionsV1Network] = OMIT,
         env: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idle_timeout_ms: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SandboxesV1CreateSandboxResponse:
         """
@@ -69,6 +70,9 @@ class SandboxesV1SandboxesserviceClient:
         network : typing.Optional[FunctionsV1Network]
 
         env : typing.Optional[typing.Dict[str, str]]
+
+        idle_timeout_ms : typing.Optional[str]
+            idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -98,6 +102,7 @@ class SandboxesV1SandboxesserviceClient:
             disk_mib=disk_mib,
             network=network,
             env=env,
+            idle_timeout_ms=idle_timeout_ms,
             request_options=request_options,
         )
         return _response.data
@@ -454,6 +459,7 @@ class AsyncSandboxesV1SandboxesserviceClient:
         disk_mib: typing.Optional[int] = OMIT,
         network: typing.Optional[FunctionsV1Network] = OMIT,
         env: typing.Optional[typing.Dict[str, str]] = OMIT,
+        idle_timeout_ms: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SandboxesV1CreateSandboxResponse:
         """
@@ -476,6 +482,9 @@ class AsyncSandboxesV1SandboxesserviceClient:
         network : typing.Optional[FunctionsV1Network]
 
         env : typing.Optional[typing.Dict[str, str]]
+
+        idle_timeout_ms : typing.Optional[str]
+            idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -513,6 +522,7 @@ class AsyncSandboxesV1SandboxesserviceClient:
             disk_mib=disk_mib,
             network=network,
             env=env,
+            idle_timeout_ms=idle_timeout_ms,
             request_options=request_options,
         )
         return _response.data

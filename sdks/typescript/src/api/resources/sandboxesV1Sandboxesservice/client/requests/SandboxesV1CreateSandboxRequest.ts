@@ -17,4 +17,6 @@ export interface SandboxesV1CreateSandboxRequest {
     diskMib?: number;
     network?: Alchemy.FunctionsV1Network;
     env?: Record<string, string>;
+    /** idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never. */
+    idleTimeoutMs?: string;
 }
