@@ -380,8 +380,13 @@ host:
     # -- Scale hosts with KEDA on slot demand: busy slots plus invocations
     # waiting for one, read from the server's `/scaling`. Requires KEDA.
     enabled: false
-    # -- Fewest hosts. Keep at least 1: a new KVM node takes minutes.
+    # -- Fewest hosts. With 0, hosts go away when nothing needs one and
+    # the first invocation, build or sandbox after that waits for a new
+    # host, which takes minutes when it needs a new KVM node.
     minReplicas: 1
+    # -- How long a build or a new sandbox waits for a host when none is up
+    # (`HOST_WAIT`). Only used when `minReplicas` is 0.
+    hostWait: 10m
     # -- Most hosts.
     maxReplicas: 10
     # -- Percent of each host to keep in use, by whichever of its slots,

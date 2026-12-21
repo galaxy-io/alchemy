@@ -264,7 +264,18 @@ func (s *Service) ListHosts(ctx context.Context, _ *connect.Request[functionsv1.
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&functionsv1.ListHostsResponse{Hosts: hosts}), nil
+	resp := &functionsv1.ListHostsResponse{Hosts: hosts}
+	if len(hosts) == 0 && s.cfg.HostWait > 0 {
+		resp.Demand = functionsv1.HostDemand_HOST_DEMAND_IDLE
+		scaling, err := s.Scaling(ctx)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeUnavailable, err)
+		}
+		if scaling.Demand > 0 {
+			resp.Demand = functionsv1.HostDemand_HOST_DEMAND_WAITING
+		}
+	}
+	return connect.NewResponse(resp), nil
 }
 
 // GetHost returns one live host by hostname, or the first when none is named.

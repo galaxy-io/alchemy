@@ -46,7 +46,7 @@ host:
 KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `pollingInterval` seconds.
 
 ```json JSON
-{"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "demand": 290, "keep": 3}
+{"hosts": 3, "slots": 96, "slotsInUse": 40, "waiting": 16, "sandboxes": 2, "builds": 0, "demand": 290, "keep": 3}
 ```
 
 | Field | Meaning |
@@ -56,6 +56,7 @@ KEDA's metrics-api scaler reads `GET /scaling` on the server's Service every `po
 | `slotsInUse` | Slots hosts last reported busy, sandboxes included |
 | `waiting` | Invocations queued that no host holds: never taken, or handed back |
 | `sandboxes` | Sandboxes starting and running |
+| `builds` | Versions building |
 | `demand` | The hosts wanted right now, in percent of one host |
 | `keep` | Hosts to keep: all of them while a sandbox runs, otherwise 0 |
 
@@ -86,7 +87,30 @@ They are removed one per minute once demand has stayed low for `scaleDownStabili
 
 A host that is told to stop takes no new invocations, releases its warm instances and gives in-flight invocations up to 40 seconds to finish before it cancels them. `host.terminationGracePeriodSeconds` (60) covers that. A canceled invocation retries if the function or call allows it.
 
-Keep `minReplicas` at 1 or more. A new KVM node takes minutes to come up, and with no host at all every call waits for it.
+### Scaling to zero
+
+With `minReplicas: 0`, the last host goes away once nothing needs one and no sandbox is running. Functions, versions and their history stay, since the server keeps them.
+
+```yaml YAML
+host:
+  autoscaling:
+    enabled: true
+    minReplicas: 0
+    hostWait: 10m
+```
+
+With no host up, an invocation waiting in the queue, a version building or a sandbox starting each set `demand` to at least 1, which brings one host up. What happens to each while it waits:
+
+| Work | While no host is up |
+|---|---|
+| Async invocation | Stays queued for up to `ASYNC_MAX_AGE` |
+| Sync invocation | Stays queued until the call's deadline, `INVOKE_DEADLINE` (5 minutes) unless the caller sets one |
+| Build | The version stays `building` for up to `hostWait`, then fails |
+| New sandbox | The sandbox stays `starting` for up to `hostWait`, then fails |
+
+A host starts in seconds on a KVM node with room. When the node pool is at zero too, the first host waits for a new node, which takes minutes. Set `hostWait` longer than a node takes to come up, and expect a sync call that arrives first to pass its deadline.
+
+A stopped sandbox does not keep a host. Its disk goes with the last host, and the sandbox is then lost. Keep `minReplicas` at 1 or more when stopped sandboxes must survive idle time.
 
 ## KVM nodes
 

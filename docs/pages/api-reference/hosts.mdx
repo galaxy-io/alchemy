@@ -49,6 +49,11 @@ Takes no fields. Returns every host that heartbeated within the last 10
 seconds, sorted by hostname. Hosts are shared by every tenant of the
 deployment, so the list is not tenant-scoped.
 
+Where hosts [scale to zero](/pages/deployment/autoscaling#scaling-to-zero),
+an empty list comes with `demand`: `HOST_DEMAND_IDLE` when nothing needs a
+host, and `HOST_DEMAND_WAITING` when an invocation, a build or a sandbox is
+waiting for one to come up.
+
 | `Host` field | Meaning |
 |---|---|
 | `hostname` | The host's name |
