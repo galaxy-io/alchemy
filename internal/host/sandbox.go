@@ -40,6 +40,7 @@ type liveSandbox struct {
 	instance driver.SandboxInstance
 	digest   string
 	err      error
+	metered  time.Time
 	// stopping guards gone, which is set once the instance is forgotten.
 	stopping sync.Mutex
 	gone     bool
@@ -149,6 +150,8 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	live.instance, live.digest, live.err = in, digest, err
 	if err != nil {
 		h.forgetLocked(spec.GetId(), live)
+	} else {
+		live.metered = time.Now()
 	}
 	h.mu.Unlock()
 	close(live.ready)
@@ -161,8 +164,25 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 // forgetLocked drops live from the host and frees its slot.
 func (h *Host) forgetLocked(id string, live *liveSandbox) {
 	if h.sandboxes[id] == live {
+		h.meterLocked(id, live, time.Now())
 		delete(h.sandboxes, id)
 		<-h.slots
+	}
+}
+
+func (h *Host) meterLocked(id string, live *liveSandbox, now time.Time) {
+	if live.metered.IsZero() {
+		return
+	}
+	h.metrics.SandboxRan(h.background, id, live.spec.GetVcpus(), live.spec.GetMemoryMib(), now.Sub(live.metered))
+	live.metered = now
+}
+
+func (h *Host) meterSandboxes(now time.Time) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for id, live := range h.sandboxes {
+		h.meterLocked(id, live, now)
 	}
 }
 

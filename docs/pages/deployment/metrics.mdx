@@ -48,6 +48,7 @@ and adds `_total` to counters, so a metric is queried like this.
 | `alchemy.invocation.input.size` | `By` | `alchemy_invocation_input_size_bytes_total` |
 | `alchemy.host.memory.committed` | `By` | `alchemy_host_memory_committed_bytes` |
 | `alchemy.queue.waiting` | `{invocation}` | `alchemy_queue_waiting` |
+| `alchemy.sandbox.vcpu_seconds` | `{vcpu_second}` | `alchemy_sandbox_vcpu_seconds_total` |
 
 A unit in braces, such as `{invocation}`, only names what is counted and adds
 nothing. Attribute keys get the same treatment: `alchemy.function.id` is the
@@ -83,6 +84,27 @@ An invocation whose host died while running it is not counted, unless the queue
 hands it to another host before its deadline. A synchronous invocation whose
 attempt failed, and whose retry was still queued at its deadline, is counted as
 `errored` by the host that drops it.
+
+## Usage
+
+What functions and sandboxes held, for metering. Each counter is the size of a
+microVM times the seconds it ran, so it counts what was reserved, not what
+was used.
+
+| Metric | Attributes | From | What it counts |
+| --- | --- | --- | --- |
+| `alchemy.function.vcpu_seconds`<br /><span className="gx-cell-note">Counter, `{vcpu_second}`</span> | `alchemy.function.id` | Host | vCPUs of the function's microVMs times the seconds they ran attempts |
+| `alchemy.function.gib_seconds`<br /><span className="gx-cell-note">Counter, `{gib_second}`</span> | `alchemy.function.id` | Host | GiB of memory of the function's microVMs times the seconds they ran attempts |
+| `alchemy.sandbox.vcpu_seconds`<br /><span className="gx-cell-note">Counter, `{vcpu_second}`</span> | `alchemy.sandbox.id` | Host | vCPUs of the sandbox times the seconds it ran |
+| `alchemy.sandbox.gib_seconds`<br /><span className="gx-cell-note">Counter, `{gib_second}`</span> | `alchemy.sandbox.id` | Host | GiB of memory of the sandbox times the seconds it ran |
+
+A function is counted for the time inside the function of every attempt that
+got a microVM, retries included. Cold starts and the time an instance stays
+warm between invocations are not counted.
+
+A sandbox is counted from when it is running until it stops, every few
+seconds while it runs. A stopped sandbox counts nothing. A host that dies
+loses what its sandboxes ran since metrics were last exported.
 
 ## Builds
 
@@ -155,6 +177,7 @@ the fleet's slots.
 | Attribute | Values |
 |---|---|
 | `alchemy.function.id` | The function's id |
+| `alchemy.sandbox.id` | The sandbox's id |
 | `alchemy.invocation.status` | `succeeded`, `failed`, `errored`, `rejected` or `canceled` |
 | `alchemy.invocation.mode` | `sync` or `async` |
 | `alchemy.start.kind` | `cold_boot`, `snapshot_restore` or `warm`, and `none` when no microVM was used |

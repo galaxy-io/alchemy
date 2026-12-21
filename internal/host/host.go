@@ -273,6 +273,7 @@ func (h *Host) Run(ctx context.Context) error {
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
 			h.expireSecrets(time.Now())
+			h.meterSandboxes(time.Now())
 			h.emitChanges(h.heartbeat())
 		case <-ctx.Done():
 			stopPulling()
