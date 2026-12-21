@@ -52,6 +52,10 @@ type Sandbox struct {
 	dir     string
 	// running holds the pids Exec waits on, which the reaper leaves alone.
 	running map[int]bool
+	// execs holds the pids of commands, which keep the sandbox in use.
+	execs map[int]bool
+	// lastUsed is when the sandbox was last used.
+	lastUsed time.Time
 	// shells holds the open terminal sessions, by id.
 	shells  map[string]*shell
 	reaping sync.Once
@@ -83,9 +87,14 @@ func (s *Sandbox) Mount(_ context.Context, req *connect.Request[supervisorv1.Mou
 	s.env = environ(env)
 	s.dir = req.Msg.GetWorkingDir()
 	s.running = make(map[int]bool)
+	s.execs = make(map[int]bool)
 	s.orphans = make(chan struct{}, 1)
 	s.mounted = true
-	s.reaping.Do(func() { go s.reap() })
+	s.lastUsed = time.Now()
+	s.reaping.Do(func() {
+		go s.reap()
+		go s.watchBusy()
+	})
 	return connect.NewResponse(&supervisorv1.MountResponse{}), nil
 }
 
@@ -174,13 +183,39 @@ func (s *Sandbox) start(ctx context.Context, msg *supervisorv1.ExecRequest, out 
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("could not run %s: %w", argv[0], err))
 	}
 	s.running[cmd.Process.Pid] = true
+	s.execs[cmd.Process.Pid] = true
 	return cmd, nil
+}
+
+// touch notes that the sandbox was just used.
+func (s *Sandbox) touch() {
+	s.mu.Lock()
+	s.touchLocked()
+	s.mu.Unlock()
+}
+
+// touchLocked leaves a stopped sandbox idle, so a stop that was cut off is retried.
+func (s *Sandbox) touchLocked() {
+	if !s.stopped {
+		s.lastUsed = time.Now()
+	}
+}
+
+// idleLocked is how long the sandbox has gone unused. A running command
+// keeps it in use, and an open terminal only while it is typed into.
+func (s *Sandbox) idleLocked() time.Duration {
+	if !s.mounted || len(s.execs) > 0 {
+		return 0
+	}
+	return time.Since(s.lastUsed)
 }
 
 // done forgets a command Exec has waited on and has the reaper look again.
 func (s *Sandbox) done(pid int) {
 	s.mu.Lock()
 	delete(s.running, pid)
+	delete(s.execs, pid)
+	s.touchLocked()
 	s.mu.Unlock()
 	select {
 	case s.orphans <- struct{}{}:
@@ -189,8 +224,13 @@ func (s *Sandbox) done(pid int) {
 }
 
 // Stop ends every process and flushes the disk. Later calls are refused.
-func (s *Sandbox) Stop(context.Context, *connect.Request[supervisorv1.StopRequest]) (*connect.Response[supervisorv1.StopResponse], error) {
+// With if_idle_ms it leaves a sandbox used more recently than that alone.
+func (s *Sandbox) Stop(_ context.Context, req *connect.Request[supervisorv1.StopRequest]) (*connect.Response[supervisorv1.StopResponse], error) {
 	s.mu.Lock()
+	if ms := req.Msg.GetIfIdleMs(); ms > 0 && !s.stopped && s.idleLocked().Milliseconds() < ms {
+		s.mu.Unlock()
+		return connect.NewResponse(&supervisorv1.StopResponse{Busy: true}), nil
+	}
 	s.stopped = true
 	pids := make([]int, 0, len(s.running))
 	for pid := range s.running {

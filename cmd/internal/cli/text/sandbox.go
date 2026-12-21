@@ -3,6 +3,7 @@ package text
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
@@ -55,11 +56,20 @@ func SandboxPairs(sandbox *sandboxesv1.Sandbox) [][2]string {
 		{"Memory", fmt.Sprintf("%d MiB", sandbox.GetResources().GetMemoryMib())},
 		{"Disk", fmt.Sprintf("%d MiB", sandbox.GetDiskMib())},
 		{"Network", orDash(word(sandbox.GetNetwork().String(), networkPrefix))},
+		{"Idle stop", idleStop(sandbox.GetIdleTimeoutMs())},
 		{"Host", orDash(sandbox.GetHost())},
 		{"Created", stamp(sandbox.GetCreatedAt())},
 		{"Started", stamp(sandbox.GetStartedAt())},
 		{"Stopped", stamp(sandbox.GetStoppedAt())},
 	}...)
+}
+
+// idleStop is a sandbox's idle timeout as a duration, or never.
+func idleStop(ms int64) string {
+	if ms <= 0 {
+		return "never"
+	}
+	return "after " + (time.Duration(ms) * time.Millisecond).String()
 }
 
 // Sandboxes renders one page of sandboxes on server.

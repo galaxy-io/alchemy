@@ -15,7 +15,7 @@ import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import MonoText from "@/components/MonoText";
 import RouterLink from "@/components/RouterLink";
-import { formatSandboxImage } from "@/components/sandboxes/utils";
+import { formatSandboxIdleStop, formatSandboxImage } from "@/components/sandboxes/utils";
 
 import SandboxPagePanelSection from "@/pages/sandboxes/components/panel/SandboxPagePanelSection";
 import SandboxPagePanelValue from "@/pages/sandboxes/components/panel/SandboxPagePanelValue";
@@ -65,6 +65,7 @@ const SandboxPagePanelDetails: FC<SandboxPagePanelDetailsProps> = ({ sandbox }) 
           ),
         },
         { label: "Outbound", value: SANDBOX_NETWORK_TO_LABEL_MAP[sandbox.network] },
+        { label: "Stop when idle", value: formatSandboxIdleStop(sandbox.idleTimeoutMs) },
         {
           label: "Resources",
           value: (

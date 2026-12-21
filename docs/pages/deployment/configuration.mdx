@@ -74,6 +74,7 @@ A product links only to the products that are set, and it sends people back only
 | `INVOKE_QUEUE_REPLICAS`<br /><span className="gx-cell-note">Chart `server.invoke.queueReplicas`</span> | `1` | NATS servers that keep each queued invocation |
 | `MAX_FUNCTION_CONCURRENCY`<br /><span className="gx-cell-note">Chart `server.invoke.maxConcurrency`</span> | `1000` | The highest `max_concurrency` a function may set. Hosts read it too and never lease more seats |
 | `MAX_SANDBOX_DISK_MIB`<br /><span className="gx-cell-note">Chart `server.sandboxes.maxDiskMiB`</span> | `10240` | The largest disk a new sandbox may ask for, in MiB. At least `64` |
+| `SANDBOX_IDLE_TIMEOUT`<br /><span className="gx-cell-note">Chart `server.sandboxes.idleTimeout`</span> | `15m` | How long a sandbox may be idle before it is stopped, with its disk kept, when it sets no timeout of its own. `0` never stops one. Otherwise at least `1m` |
 | `IDEMPOTENCY_WINDOW`<br /><span className="gx-cell-note">Chart `server.idempotencyWindow`</span> | `24h` | How long an idempotency key keeps a retry from running the function again |
 | `INVOCATION_STREAM_RETENTION`<br /><span className="gx-cell-note">Chart `server.invocationStream.retention`</span> | `24h` | How long NATS keeps an invocation record no server has written to PostgreSQL yet |
 | `INVOCATION_STREAM_REPLICAS`<br /><span className="gx-cell-note">Chart `server.invocationStream.replicas`</span> | `1` | NATS servers that keep each unwritten record |

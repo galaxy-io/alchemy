@@ -14,6 +14,7 @@ Every setting has a default, so `alchemy sandbox create` on its own works. Chang
 | Disk | 2 GiB | 10 GiB, set by `MAX_SANDBOX_DISK_MIB` | `--disk-mib N` |
 | Outbound access | Off | | `--egress` |
 | Environment | None | | `--env KEY=VALUE` |
+| Idle stop | After 15 minutes, set by `SANDBOX_IDLE_TIMEOUT` | | `--idle-timeout DURATION`, or `never` |
 
 ```sh Terminal
 alchemy sandbox create --name build \
