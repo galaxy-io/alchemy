@@ -59,6 +59,7 @@ if typing.TYPE_CHECKING:
     from .functions_v1get_version_request import FunctionsV1GetVersionRequest
     from .functions_v1get_version_response import FunctionsV1GetVersionResponse
     from .functions_v1host import FunctionsV1Host
+    from .functions_v1host_demand import FunctionsV1HostDemand
     from .functions_v1host_image import FunctionsV1HostImage
     from .functions_v1host_image_kind import FunctionsV1HostImageKind
     from .functions_v1instance import FunctionsV1Instance
@@ -189,6 +190,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FunctionsV1GetVersionRequest": ".functions_v1get_version_request",
     "FunctionsV1GetVersionResponse": ".functions_v1get_version_response",
     "FunctionsV1Host": ".functions_v1host",
+    "FunctionsV1HostDemand": ".functions_v1host_demand",
     "FunctionsV1HostImage": ".functions_v1host_image",
     "FunctionsV1HostImageKind": ".functions_v1host_image_kind",
     "FunctionsV1Instance": ".functions_v1instance",
@@ -343,6 +345,7 @@ __all__ = [
     "FunctionsV1GetVersionRequest",
     "FunctionsV1GetVersionResponse",
     "FunctionsV1Host",
+    "FunctionsV1HostDemand",
     "FunctionsV1HostImage",
     "FunctionsV1HostImageKind",
     "FunctionsV1Instance",
