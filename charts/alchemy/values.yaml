@@ -63,8 +63,8 @@ auth:
   # request in the default tenant.
   enabled: false
 
-  # -- Identity provider: `keycloak`, `zitadel` or `proxy`. `proxy` trusts
-  # identity headers from a gateway that signs people in.
+  # -- Identity provider: `keycloak`, `zitadel` or `proxy`. `proxy` verifies
+  # the assertion a gateway that signs people in sends with each call.
   type: keycloak
 
   bootstrap:
@@ -118,9 +118,38 @@ auth:
     pat: ""
 
   proxy:
-    # -- The one gateway tenant this deployment serves (`AUTH_PROXY_TENANT`).
-    # Empty accepts any tenant the gateway names.
+    # -- Issuer of the gateway's signed assertions (`AUTH_ISSUER`). Must equal
+    # their `iss` claim.
+    # @default -- required when `auth.type=proxy`
+    issuer: ""
+    # -- The gateway's signing keys as a JSON Web Key Set URL
+    # (`AUTH_PROXY_JWKS_URL`).
+    # @default -- required when `auth.type=proxy`
+    jwksUrl: ""
+    # -- Audience every assertion must carry (`AUTH_PROXY_AUDIENCE`).
+    audience: alchemy
+    # -- The one tenant this deployment serves (`AUTH_PROXY_TENANT`).
+    # Assertions for any other tenant are refused. Empty serves every tenant
+    # an assertion names.
     tenant: ""
+    # -- Require each assertion to name the procedure it is used for
+    # (`AUTH_PROXY_PROCEDURES`).
+    procedures: true
+    services:
+      # -- Issuer of the tokens workloads present when they call directly,
+      # past the gateway, such as the cluster's OIDC issuer
+      # (`AUTH_PROXY_SERVICES_ISSUER`). Needs `auth.proxy.tenant`. Empty allows
+      # no direct callers.
+      issuer: ""
+      # -- That issuer's signing keys as a JSON Web Key Set URL
+      # (`AUTH_PROXY_SERVICES_JWKS_URL`).
+      # @default -- required with `auth.proxy.services.issuer`
+      jwksUrl: ""
+      # -- Token subjects allowed to call, such as
+      # `system:serviceaccount:<namespace>:<name>`, stored comma-separated as
+      # `AUTH_PROXY_SERVICES_ALLOWED`.
+      # @default -- required with `auth.proxy.services.issuer`
+      allowed: []
 
 persistence:
   # -- Run database migrations as a hook Job: pre-install/pre-upgrade when

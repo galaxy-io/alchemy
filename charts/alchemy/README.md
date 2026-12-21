@@ -310,8 +310,15 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | auth.keycloak.clientId | string | `"alchemy"` | Alchemy's confidential client (`AUTH_CLIENT_ID`). |
 | auth.keycloak.clientSecret | string | `""` | The client's secret, kept in the chart-created Secret as `AUTH_CLIENT_SECRET`. With `existingSecret`, supply it there. |
 | auth.keycloak.issuer | string | required when `auth.type=keycloak` | Realm URL, `https://<host>/realms/<realm>` (`AUTH_ISSUER`). Must match what the realm advertises. Keycloak 26 or newer. |
-| auth.proxy.tenant | string | `""` | The one gateway tenant this deployment serves (`AUTH_PROXY_TENANT`). Empty accepts any tenant the gateway names. |
-| auth.type | string | `"keycloak"` | Identity provider: `keycloak`, `zitadel` or `proxy`. `proxy` trusts identity headers from a gateway that signs people in. |
+| auth.proxy.audience | string | `"alchemy"` | Audience every assertion must carry (`AUTH_PROXY_AUDIENCE`). |
+| auth.proxy.issuer | string | required when `auth.type=proxy` | Issuer of the gateway's signed assertions (`AUTH_ISSUER`). Must equal their `iss` claim. |
+| auth.proxy.jwksUrl | string | required when `auth.type=proxy` | The gateway's signing keys as a JSON Web Key Set URL (`AUTH_PROXY_JWKS_URL`). |
+| auth.proxy.procedures | bool | `true` | Require each assertion to name the procedure it is used for (`AUTH_PROXY_PROCEDURES`). |
+| auth.proxy.services.allowed | list | required with `auth.proxy.services.issuer` | Token subjects allowed to call, such as `system:serviceaccount:<namespace>:<name>`, stored comma-separated as `AUTH_PROXY_SERVICES_ALLOWED`. |
+| auth.proxy.services.issuer | string | `""` | Issuer of the tokens workloads present when they call directly, past the gateway, such as the cluster's OIDC issuer (`AUTH_PROXY_SERVICES_ISSUER`). Needs `auth.proxy.tenant`. Empty allows no direct callers. |
+| auth.proxy.services.jwksUrl | string | required with `auth.proxy.services.issuer` | That issuer's signing keys as a JSON Web Key Set URL (`AUTH_PROXY_SERVICES_JWKS_URL`). |
+| auth.proxy.tenant | string | `""` | The one tenant this deployment serves (`AUTH_PROXY_TENANT`). Assertions for any other tenant are refused. Empty serves every tenant an assertion names. |
+| auth.type | string | `"keycloak"` | Identity provider: `keycloak`, `zitadel` or `proxy`. `proxy` verifies the assertion a gateway that signs people in sends with each call. |
 | auth.uiOrigin | string | `""` | Origin the UI is served from (`AUTH_UI_ORIGIN`), normally the ingress host. An https origin marks the session cookie Secure. |
 | auth.zitadel.issuer | string | required when `auth.type=zitadel` | Zitadel base URL (`AUTH_ISSUER`). Must equal the issuer Zitadel advertises. |
 | auth.zitadel.pat | string | `""` | Machine-user personal access token with instance rights, kept in the chart-created Secret as `AUTH_PAT`. With `existingSecret`, supply it there. |

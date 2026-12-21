@@ -89,7 +89,7 @@ migrate:
 server mode="": migrate
     #!/usr/bin/env bash
     set -euo pipefail
-    # the compose providers, which the server sets up on boot; proxy needs only AUTH_PROXY_TENANT, from the env
+    # the compose providers, which the server sets up on boot. proxy takes its gateway (AUTH_ISSUER, AUTH_PROXY_JWKS_URL) from the env
     case "{{ mode }}" in
       zitadel)
         export AUTH_ISSUER="${AUTH_ISSUER:-http://localhost:8301}" \
@@ -102,6 +102,8 @@ server mode="": migrate
           AUTH_ADMIN_USERNAME="${AUTH_ADMIN_USERNAME:-admin}" \
           AUTH_ADMIN_PASSWORD="${AUTH_ADMIN_PASSWORD:-admin}" \
           AUTH_UI_ORIGIN="${AUTH_UI_ORIGIN:-http://localhost:5174}" ;;
+      proxy)
+        export AUTH_PROXY_AUDIENCE="${AUTH_PROXY_AUDIENCE:-alchemy}" ;;
     esac
     PERSISTENCE_DSN="${PERSISTENCE_DSN:-postgresql://alchemy:alchemy@localhost:5435/alchemy?sslmode=disable}" \
     NATS_URL="${NATS_URL:-nats://localhost:4223}" \

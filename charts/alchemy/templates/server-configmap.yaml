@@ -87,8 +87,18 @@ data:
   {{- else if eq .Values.auth.type "zitadel" }}
   AUTH_ISSUER: {{ required "auth.zitadel.issuer is required for zitadel" .Values.auth.zitadel.issuer | quote }}
   {{- else if eq .Values.auth.type "proxy" }}
+  AUTH_ISSUER: {{ required "auth.proxy.issuer is required for proxy" .Values.auth.proxy.issuer | quote }}
+  AUTH_PROXY_JWKS_URL: {{ required "auth.proxy.jwksUrl is required for proxy" .Values.auth.proxy.jwksUrl | quote }}
+  AUTH_PROXY_AUDIENCE: {{ required "auth.proxy.audience is required for proxy" .Values.auth.proxy.audience | quote }}
   {{- with .Values.auth.proxy.tenant }}
   AUTH_PROXY_TENANT: {{ . | quote }}
+  {{- end }}
+  AUTH_PROXY_PROCEDURES: {{ .Values.auth.proxy.procedures | quote }}
+  {{- with .Values.auth.proxy.services.issuer }}
+  {{- $_ := required "auth.proxy.tenant is required with auth.proxy.services.issuer" $.Values.auth.proxy.tenant }}
+  AUTH_PROXY_SERVICES_ISSUER: {{ . | quote }}
+  AUTH_PROXY_SERVICES_JWKS_URL: {{ required "auth.proxy.services.jwksUrl is required with auth.proxy.services.issuer" $.Values.auth.proxy.services.jwksUrl | quote }}
+  AUTH_PROXY_SERVICES_ALLOWED: {{ required "auth.proxy.services.allowed is required with auth.proxy.services.issuer" (join "," $.Values.auth.proxy.services.allowed) | quote }}
   {{- end }}
   {{- else }}
   {{- fail (printf "auth.type %q is not one of: keycloak, zitadel, proxy" .Values.auth.type) }}
