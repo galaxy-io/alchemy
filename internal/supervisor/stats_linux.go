@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -21,17 +23,39 @@ const (
 	statIOWait  = 4
 	// statCPUFields leaves out guest time, which user time already counts.
 	statCPUFields = 8
+	// busyPoll is how often the guest's CPU use is read for idleness.
+	busyPoll = 10 * time.Second
+	// busyCPUs is the CPU use, in CPUs, that keeps a sandbox in use.
+	busyCPUs = 0.05
 )
 
-// cpuLast is the reading the next cpu usage is measured from.
-var cpuLast struct {
+// cpuMeter measures CPU use between its own readings.
+type cpuMeter struct {
 	sync.Mutex
 	busy, total uint64
 }
 
+// statsCPU is the meter Stats reads.
+var statsCPU cpuMeter
+
+// watchBusy counts a busy guest as used, so work no call waits on keeps
+// the sandbox up. It runs as init only.
+func (s *Sandbox) watchBusy() {
+	if os.Getpid() != initPID {
+		return
+	}
+	var meter cpuMeter
+	for range time.Tick(busyPoll) {
+		usage, err := meter.usage()
+		if err == nil && usage*float64(runtime.NumCPU()) >= busyCPUs {
+			s.touch()
+		}
+	}
+}
+
 // readStats reads what the guest uses from /proc and the root filesystem.
 func readStats() (*supervisorv1.StatsResponse, error) {
-	usage, err := cpuUsage()
+	usage, err := statsCPU.usage()
 	if err != nil {
 		return nil, err
 	}
@@ -53,9 +77,9 @@ func readStats() (*supervisorv1.StatsResponse, error) {
 	}, nil
 }
 
-// cpuUsage is the share of every CPU that was busy since the last call, or
+// usage is the share of every CPU that was busy since the last call, or
 // since boot on the first.
-func cpuUsage() (float64, error) {
+func (m *cpuMeter) usage() (float64, error) {
 	data, err := os.ReadFile("/proc/stat")
 	if err != nil {
 		return 0, err
@@ -76,10 +100,10 @@ func cpuUsage() (float64, error) {
 			busy += n
 		}
 	}
-	cpuLast.Lock()
-	defer cpuLast.Unlock()
-	elapsed, used := total-cpuLast.total, busy-cpuLast.busy
-	cpuLast.busy, cpuLast.total = busy, total
+	m.Lock()
+	defer m.Unlock()
+	elapsed, used := total-m.total, busy-m.busy
+	m.busy, m.total = busy, total
 	if elapsed == 0 || used > elapsed {
 		return 0, nil
 	}

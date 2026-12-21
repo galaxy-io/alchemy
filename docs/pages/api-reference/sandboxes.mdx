@@ -43,6 +43,7 @@ curl -s localhost:8780/sandboxes.v1.SandboxesService/CreateSandbox \
 | `disk_mib` | 2048 | The most the sandbox may write on top of its image, from 64 to `MAX_SANDBOX_DISK_MIB` (10240 by default) |
 | `network` | `NETWORK_NONE` | `NETWORK_EGRESS` lets it reach the internet |
 | `env` | | Variables added for every command. Not for secrets |
+| `idle_timeout_ms` | `SANDBOX_IDLE_TIMEOUT` (15 minutes by default) | Stops the sandbox once it has been idle this long, and keeps its disk. At least 60000. Negative never stops it |
 
 A first start on a host pulls the image, so it can take a while. Poll `GetSandbox` until `status` is `RUNNING`. A sandbox that does not start is kept as `FAILED`, with the reason in `status_message`.
 

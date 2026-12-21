@@ -362,7 +362,9 @@ func (*ExecResponse_Stderr) isExecResponse_Event() {}
 func (*ExecResponse_Result) isExecResponse_Event() {}
 
 type StopRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// if_idle_ms stops the sandbox only when it has been idle this long. Zero stops it either way.
+	IfIdleMs      int64 `protobuf:"varint,1,opt,name=if_idle_ms,json=ifIdleMs,proto3" json:"if_idle_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -397,8 +399,17 @@ func (*StopRequest) Descriptor() ([]byte, []int) {
 	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{5}
 }
 
+func (x *StopRequest) GetIfIdleMs() int64 {
+	if x != nil {
+		return x.IfIdleMs
+	}
+	return 0
+}
+
 type StopResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// busy is set when if_idle_ms kept a sandbox in use running.
+	Busy          bool `protobuf:"varint,1,opt,name=busy,proto3" json:"busy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -431,6 +442,13 @@ func (x *StopResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use StopResponse.ProtoReflect.Descriptor instead.
 func (*StopResponse) Descriptor() ([]byte, []int) {
 	return file_supervisor_v1_sandbox_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *StopResponse) GetBusy() bool {
+	if x != nil {
+		return x.Busy
+	}
+	return false
 }
 
 // OpenShellRequest starts a process on a terminal of its own.
@@ -896,8 +914,10 @@ type StatsResponse struct {
 	// disk is the root filesystem.
 	DiskUsedBytes  uint64 `protobuf:"varint,4,opt,name=disk_used_bytes,json=diskUsedBytes,proto3" json:"disk_used_bytes,omitempty"`
 	DiskTotalBytes uint64 `protobuf:"varint,5,opt,name=disk_total_bytes,json=diskTotalBytes,proto3" json:"disk_total_bytes,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// idle_ms is how long the sandbox has gone unused: no command running, nothing typed and the guest's CPUs quiet.
+	IdleMs        int64 `protobuf:"varint,6,opt,name=idle_ms,json=idleMs,proto3" json:"idle_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StatsResponse) Reset() {
@@ -965,6 +985,13 @@ func (x *StatsResponse) GetDiskTotalBytes() uint64 {
 	return 0
 }
 
+func (x *StatsResponse) GetIdleMs() int64 {
+	if x != nil {
+		return x.IdleMs
+	}
+	return 0
+}
+
 var File_supervisor_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_sandbox_proto_rawDesc = "" +
@@ -1000,9 +1027,12 @@ const file_supervisor_v1_sandbox_proto_rawDesc = "" +
 	"\x06stdout\x18\x01 \x01(\fH\x00R\x06stdout\x12\x18\n" +
 	"\x06stderr\x18\x02 \x01(\fH\x00R\x06stderr\x123\n" +
 	"\x06result\x18\x03 \x01(\v2\x19.supervisor.v1.ExecResultH\x00R\x06resultB\a\n" +
-	"\x05event\"\r\n" +
-	"\vStopRequest\"\x0e\n" +
-	"\fStopResponse\"\xf7\x01\n" +
+	"\x05event\"+\n" +
+	"\vStopRequest\x12\x1c\n" +
+	"\n" +
+	"if_idle_ms\x18\x01 \x01(\x03R\bifIdleMs\"\"\n" +
+	"\fStopResponse\x12\x12\n" +
+	"\x04busy\x18\x01 \x01(\bR\x04busy\"\xf7\x01\n" +
 	"\x10OpenShellRequest\x12\x12\n" +
 	"\x04argv\x18\x01 \x03(\tR\x04argv\x12:\n" +
 	"\x03env\x18\x02 \x03(\v2(.supervisor.v1.OpenShellRequest.EnvEntryR\x03env\x12\x1f\n" +
@@ -1033,13 +1063,14 @@ const file_supervisor_v1_sandbox_proto_rawDesc = "" +
 	"\x04rows\x18\x02 \x01(\rR\x04rows\x12\x12\n" +
 	"\x04cols\x18\x03 \x01(\rR\x04cols\"\x15\n" +
 	"\x13ResizeShellResponse\"\x0e\n" +
-	"\fStatsRequest\"\xd8\x01\n" +
+	"\fStatsRequest\"\xf1\x01\n" +
 	"\rStatsResponse\x12\x1b\n" +
 	"\tcpu_usage\x18\x01 \x01(\x01R\bcpuUsage\x12*\n" +
 	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytes\x12,\n" +
 	"\x12memory_total_bytes\x18\x03 \x01(\x04R\x10memoryTotalBytes\x12&\n" +
 	"\x0fdisk_used_bytes\x18\x04 \x01(\x04R\rdiskUsedBytes\x12(\n" +
-	"\x10disk_total_bytes\x18\x05 \x01(\x04R\x0ediskTotalBytesB\xb3\x01\n" +
+	"\x10disk_total_bytes\x18\x05 \x01(\x04R\x0ediskTotalBytes\x12\x17\n" +
+	"\aidle_ms\x18\x06 \x01(\x03R\x06idleMsB\xb3\x01\n" +
 	"\x11com.supervisor.v1B\fSandboxProtoP\x01Z;github.com/galaxy-io/alchemy/api/supervisor/v1;supervisorv1\xa2\x02\x03SXX\xaa\x02\rSupervisor.V1\xca\x02\rSupervisor\\V1\xe2\x02\x19Supervisor\\V1\\GPBMetadata\xea\x02\x0eSupervisor::V1b\x06proto3"
 
 var (

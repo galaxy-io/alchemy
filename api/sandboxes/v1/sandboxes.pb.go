@@ -111,11 +111,13 @@ type Sandbox struct {
 	Status        SandboxStatus     `protobuf:"varint,10,opt,name=status,proto3,enum=sandboxes.v1.SandboxStatus" json:"status,omitempty"`
 	StatusMessage string            `protobuf:"bytes,11,opt,name=status_message,json=statusMessage,proto3" json:"status_message,omitempty"`
 	// host holds the disk, and the microVM while the sandbox runs.
-	Host          string `protobuf:"bytes,12,opt,name=host,proto3" json:"host,omitempty"`
-	CreatedAt     int64  `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64  `protobuf:"varint,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	StartedAt     int64  `protobuf:"varint,15,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	StoppedAt     int64  `protobuf:"varint,16,opt,name=stopped_at,json=stoppedAt,proto3" json:"stopped_at,omitempty"`
+	Host      string `protobuf:"bytes,12,opt,name=host,proto3" json:"host,omitempty"`
+	CreatedAt int64  `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt int64  `protobuf:"varint,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	StartedAt int64  `protobuf:"varint,15,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	StoppedAt int64  `protobuf:"varint,16,opt,name=stopped_at,json=stoppedAt,proto3" json:"stopped_at,omitempty"`
+	// idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.
+	IdleTimeoutMs int64 `protobuf:"varint,17,opt,name=idle_timeout_ms,json=idleTimeoutMs,proto3" json:"idle_timeout_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -262,17 +264,26 @@ func (x *Sandbox) GetStoppedAt() int64 {
 	return 0
 }
 
-// CreateSandboxRequest makes a sandbox and starts it. Zero resources and
-// disk_mib take the server defaults, an empty image the default sandbox
-// image, and an unspecified network none.
+func (x *Sandbox) GetIdleTimeoutMs() int64 {
+	if x != nil {
+		return x.IdleTimeoutMs
+	}
+	return 0
+}
+
+// CreateSandboxRequest makes a sandbox and starts it. Zero resources,
+// disk_mib and idle_timeout_ms take the server defaults, an empty image the
+// default sandbox image, and an unspecified network none.
 type CreateSandboxRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Image         string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
-	Resources     *v1.Resources          `protobuf:"bytes,3,opt,name=resources,proto3" json:"resources,omitempty"`
-	DiskMib       uint32                 `protobuf:"varint,4,opt,name=disk_mib,json=diskMib,proto3" json:"disk_mib,omitempty"`
-	Network       v1.Network             `protobuf:"varint,5,opt,name=network,proto3,enum=functions.v1.Network" json:"network,omitempty"`
-	Env           map[string]string      `protobuf:"bytes,6,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Name      string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Image     string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	Resources *v1.Resources          `protobuf:"bytes,3,opt,name=resources,proto3" json:"resources,omitempty"`
+	DiskMib   uint32                 `protobuf:"varint,4,opt,name=disk_mib,json=diskMib,proto3" json:"disk_mib,omitempty"`
+	Network   v1.Network             `protobuf:"varint,5,opt,name=network,proto3,enum=functions.v1.Network" json:"network,omitempty"`
+	Env       map[string]string      `protobuf:"bytes,6,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
+	IdleTimeoutMs int64 `protobuf:"varint,7,opt,name=idle_timeout_ms,json=idleTimeoutMs,proto3" json:"idle_timeout_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -347,6 +358,13 @@ func (x *CreateSandboxRequest) GetEnv() map[string]string {
 		return x.Env
 	}
 	return nil
+}
+
+func (x *CreateSandboxRequest) GetIdleTimeoutMs() int64 {
+	if x != nil {
+		return x.IdleTimeoutMs
+	}
+	return 0
 }
 
 // CreateSandboxResponse carries the sandbox while it is STARTING. Poll
@@ -1544,7 +1562,7 @@ var File_sandboxes_v1_sandboxes_proto protoreflect.FileDescriptor
 
 const file_sandboxes_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
-	"\x1csandboxes/v1/sandboxes.proto\x12\fsandboxes.v1\x1a\x19functions/v1/common.proto\x1a\x1dfunctions/v1/pagination.proto\"\xdc\x04\n" +
+	"\x1csandboxes/v1/sandboxes.proto\x12\fsandboxes.v1\x1a\x19functions/v1/common.proto\x1a\x1dfunctions/v1/pagination.proto\"\x84\x05\n" +
 	"\aSandbox\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
@@ -1566,17 +1584,19 @@ const file_sandboxes_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"started_at\x18\x0f \x01(\x03R\tstartedAt\x12\x1d\n" +
 	"\n" +
-	"stopped_at\x18\x10 \x01(\x03R\tstoppedAt\x1a6\n" +
+	"stopped_at\x18\x10 \x01(\x03R\tstoppedAt\x12&\n" +
+	"\x0fidle_timeout_ms\x18\x11 \x01(\x03R\ridleTimeoutMs\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xba\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xe2\x02\n" +
 	"\x14CreateSandboxRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x125\n" +
 	"\tresources\x18\x03 \x01(\v2\x17.functions.v1.ResourcesR\tresources\x12\x19\n" +
 	"\bdisk_mib\x18\x04 \x01(\rR\adiskMib\x12/\n" +
 	"\anetwork\x18\x05 \x01(\x0e2\x15.functions.v1.NetworkR\anetwork\x12=\n" +
-	"\x03env\x18\x06 \x03(\v2+.sandboxes.v1.CreateSandboxRequest.EnvEntryR\x03env\x1a6\n" +
+	"\x03env\x18\x06 \x03(\v2+.sandboxes.v1.CreateSandboxRequest.EnvEntryR\x03env\x12&\n" +
+	"\x0fidle_timeout_ms\x18\a \x01(\x03R\ridleTimeoutMs\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"H\n" +

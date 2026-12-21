@@ -178,6 +178,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | server.podDisruptionBudget.minAvailable | int | `1` | Server pods that must stay up through voluntary disruptions such as node drains. With one replica a drain waits for it, so the budget only applies when there is more than one replica or autoscaling is on. |
 | server.replicas | int | `1` | Number of server replicas when `server.autoscaling.enabled` is false. Any replica serves any request. |
 | server.resources | object | `{}` (See [values.yaml]) | Server resource requests and limits. |
+| server.sandboxes.idleTimeout | string | `"15m"` | How long a sandbox may be idle before it is stopped, with its disk kept, when it sets no timeout of its own (`SANDBOX_IDLE_TIMEOUT`). `0` never stops one. |
 | server.sandboxes.maxDiskMiB | int | `10240` | The largest disk a new sandbox may ask for, in MiB (`MAX_SANDBOX_DISK_MIB`). |
 | server.service.annotations | object | `{}` | Annotations for the Service, e.g. cloud load balancer settings. |
 | server.service.internalPort | int | `8781` | Port for `/scaling` and `/healthz` (`INTERNAL_ADDR`), on its own ClusterIP Service, `<release>-server-internal`, whatever `type` is. |

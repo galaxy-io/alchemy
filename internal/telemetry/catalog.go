@@ -10,6 +10,7 @@ import (
 
 const (
 	attrFunction           = "alchemy.function.id"
+	attrSandbox            = "alchemy.sandbox.id"
 	attrInvocationStatus   = "alchemy.invocation.status"
 	attrInvocationMode     = "alchemy.invocation.mode"
 	attrStartKind          = "alchemy.start.kind"
@@ -38,6 +39,8 @@ const (
 	unitVersions    = "{version}"
 	unitSlots       = "{slot}"
 	unitImages      = "{image}"
+	unitVCPUSeconds = "{vcpu_second}"
+	unitGiBSeconds  = "{gib_second}"
 )
 
 const (
@@ -50,6 +53,8 @@ const (
 	statusFailed = "failed"
 
 	queueDepthTimeout = 5 * time.Second
+
+	mibPerGiB = 1024
 )
 
 // Part is a part of Alchemy that records counters of its own.
@@ -125,6 +130,11 @@ var (
 	callDuration    = duration("alchemy.invoke.duration", "How long a caller waited for a synchronous invocation.", phaseBuckets, attrFunction, attrInvocationStatus)
 	replays         = counter("alchemy.invoke.replays", unitCalls, "Calls answered with an earlier invocation's result by idempotency key.", attrFunction)
 
+	functionVCPUSeconds = counter("alchemy.function.vcpu_seconds", unitVCPUSeconds, "vCPUs of a function's microVMs times the seconds they ran attempts.", attrFunction)
+	functionGiBSeconds  = counter("alchemy.function.gib_seconds", unitGiBSeconds, "GiB of memory of a function's microVMs times the seconds they ran attempts.", attrFunction)
+	sandboxVCPUSeconds  = counter("alchemy.sandbox.vcpu_seconds", unitVCPUSeconds, "vCPUs of a sandbox times the seconds it ran.", attrSandbox)
+	sandboxGiBSeconds   = counter("alchemy.sandbox.gib_seconds", unitGiBSeconds, "GiB of memory of a sandbox times the seconds it ran.", attrSandbox)
+
 	builds        = counter("alchemy.function.builds", unitBuilds, "Function version builds that ended.", attrFunction, attrBuildStatus, attrRuntime, attrErrorType)
 	buildDuration = duration("alchemy.function.build.duration", "How long a function version build took.", buildBuckets, attrBuildStatus, attrRuntime)
 	buildResumes  = counter("alchemy.function.build.resumes", unitBuilds, "Builds taken over from a server that left them.")
@@ -174,6 +184,8 @@ type Set struct {
 	hostBuildDuration        Histogram
 
 	instanceStarts, warmEvictions, versionEvictions Counter
+
+	functionVCPUSeconds, functionGiBSeconds, sandboxVCPUSeconds, sandboxGiBSeconds Counter
 }
 
 // New binds every counter and histogram to an instrument of b. Gauges are
@@ -209,6 +221,11 @@ func New(b Backend) *Set {
 		instanceStarts:   b.Counter(instanceStarts),
 		warmEvictions:    b.Counter(warmEvictions),
 		versionEvictions: b.Counter(versionEvictions),
+
+		functionVCPUSeconds: b.Counter(functionVCPUSeconds),
+		functionGiBSeconds:  b.Counter(functionGiBSeconds),
+		sandboxVCPUSeconds:  b.Counter(sandboxVCPUSeconds),
+		sandboxGiBSeconds:   b.Counter(sandboxGiBSeconds),
 	}
 }
 
@@ -401,6 +418,25 @@ func (s *Set) VersionEvicted(ctx context.Context) {
 	if s != nil {
 		s.versionEvictions.Add(ctx, 1)
 	}
+}
+
+// FunctionRan counts the vCPUs and memory an attempt's microVM held for as
+// long as the function ran.
+func (s *Set) FunctionRan(ctx context.Context, functionID string, vcpus, memoryMiB uint32, ran time.Duration) {
+	if s == nil {
+		return
+	}
+	s.functionVCPUSeconds.Add(ctx, float64(vcpus)*ran.Seconds(), functionID)
+	s.functionGiBSeconds.Add(ctx, float64(memoryMiB)/mibPerGiB*ran.Seconds(), functionID)
+}
+
+// SandboxRan counts the vCPUs and memory a sandbox held for as long as it ran.
+func (s *Set) SandboxRan(ctx context.Context, sandboxID string, vcpus, memoryMiB uint32, ran time.Duration) {
+	if s == nil {
+		return
+	}
+	s.sandboxVCPUSeconds.Add(ctx, float64(vcpus)*ran.Seconds(), sandboxID)
+	s.sandboxGiBSeconds.Add(ctx, float64(memoryMiB)/mibPerGiB*ran.Seconds(), sandboxID)
 }
 
 // WatchQueue reports the invoke queue's depth, as depth reads it, each time

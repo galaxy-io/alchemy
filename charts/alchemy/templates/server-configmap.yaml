@@ -28,6 +28,7 @@ data:
   RETRY_BACKOFF_MAX: {{ .Values.server.invoke.retryBackoffMax | quote }}
   # Sandboxes
   MAX_SANDBOX_DISK_MIB: {{ int64 .Values.server.sandboxes.maxDiskMiB | quote }}
+  SANDBOX_IDLE_TIMEOUT: {{ .Values.server.sandboxes.idleTimeout | quote }}
   # Observability
   LOG_LEVEL: {{ .Values.server.logLevel | quote }}
   LOG_FORMAT: {{ .Values.server.logFormat | quote }}

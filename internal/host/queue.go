@@ -206,6 +206,10 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat
 		var retry bool
 		resp, rec, retry = h.invoke(h.background, req)
 		done()
+		if rec.GetStartedAt() != 0 {
+			ran := time.Duration(rec.GetStats().GetRunUs()) * time.Microsecond
+			h.metrics.FunctionRan(ctx, inv.GetFunctionId(), req.GetArtifact().GetVcpus(), req.GetArtifact().GetMemoryMib(), ran)
+		}
 		// A host with no room hands the invocation on without an attempt.
 		// Any other reason not to run it is a failed attempt, which waits
 		// out its backoff rather than circle the hosts.

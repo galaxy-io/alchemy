@@ -49,11 +49,13 @@ message Sandbox {
   int64 updated_at = 14;
   int64 started_at = 15;
   int64 stopped_at = 16;
+  // idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.
+  int64 idle_timeout_ms = 17;
 }
 
-// CreateSandboxRequest makes a sandbox and starts it. Zero resources and
-// disk_mib take the server defaults, an empty image the default sandbox
-// image, and an unspecified network none.
+// CreateSandboxRequest makes a sandbox and starts it. Zero resources,
+// disk_mib and idle_timeout_ms take the server defaults, an empty image the
+// default sandbox image, and an unspecified network none.
 message CreateSandboxRequest {
   string name = 1;
   string image = 2;
@@ -61,6 +63,8 @@ message CreateSandboxRequest {
   uint32 disk_mib = 4;
   functions.v1.Network network = 5;
   map<string, string> env = 6;
+  // idle_timeout_ms stops the sandbox once it has been idle this long. Negative is never.
+  int64 idle_timeout_ms = 7;
 }
 
 // CreateSandboxResponse carries the sandbox while it is STARTING. Poll

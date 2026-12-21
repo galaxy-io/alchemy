@@ -94,7 +94,7 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 		return
 	}
 	if row.Status == sqlcgen.SandboxStatusRunning && !runs && now.Sub(row.UpdatedAt.Time) > sandboxUnlistedGrace {
-		stopped, err := s.store.SetSandboxStopped(ctx, row.ID)
+		stopped, err := s.store.SetSandboxStopped(ctx, sqlcgen.SetSandboxStoppedParams{ID: row.ID, StartedAt: row.StartedAt})
 		if err != nil {
 			s.log.Warn("mark sandbox stopped", "sandbox_id", row.ID, "err", err)
 			return

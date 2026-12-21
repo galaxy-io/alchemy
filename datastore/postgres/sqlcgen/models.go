@@ -315,6 +315,7 @@ type Sandbox struct {
 	DeletedAt     pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	IdleTimeoutMs int64
 }
 
 type SandboxMetric struct {
