@@ -82,6 +82,9 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 			return
 		}
 		if now.Sub(since) > sandboxHostGrace {
+			if s.unplace(ctx, row) {
+				return
+			}
 			why := "host " + row.Host + " is gone, and the disk with it"
 			n, err := s.store.SetSandboxLost(ctx, sqlcgen.SetSandboxLostParams{ID: row.ID, StatusMessage: why, Was: row.Status, Host: row.Host})
 			if n > 0 {

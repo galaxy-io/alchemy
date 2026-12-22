@@ -57,7 +57,7 @@ description: "Short answers about Alchemy sandboxes, covering isolation, persist
     Not in the sandbox's environment, which is visible wherever the sandbox is shown. Pass a short-lived token to the one command that needs it.
   </Accordion>
   <Accordion title="What happens if a host fails?">
-    A sandbox's disk lives on one host. If that host is gone, the sandbox is marked lost and can't be started again.
+    A sandbox's disk lives on one host and is backed up to the artifacts bucket after every stop. If that host is gone, the next start rebuilds the disk from the newest backup on another host. A sandbox with no backup is marked lost and can't be started again.
   </Accordion>
 </AccordionGroup>
 

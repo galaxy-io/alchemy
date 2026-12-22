@@ -7,6 +7,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"os"
 	"slices"
 	"sync"
 	"time"
@@ -113,7 +114,6 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
-	h.removeBackup(req.GetTenantId(), req.GetId())
 	return &hostv1.RemoveSandboxResponse{}
 }
 
@@ -236,6 +236,10 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 	if err != nil {
 		return nil, "", err
 	}
+	restored, err := h.restoreDisk(ctx, spec)
+	if err != nil {
+		return nil, "", err
+	}
 	// Held as a build holds it, so eviction leaves the image's drive alone.
 	h.drives.RLock()
 	defer h.drives.RUnlock()
@@ -263,6 +267,10 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 		Egress:     spec.GetNetwork() == functionsv1.Network_NETWORK_EGRESS,
 	})
 	if err != nil {
+		if restored {
+			// The server places the sandbox again, so this copy is of no use.
+			_ = h.sandboxer.RemoveDisk(spec.GetId())
+		}
 		return nil, "", err
 	}
 	return in, img.Digest, nil
@@ -413,18 +421,32 @@ func (h *Host) endBackup(ctx context.Context, id string) (bool, error) {
 	}
 }
 
-// removeBackup deletes a removed sandbox's backup in the background.
-func (h *Host) removeBackup(tenantID, id string) {
-	if h.layers == nil {
-		return
+// restoreDisk rebuilds spec's disk from its backup when this host lacks it or must not trust its own.
+func (h *Host) restoreDisk(ctx context.Context, spec *hostv1.SandboxSpec) (bool, error) {
+	if spec.GetDigest() == "" {
+		return false, nil
 	}
-	h.tasks.Go(func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), backupTimeout)
-		defer cancel()
-		if err := backup.Remove(ctx, h.layers, backup.Prefix(tenantID, id)); err != nil {
-			h.log.Warn("remove sandbox disk backup", "sandbox_id", id, "err", err)
+	if h.layers == nil {
+		if spec.GetRestore() {
+			return false, errors.New("this host has no artifacts bucket to restore the disk from")
 		}
-	})
+		return false, nil
+	}
+	file := h.sandboxer.DiskPath(spec.GetId())
+	if _, err := os.Stat(file); err == nil && !spec.GetRestore() {
+		return false, nil
+	}
+	start := time.Now()
+	taken, err := backup.Restore(ctx, h.layers, backup.Prefix(spec.GetTenantId(), spec.GetId()), file)
+	if errors.Is(err, backup.ErrNone) && !spec.GetRestore() {
+		// The driver then says the sandbox has no disk here.
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("restore disk: %w", err)
+	}
+	h.log.Info("sandbox disk restored", "sandbox_id", spec.GetId(), "backup", taken.UTC().Format(time.RFC3339), "took", time.Since(start).Round(time.Millisecond))
+	return true, nil
 }
 
 // stopSandboxes stops every sandbox, so each disk is flushed and backed up

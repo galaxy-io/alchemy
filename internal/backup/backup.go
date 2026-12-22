@@ -12,7 +12,11 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 	"gocloud.dev/blob"
@@ -23,12 +27,17 @@ import (
 const (
 	// BlockBytes is how much of the disk one block holds.
 	BlockBytes = 4 << 20
-	// uploads is how many blocks are compressed and written at once.
-	uploads = 4
+	// transfers is how many blocks are read or written at once.
+	transfers = 4
+	// diskMode keeps a restored disk to the host.
+	diskMode = 0o600
 	// Zstd names the compression of every block.
-	Zstd         = "zstd"
-	manifestName = "manifest.json"
+	Zstd = "zstd"
+	// Kept is how many backups of a sandbox stay in the bucket.
+	Kept         = 3
+	manifestsDir = "manifests/"
 	blocksDir    = "blocks/"
+	manifestExt  = ".json"
 )
 
 // Manifest lists a disk's blocks by SHA-256. A block of zeros has no name.
@@ -47,14 +56,22 @@ type Stats struct {
 	UploadedBytes    int64
 }
 
-// Prefix is where a sandbox's backup lives. Sandboxes never share blocks.
+// ErrNone is a sandbox with no backup.
+var ErrNone = errors.New("the sandbox has no backup")
+
+// Prefix is where a sandbox's backups live. Sandboxes never share blocks.
 func Prefix(tenantID, sandboxID string) string {
 	return path.Join("sandboxes", tenantID, sandboxID) + "/"
 }
 
+// manifestKey names a manifest by when it was taken, so names sort by age.
+func manifestKey(prefix string, taken time.Time) string {
+	return fmt.Sprintf("%s%s%013d%s", prefix, manifestsDir, taken.UnixMilli(), manifestExt)
+}
+
 var zeros [BlockBytes]byte
 
-// Save uploads the blocks the bucket lacks, then the manifest, so a Save that ends early keeps the last backup.
+// Save uploads the blocks the bucket lacks, then a new manifest, and keeps the newest Kept backups.
 func Save(ctx context.Context, b *blob.Bucket, prefix, file string) (Stats, error) {
 	have, err := list(ctx, b, prefix+blocksDir)
 	if err != nil {
@@ -75,7 +92,7 @@ func Save(ctx context.Context, b *blob.Bucket, prefix, file string) (Stats, erro
 	var stats Stats
 	used := make(map[string]bool)
 	g, gctx := errgroup.WithContext(ctx)
-	g.SetLimit(uploads)
+	g.SetLimit(transfers)
 	buf := make([]byte, BlockBytes)
 	for gctx.Err() == nil {
 		n, err := io.ReadFull(f, buf)
@@ -123,33 +140,192 @@ func Save(ctx context.Context, b *blob.Bucket, prefix, file string) (Stats, erro
 	if err != nil {
 		return Stats{}, err
 	}
-	if err := b.WriteAll(ctx, prefix+manifestName, data, &blob.WriterOptions{ContentType: "application/json"}); err != nil {
+	if err := b.WriteAll(ctx, manifestKey(prefix, time.Now()), data, &blob.WriterOptions{ContentType: "application/json"}); err != nil {
 		return Stats{}, fmt.Errorf("write manifest: %w", err)
 	}
-	for name := range have {
-		if !used[name] {
-			// The next Save removes a block this leaves behind.
-			_ = b.Delete(ctx, prefix+blocksDir+name)
-		}
-	}
+	// Pruning is best effort: the next Save does what this one could not.
+	_ = prune(ctx, b, prefix, have)
 	return stats, nil
 }
 
-// Remove deletes the backup under prefix, manifest first.
-func Remove(ctx context.Context, b *blob.Bucket, prefix string) error {
-	if err := b.Delete(ctx, prefix+manifestName); err != nil && !notFound(err) {
-		return err
-	}
-	blocks, err := list(ctx, b, prefix+blocksDir)
+// prune deletes all but the newest Kept manifests, then the blocks of have that none of them names.
+func prune(ctx context.Context, b *blob.Bucket, prefix string, have map[string]bool) error {
+	keys, err := manifests(ctx, b, prefix)
 	if err != nil {
 		return err
 	}
-	for name := range blocks {
-		if err := b.Delete(ctx, prefix+blocksDir+name); err != nil && !notFound(err) {
+	used := make(map[string]bool)
+	for i, key := range keys {
+		if i >= Kept {
+			if err := b.Delete(ctx, key); err != nil && !notFound(err) {
+				return err
+			}
+			continue
+		}
+		m, err := read(ctx, b, key)
+		if err != nil {
+			return err
+		}
+		for _, name := range m.Blocks {
+			used[name] = true
+		}
+	}
+	for name := range have {
+		if !used[name] {
+			if err := b.Delete(ctx, prefix+blocksDir+name); err != nil && !notFound(err) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Latest is when the sandbox's newest backup was taken, or ErrNone.
+func Latest(ctx context.Context, b *blob.Bucket, prefix string) (time.Time, error) {
+	keys, err := manifests(ctx, b, prefix)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if len(keys) == 0 {
+		return time.Time{}, ErrNone
+	}
+	return taken(keys[0]), nil
+}
+
+// Restore writes the newest backup that is whole to file, and returns when it was taken.
+func Restore(ctx context.Context, b *blob.Bucket, prefix, file string) (time.Time, error) {
+	keys, err := manifests(ctx, b, prefix)
+	if err != nil {
+		return time.Time{}, err
+	}
+	failed := ErrNone
+	for _, key := range keys {
+		if failed = restore(ctx, b, prefix, key, file); failed == nil {
+			return taken(key), nil
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return time.Time{}, failed
+}
+
+// restore writes the backup at key to file, checking every block against its name.
+func restore(ctx context.Context, b *blob.Bucket, prefix, key, file string) error {
+	m, err := read(ctx, b, key)
+	if err != nil {
+		return err
+	}
+	if m.Compression != Zstd || m.BlockBytes <= 0 {
+		return fmt.Errorf("backup %s is in a format this host cannot read", key)
+	}
+	dec, err := zstd.NewReader(nil)
+	if err != nil {
+		return err
+	}
+	defer dec.Close()
+	// A dot file, which the driver drops at startup if a restore died.
+	tmp := filepath.Join(filepath.Dir(file), "."+filepath.Base(file)+".restore")
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, diskMode) //nolint:gosec // the host names its own disks
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = f.Close()
+		_ = os.Remove(tmp)
+	}()
+	// Blocks of zeros stay holes in the file.
+	if err := f.Truncate(m.DiskBytes); err != nil {
+		return err
+	}
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(transfers)
+	for i, name := range m.Blocks {
+		if name == "" {
+			continue
+		}
+		offset := int64(i) * m.BlockBytes
+		size := min(m.BlockBytes, m.DiskBytes-offset)
+		g.Go(func() error {
+			packed, err := b.ReadAll(gctx, prefix+blocksDir+name)
+			if err != nil {
+				return fmt.Errorf("read block: %w", err)
+			}
+			block, err := dec.DecodeAll(packed, nil)
+			if err != nil {
+				return fmt.Errorf("unpack block: %w", err)
+			}
+			if sum := sha256.Sum256(block); hex.EncodeToString(sum[:]) != name || int64(len(block)) != size {
+				return fmt.Errorf("block %s of backup %s is damaged", name, key)
+			}
+			_, err = f.WriteAt(block, offset)
+			return err
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, file)
+}
+
+// Remove deletes every backup under prefix, manifests first.
+func Remove(ctx context.Context, b *blob.Bucket, prefix string) error {
+	for _, dir := range []string{manifestsDir, blocksDir} {
+		names, err := list(ctx, b, prefix+dir)
+		if err != nil {
+			return err
+		}
+		g, gctx := errgroup.WithContext(ctx)
+		g.SetLimit(transfers)
+		for name := range names {
+			g.Go(func() error {
+				if err := b.Delete(gctx, prefix+dir+name); err != nil && !notFound(err) {
+					return err
+				}
+				return nil
+			})
+		}
+		if err := g.Wait(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// manifests is the keys of the backups under prefix, newest first.
+func manifests(ctx context.Context, b *blob.Bucket, prefix string) ([]string, error) {
+	names, err := list(ctx, b, prefix+manifestsDir)
+	if err != nil {
+		return nil, err
+	}
+	keys := make([]string, 0, len(names))
+	for name := range names {
+		keys = append(keys, prefix+manifestsDir+name)
+	}
+	slices.Sort(keys)
+	slices.Reverse(keys)
+	return keys, nil
+}
+
+// taken is when the manifest at key was written, from its name.
+func taken(key string) time.Time {
+	ms, _ := strconv.ParseInt(strings.TrimSuffix(path.Base(key), manifestExt), 10, 64)
+	return time.UnixMilli(ms)
+}
+
+func read(ctx context.Context, b *blob.Bucket, key string) (*Manifest, error) {
+	data, err := b.ReadAll(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("read manifest: %w", err)
+	}
+	m := &Manifest{}
+	if err := json.Unmarshal(data, m); err != nil {
+		return nil, fmt.Errorf("read manifest %s: %w", key, err)
+	}
+	return m, nil
 }
 
 func notFound(err error) bool { return gcerrors.Code(err) == gcerrors.NotFound }

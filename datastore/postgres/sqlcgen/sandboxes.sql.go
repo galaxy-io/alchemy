@@ -363,6 +363,48 @@ func (q *Queries) ListSandboxes(ctx context.Context, arg ListSandboxesParams) ([
 	return items, nil
 }
 
+const reviveLostSandbox = `-- name: ReviveLostSandbox :one
+UPDATE sandboxes
+SET status = 'stopped', status_message = '', host = '', stopped_at = COALESCE(stopped_at, now()), updated_at = now()
+WHERE id = $1 AND tenant_id = $2 AND NOT is_deleted AND status = 'lost'
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
+`
+
+type ReviveLostSandboxParams struct {
+	ID       string
+	TenantID string
+}
+
+// A backup that lands after its host was given up on makes the sandbox startable again.
+func (q *Queries) ReviveLostSandbox(ctx context.Context, arg ReviveLostSandboxParams) (*Sandbox, error) {
+	row := q.db.QueryRow(ctx, reviveLostSandbox, arg.ID, arg.TenantID)
+	var i Sandbox
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Image,
+		&i.ImageDigest,
+		&i.Vcpus,
+		&i.MemoryMib,
+		&i.DiskMib,
+		&i.Network,
+		&i.Env,
+		&i.Status,
+		&i.StatusMessage,
+		&i.Host,
+		&i.StartedAt,
+		&i.StoppedAt,
+		&i.IsDeleted,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
+	)
+	return &i, err
+}
+
 const setSandboxBackedUp = `-- name: SetSandboxBackedUp :exec
 UPDATE sandboxes
 SET backed_up_at = $3
@@ -439,6 +481,57 @@ type SetSandboxHostParams struct {
 func (q *Queries) SetSandboxHost(ctx context.Context, arg SetSandboxHostParams) error {
 	_, err := q.db.Exec(ctx, setSandboxHost, arg.ID, arg.Host)
 	return err
+}
+
+const setSandboxHostGone = `-- name: SetSandboxHostGone :one
+UPDATE sandboxes
+SET status = CASE WHEN status = 'running' THEN 'stopped'::sandbox_status ELSE status END,
+    stopped_at = CASE WHEN status = 'running' THEN now() ELSE stopped_at END,
+    host = '', backed_up_at = $2, updated_at = now()
+WHERE id = $1 AND status = $3::sandbox_status AND host = $4
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
+`
+
+type SetSandboxHostGoneParams struct {
+	ID         string
+	BackedUpAt pgtype.Timestamptz
+	Was        SandboxStatus
+	Host       string
+}
+
+// Leaves a sandbox with a backup stopped on no host, so its next start restores it anywhere.
+func (q *Queries) SetSandboxHostGone(ctx context.Context, arg SetSandboxHostGoneParams) (*Sandbox, error) {
+	row := q.db.QueryRow(ctx, setSandboxHostGone,
+		arg.ID,
+		arg.BackedUpAt,
+		arg.Was,
+		arg.Host,
+	)
+	var i Sandbox
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Image,
+		&i.ImageDigest,
+		&i.Vcpus,
+		&i.MemoryMib,
+		&i.DiskMib,
+		&i.Network,
+		&i.Env,
+		&i.Status,
+		&i.StatusMessage,
+		&i.Host,
+		&i.StartedAt,
+		&i.StoppedAt,
+		&i.IsDeleted,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
+	)
+	return &i, err
 }
 
 const setSandboxLost = `-- name: SetSandboxLost :execrows

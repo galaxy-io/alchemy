@@ -15,6 +15,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/galaxy-io/latchkey"
@@ -26,6 +27,7 @@ import (
 	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
 	"github.com/galaxy-io/alchemy/datastore/postgres/sqlcgen"
+	"github.com/galaxy-io/alchemy/internal/backup"
 	"github.com/galaxy-io/alchemy/internal/bus"
 )
 
@@ -250,6 +252,7 @@ func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Reque
 	}
 	if err == nil {
 		a.svc.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED, row, "Deleted with its disk")
+		a.svc.removeBackups(row)
 	}
 	if row.Host == "" && host != "" {
 		// A start placed it after it was read, so that host still has it.
@@ -452,6 +455,8 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		DiskMib:   uint32(row.DiskMib),   //nolint:gosec // validated at create
 		Network:   functionsv1.Network(row.Network),
 		Hostname:  sandboxHostname(row),
+		// A sandbox that ran before and is on no host starts from its backup.
+		Restore: row.Host == "" && row.ImageDigest != "",
 	}}
 	hosts := []string{row.Host}
 	if row.Host == "" {
@@ -483,6 +488,12 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		case row.Host == "" && slices.Contains(hostRefusals, resp.GetError().GetCode()):
 			err = hostError(resp.GetError())
 			continue
+		case req.GetSandbox().GetRestore():
+			// The host dropped what it restored, so the next start may go anywhere.
+			if herr := s.store.SetSandboxHost(ctx, sqlcgen.SetSandboxHostParams{ID: row.ID}); herr != nil {
+				s.log.Warn("clear the host of a sandbox that failed to restore", "sandbox_id", row.ID, "err", herr)
+			}
+			return "", "", hostError(resp.GetError())
 		}
 		return name, "", hostError(resp.GetError())
 	}
@@ -504,8 +515,54 @@ func sandboxHostname(row *sqlcgen.Sandbox) string {
 	return "sandbox-" + row.ID[:min(len(row.ID), sandboxIDPrefix)]
 }
 
+// removeBackupsTimeout bounds deleting one sandbox's backups.
+const removeBackupsTimeout = 5 * time.Minute
+
+// removeBackups deletes a deleted sandbox's backups in the background.
+func (s *Service) removeBackups(row *sqlcgen.Sandbox) {
+	if s.artifacts == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(s.background, removeBackupsTimeout)
+		defer cancel()
+		if err := backup.Remove(ctx, s.artifacts, backup.Prefix(row.TenantID, row.ID)); err != nil {
+			s.log.Warn("remove sandbox backups", "sandbox_id", row.ID, "err", err)
+		}
+	}()
+}
+
+// unplace leaves row, whose host is gone, to start from its backup on any
+// host. It reports false when row has no backup.
+func (s *Service) unplace(ctx context.Context, row *sqlcgen.Sandbox) bool {
+	if s.artifacts == nil {
+		return false
+	}
+	taken, err := backup.Latest(ctx, s.artifacts, backup.Prefix(row.TenantID, row.ID))
+	if errors.Is(err, backup.ErrNone) {
+		return false
+	}
+	if err != nil {
+		// Asked again on the next round.
+		s.log.Warn("look for a sandbox's backup", "sandbox_id", row.ID, "err", err)
+		return true
+	}
+	_, err = s.store.SetSandboxHostGone(ctx, sqlcgen.SetSandboxHostGoneParams{
+		ID: row.ID, Was: row.Status, Host: row.Host, BackedUpAt: pgtype.Timestamptz{Time: taken, Valid: true},
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		s.log.Warn("unplace sandbox", "sandbox_id", row.ID, "err", err)
+	case row.Status == sqlcgen.SandboxStatusRunning:
+		detail := fmt.Sprintf("Host %s is gone, starts from the backup of %s", row.Host, taken.UTC().Format(time.RFC3339))
+		s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, row, detail)
+	}
+	return true
+}
+
 // removeSandbox has row's host stop it and delete its disk. A host that is
-// not up has nothing to delete that outlives it.
+// not up took its disk with it.
 func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error {
 	if row.Host == "" {
 		return nil
@@ -513,7 +570,7 @@ func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
 	defer cancel()
 	resp := &hostv1.RemoveSandboxResponse{}
-	err := s.bus.Request(ctx, bus.HostSandboxRemoveSubject(row.Host), &hostv1.RemoveSandboxRequest{Id: row.ID, TenantId: row.TenantID}, resp)
+	err := s.bus.Request(ctx, bus.HostSandboxRemoveSubject(row.Host), &hostv1.RemoveSandboxRequest{Id: row.ID}, resp)
 	switch {
 	case errors.Is(err, bus.ErrNoResponders):
 		return nil
