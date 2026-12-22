@@ -176,6 +176,9 @@ class RawMetricsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[MetricsV1QueryTimeseriesResponse]:
         """
+        A query needs read on the kind its metrics measure: invocations, sandboxes
+         or hosts. The handler checks it, since it depends on the metrics named.
+
         Parameters
         ----------
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]
@@ -403,6 +406,9 @@ class AsyncRawMetricsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[MetricsV1QueryTimeseriesResponse]:
         """
+        A query needs read on the kind its metrics measure: invocations, sandboxes
+         or hosts. The handler checks it, since it depends on the metrics named.
+
         Parameters
         ----------
         connect_timeout_ms : typing.Optional[ConnectTimeoutHeader]

@@ -13,7 +13,7 @@ class FunctionsV1HostImage(UniversalBaseModel):
     """
     HostImage is one cached root filesystem. A host knows its digest, and the
      server fills in kind, image and used_by from the caller's own functions
-     and sandboxes.
+     and sandboxes, those the caller may read.
     """
 
     digest: typing.Optional[str] = None
