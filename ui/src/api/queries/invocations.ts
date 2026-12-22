@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+
 import { create } from "@bufbuild/protobuf";
 import { createClient, type Transport } from "@connectrpc/connect";
 import {
@@ -247,4 +249,25 @@ export const useInvokeMutation = (
       return options.onSettled?.(...args);
     },
   });
+};
+
+export const useFindInvocationByIdempotencyKey = () => {
+  const transport = useTransport();
+  return useCallback(
+    async (
+      functionId: AlchemyFunction["id"],
+      idempotencyKey: Invocation["idempotencyKey"],
+      signal: AbortSignal,
+    ): Promise<Invocation["id"] | undefined> => {
+      const stream = createClient(FunctionsService, transport).tailInvocations(
+        { functionId, shouldReplay: true },
+        { signal },
+      );
+      for await (const { invocation } of stream) {
+        if (invocation?.idempotencyKey === idempotencyKey) return invocation.id;
+      }
+      return undefined;
+    },
+    [transport],
+  );
 };

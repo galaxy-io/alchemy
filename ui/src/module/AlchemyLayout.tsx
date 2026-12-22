@@ -1,12 +1,17 @@
-import { type FC, type ReactNode, useCallback, useMemo } from "react";
+import { type FC, type ReactNode, useCallback, useMemo, useState } from "react";
 
+import type { JsonValue } from "@bufbuild/protobuf";
 import { Outlet } from "@tanstack/react-router";
 
+import type { Function as AlchemyFunction } from "@/gen/functions/v1/functions_pb";
+import type { Invocation } from "@/gen/functions/v1/invocations_pb";
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import MainLayout from "@/layouts/main/MainLayout";
 
 import CreateFunctionModal from "@/pages/functions/components/create/CreateFunctionModal";
+import InvokeFunctionModal from "@/pages/functions/components/invoke/InvokeFunctionModal";
+import type { InvokeFunctionModalOutputs } from "@/pages/functions/components/invoke/types";
 import InvocationDrawer from "@/pages/invocations/components/drawer/InvocationDrawer";
 import CreateSandboxModal from "@/pages/sandboxes/components/create/CreateSandboxModal";
 
@@ -40,6 +45,7 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
   const {
     flow,
     functionId,
+    functionVersion,
     functionName,
     functionDescription,
     runtime,
@@ -49,6 +55,8 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
     invocationId,
     invocationAttempt,
   } = useAlchemyLayoutSearch();
+
+  const [invokeOutputs, setInvokeOutputs] = useState<InvokeFunctionModalOutputs>({});
 
   const returnUrl = useMemo(() => {
     if (!returnTo) return undefined;
@@ -108,6 +116,28 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
     [navigate],
   );
 
+  const handleInvokeStarted = useCallback(
+    (startedFunctionId: AlchemyFunction["id"], startedInvocationId: Invocation["id"]) => {
+      void updateSearch(
+        (prev) =>
+          prev.flow === Flow.INVOKE_FUNCTION && prev.functionId === startedFunctionId
+            ? {
+                ...prev,
+                ...createAlchemyFlowSearch(),
+                invocationId: startedInvocationId,
+                invocationAttempt: undefined,
+              }
+            : prev,
+        { replace: true },
+      );
+    },
+    [updateSearch],
+  );
+
+  const handleInvokeOutput = useCallback((id: Invocation["id"], output: JsonValue | undefined) => {
+    setInvokeOutputs((prev) => ({ ...prev, [id]: output }));
+  }, []);
+
   return (
     <>
       <MainLayout sidebarFooter={sidebarFooter}>
@@ -118,6 +148,7 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
       <InvocationDrawer
         invocationId={invocationId}
         attempt={invocationAttempt}
+        output={invocationId ? invokeOutputs[invocationId] : undefined}
         isOpen={!!invocationId}
         onClose={handleCloseDrawer}
         onAttemptChange={handleAttemptChange}
@@ -135,6 +166,14 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
         isOpen={flow === Flow.CREATE_SANDBOX}
         onClose={closeFlow}
         onCreated={handleSandboxCreated}
+      />
+      <InvokeFunctionModal
+        functionId={flow === Flow.INVOKE_FUNCTION ? functionId : undefined}
+        functionVersion={functionVersion}
+        isOpen={flow === Flow.INVOKE_FUNCTION && !!functionId}
+        onClose={closeFlow}
+        onStarted={handleInvokeStarted}
+        onOutput={handleInvokeOutput}
       />
     </>
   );

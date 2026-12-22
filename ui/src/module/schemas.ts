@@ -41,6 +41,7 @@ export type AlchemyFlowContract = z.infer<typeof flowContractSchema>;
 export const alchemyLayoutSearchSchema = z.object({
   flow: z.enum(Flow).optional().catch(undefined),
   functionId: z.string().optional().catch(undefined),
+  functionVersion: z.coerce.bigint().positive().optional().catch(undefined),
   functionName: z.string().optional().catch(undefined),
   functionDescription: z.string().optional().catch(undefined),
   runtime: z.string().optional().catch(undefined),

@@ -1,11 +1,13 @@
 import type { FC } from "react";
 
+import type { JsonValue } from "@bufbuild/protobuf";
 import { FlaskIcon, ReceiptIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Drawer, { DrawerSize } from "@galaxy-io/dls/drawer/Drawer";
 import ErrorLayout from "@galaxy-io/dls/layout/ErrorLayout";
 import PendingLayout from "@galaxy-io/dls/layout/PendingLayout";
+import CodeBlock, { CodeBlockLanguage } from "@galaxy-io/dls/text/CodeBlock";
 
 import type { Invocation } from "@/gen/functions/v1/invocations_pb";
 
@@ -24,10 +26,12 @@ import { createGetInvocationInput, useGetInvocationQuery } from "@/api/queries/i
 import { IS_DEBUG } from "@/constants";
 
 import { isNotFoundError } from "@/utils/errors";
+import { formatJson } from "@/utils/json";
 
 interface InvocationDrawerProps {
   invocationId?: Invocation["id"];
   attempt?: Invocation["attempts"];
+  output?: JsonValue;
   isOpen: boolean;
   onClose: () => void;
   onAttemptChange: (attempt: Invocation["attempts"]) => void;
@@ -36,6 +40,7 @@ interface InvocationDrawerProps {
 const InvocationDrawer: FC<InvocationDrawerProps> = ({
   invocationId,
   attempt,
+  output,
   isOpen,
   onClose,
   onAttemptChange,
@@ -84,6 +89,14 @@ const InvocationDrawer: FC<InvocationDrawerProps> = ({
         onAttemptChange={onAttemptChange}
       >
         <InvocationOutcome invocation={invocation} />
+        {output !== undefined && (
+          <CodeBlock
+            label="Output"
+            language={CodeBlockLanguage.JSON}
+            content={formatJson(output)}
+            canCopy
+          />
+        )}
         <InvocationDrawerFacts invocation={invocation} />
       </InvocationLogsSplit>
     );
