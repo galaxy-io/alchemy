@@ -9,7 +9,7 @@ With an identity provider configured, Alchemy can hand its access decisions to [
 | `LATCHKEY_MODE` | What Alchemy does |
 |---|---|
 | `off` | Checks nothing. Any signed-in caller in a tenant can use every function and sandbox. The default |
-| `shadow` | Asks Latchkey about every request and logs the decision, but allows everything |
+| `shadow` | Asks Latchkey about requests and logs the decisions, but allows everything. [Some checks](#what-each-rpc-needs) are not logged |
 | `remote` | Asks the Latchkey service at `LATCHKEY_ADDR` and enforces its decisions |
 
 Alchemy does not embed Latchkey, so `embedded` is refused.
