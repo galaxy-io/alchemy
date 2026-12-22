@@ -71,12 +71,12 @@ func metricKind(m metricsv1.Metric) string {
 	}
 }
 
-// requireMetricsRead refuses a query for sandbox or host metrics unless the
-// caller may read that kind. The annotation already checked invocations.
+// requireMetricsRead refuses a query unless the caller may read each kind its
+// metrics measure. The annotation asks only for a signed-in caller.
 func (s *Service) requireMetricsRead(ctx context.Context, metrics []metricsv1.Metric) error {
 	var kinds []string
 	for _, m := range metrics {
-		if kind := metricKind(m); kind != invocationKind && !slices.Contains(kinds, kind) {
+		if kind := metricKind(m); !slices.Contains(kinds, kind) {
 			kinds = append(kinds, kind)
 		}
 	}

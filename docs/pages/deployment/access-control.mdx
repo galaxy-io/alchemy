@@ -52,7 +52,7 @@ The plain HTTP routes need what the RPCs they stand for do. `POST /functions/<id
 
 Three rules are not in the tables.
 
-- `QueryTimeseries` and `QueryAggregate` for sandbox or host metrics also need `read` on `alchemy.sandbox` or `alchemy.host`.
+- `QueryTimeseries` and `QueryAggregate` need `read` on the kind their metrics measure, which is `alchemy.invocation`, `alchemy.sandbox` or `alchemy.host`.
 - `ListEvents` leaves out sandbox and host events unless the caller may read those kinds.
 - `ListHosts` and `GetHost` name only the functions and sandboxes behind a host's images that the caller may read.
 
@@ -98,7 +98,8 @@ In `shadow` mode these three rules and the repeat checks on an open shell allow 
 
 | RPCs | Requires |
 |---|---|
-| QueryTimeseries, QueryAggregate, GetQueue | read on `alchemy.invocation` |
+| QueryTimeseries, QueryAggregate | Any signed-in caller |
+| GetQueue | read on `alchemy.invocation` |
 
 ### AuthService
 

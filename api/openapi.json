@@ -1327,7 +1327,7 @@
           "metrics.v1.MetricsService"
         ],
         "summary": "QueryTimeseries",
-        "description": "A query for sandbox or host metrics also needs read on that kind, which\n the annotations cannot say, since it depends on the metrics named.",
+        "description": "A query needs read on the kind its metrics measure: invocations, sandboxes\n or hosts. The handler checks it, since it depends on the metrics named.",
         "operationId": "metrics.v1.MetricsService.QueryTimeseries",
         "parameters": [
           {

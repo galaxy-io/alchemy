@@ -26,6 +26,7 @@ import (
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
 	metricsv1 "github.com/galaxy-io/alchemy/api/metrics/v1"
+	"github.com/galaxy-io/alchemy/api/metrics/v1/metricsv1connect"
 	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
 	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	"github.com/galaxy-io/alchemy/datastore/postgres"
@@ -234,30 +235,37 @@ func TestMountAnswersCallChecks(t *testing.T) {
 	}
 }
 
-// "A query for sandbox or host metrics also needs read on that kind."
+// "QueryTimeseries and QueryAggregate need read on the kind their metrics
+// measure", and on no other.
 func TestMetricsNeedReadOnTheirKind(t *testing.T) {
 	s, engine, _ := enforced(t)
-	engine.Grant(t, "acme", "service:invocations", invocationKind, readAction, "")
-	engine.Grant(t, "acme", "service:sandboxes", sandboxKind, readAction, "")
-	engine.Grant(t, "acme", "service:hosts", hostKind, readAction, "")
-	metrics := s.NewMetricsService()
-	for caller, reads := range map[string]metricsv1.Metric{
-		"invocations": metricsv1.Metric_METRIC_INVOCATION_COUNT,
-		"sandboxes":   metricsv1.Metric_METRIC_SANDBOX_COUNT,
-		"hosts":       metricsv1.Metric_METRIC_HOST_VCPUS,
-	} {
-		for _, m := range []metricsv1.Metric{metricsv1.Metric_METRIC_SANDBOX_COUNT, metricsv1.Metric_METRIC_HOST_VCPUS} {
-			want := connect.CodePermissionDenied
-			if m == reads {
-				want = connect.CodeInvalidArgument // let in, then refused for having no window
+	srv := httptest.NewServer(mounted(t, s))
+	t.Cleanup(srv.Close)
+	client := metricsv1connect.NewMetricsServiceClient(srv.Client(), srv.URL)
+	metrics := map[string]metricsv1.Metric{
+		invocationKind: metricsv1.Metric_METRIC_INVOCATION_COUNT,
+		sandboxKind:    metricsv1.Metric_METRIC_SANDBOX_CPU_USAGE,
+		hostKind:       metricsv1.Metric_METRIC_HOST_VCPUS,
+	}
+	for reads := range metrics {
+		engine.Grant(t, "acme", "service:"+reads, reads, readAction, "")
+		caller := http.Header{"X-Service": {reads}, "X-Tenant": {"acme"}}
+		check := func(want connect.Code, asked ...metricsv1.Metric) {
+			t.Helper()
+			if _, err := client.QueryTimeseries(t.Context(), request(caller, &metricsv1.QueryTimeseriesRequest{Metrics: asked})); connect.CodeOf(err) != want {
+				t.Errorf("QueryTimeseries of %v with read on %s: %v, want %v", asked, reads, err, want)
 			}
-			asked := []metricsv1.Metric{metricsv1.Metric_METRIC_INVOCATION_COUNT, m}
-			if _, err := metrics.QueryTimeseries(asService(t, caller), connect.NewRequest(&metricsv1.QueryTimeseriesRequest{Metrics: asked})); connect.CodeOf(err) != want {
-				t.Errorf("QueryTimeseries of %v with read on %s: %v, want %v", m, caller, err, want)
+			if _, err := client.QueryAggregate(t.Context(), request(caller, &metricsv1.QueryAggregateRequest{Metrics: asked})); connect.CodeOf(err) != want {
+				t.Errorf("QueryAggregate of %v with read on %s: %v, want %v", asked, reads, err, want)
 			}
-			if _, err := metrics.QueryAggregate(asService(t, caller), connect.NewRequest(&metricsv1.QueryAggregateRequest{Metrics: asked})); connect.CodeOf(err) != want {
-				t.Errorf("QueryAggregate of %v with read on %s: %v, want %v", m, caller, err, want)
+		}
+		for kind, m := range metrics {
+			if kind == reads {
+				check(connect.CodeInvalidArgument, m) // let in, then refused for having no window
+				continue
 			}
+			check(connect.CodePermissionDenied, m)
+			check(connect.CodePermissionDenied, metrics[reads], m)
 		}
 	}
 }
