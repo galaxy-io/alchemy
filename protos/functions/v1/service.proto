@@ -8,33 +8,112 @@ import "functions/v1/host.proto";
 import "functions/v1/invocations.proto";
 import "functions/v1/templates.proto";
 import "functions/v1/version.proto";
+import "latchkey/v1/options.proto";
+
+option (latchkey.v1.domain) = {
+  name: "alchemy"
+  display_name: "Alchemy"
+};
 
 // FunctionsService is the control plane for typed, image-based functions:
 // it registers functions and their versions, and runs them in microVMs.
 service FunctionsService {
+  option (latchkey.v1.kind) = {
+    name: "function"
+    display_name: "Function"
+    resource_scoped: true
+    actions: [
+      ACTION_CREATE,
+      ACTION_READ,
+      ACTION_UPDATE,
+      ACTION_DELETE,
+      ACTION_INVOKE
+    ]
+  };
+  option (latchkey.v1.kind) = {
+    name: "invocation"
+    display_name: "Invocation"
+    parent_kind: "function"
+    actions: [ACTION_READ]
+  };
+  option (latchkey.v1.kind) = {
+    name: "host"
+    display_name: "Host"
+    actions: [ACTION_READ]
+  };
+
   // Functions; the stable handle callers invoke.
-  rpc CreateFunction(CreateFunctionRequest) returns (CreateFunctionResponse);
-  rpc UpdateFunction(UpdateFunctionRequest) returns (UpdateFunctionResponse);
-  rpc GetFunction(GetFunctionRequest) returns (GetFunctionResponse);
-  rpc ListFunctions(ListFunctionsRequest) returns (ListFunctionsResponse);
-  rpc DeleteFunction(DeleteFunctionRequest) returns (DeleteFunctionResponse);
+  rpc CreateFunction(CreateFunctionRequest) returns (CreateFunctionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_CREATE
+    };
+  }
+  rpc UpdateFunction(UpdateFunctionRequest) returns (UpdateFunctionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_UPDATE
+      id_field: "function_id"
+    };
+  }
+  rpc GetFunction(GetFunctionRequest) returns (GetFunctionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+  }
+  rpc ListFunctions(ListFunctionsRequest) returns (ListFunctionsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+  }
+  rpc DeleteFunction(DeleteFunctionRequest) returns (DeleteFunctionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_DELETE
+      id_field: "id"
+    };
+  }
 
   // Function versions; immutable image + contract + resources. Builds are
   // asynchronous: poll GetFunctionVersion until status leaves BUILDING.
-  rpc CreateFunctionVersion(CreateFunctionVersionRequest) returns (CreateFunctionVersionResponse);
-  rpc GetFunctionVersion(GetFunctionVersionRequest) returns (GetFunctionVersionResponse);
-  rpc ListFunctionVersions(ListFunctionVersionsRequest) returns (ListFunctionVersionsResponse);
+  rpc CreateFunctionVersion(CreateFunctionVersionRequest) returns (CreateFunctionVersionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_UPDATE
+      id_field: "function_id"
+    };
+  }
+  rpc GetFunctionVersion(GetFunctionVersionRequest) returns (GetFunctionVersionResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+  }
+  rpc ListFunctionVersions(ListFunctionVersionsRequest) returns (ListFunctionVersionsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+  }
 
   // Runtimes a function can be built from source on, with a starter handler
   // for each, and the limits a source is held to.
-  rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse);
+  rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse) {
+    option (latchkey.v1.authenticated) = true;
+  }
 
   // Templates a function can be built from, each with a handler and a sample
   // contract per contract kind.
-  rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse);
+  rpc ListTemplates(ListTemplatesRequest) returns (ListTemplatesResponse) {
+    option (latchkey.v1.authenticated) = true;
+  }
 
   // The build the server runs.
-  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse) {
+    option (latchkey.v1.authenticated) = true;
+  }
 
   // Invocation; validate input, run one version against it, validate output.
   // An RPC error means the function did not produce a result: the request was
@@ -46,27 +125,83 @@ service FunctionsService {
   // not run it, runs again up to the call's or the function's retries, with
   // exponential backoff, while the call's deadline leaves room. An input
   // that violates the contract never runs again.
-  rpc Invoke(InvokeRequest) returns (InvokeResponse);
+  rpc Invoke(InvokeRequest) returns (InvokeResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_INVOKE
+      id_field: "function_id"
+    };
+  }
   // InvokeAsync queues the invocation and returns its id without waiting.
   // The output is dropped. It retries as Invoke does. An idempotency_key
   // seen within the window returns the invocation it queued.
-  rpc InvokeAsync(InvokeAsyncRequest) returns (InvokeAsyncResponse);
+  rpc InvokeAsync(InvokeAsyncRequest) returns (InvokeAsyncResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_INVOKE
+      id_field: "function_id"
+    };
+  }
 
   // Invocations; the persisted record of every Invoke, newest first.
-  rpc GetInvocation(GetInvocationRequest) returns (GetInvocationResponse);
-  rpc ListInvocations(ListInvocationsRequest) returns (ListInvocationsResponse);
+  rpc GetInvocation(GetInvocationRequest) returns (GetInvocationResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
+  rpc ListInvocations(ListInvocationsRequest) returns (ListInvocationsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
 
   // Events; invocations together with what changed around them.
-  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
 
   // Logs; an invocation's stderr, live while it runs and kept after.
-  rpc GetInvocationLogs(GetInvocationLogsRequest) returns (stream GetInvocationLogsResponse);
+  rpc GetInvocationLogs(GetInvocationLogsRequest) returns (stream GetInvocationLogsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
 
   // Live view; server-streams invocation transitions with optional replay.
-  rpc TailInvocations(TailInvocationsRequest) returns (stream TailInvocationsResponse);
+  rpc TailInvocations(TailInvocationsRequest) returns (stream TailInvocationsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
 
   // Host; what the hosts are running right now.
-  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse);
-  rpc ListHosts(ListHostsRequest) returns (ListHostsResponse);
-  rpc GetHost(GetHostRequest) returns (GetHostResponse);
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "function"
+      action: ACTION_READ
+    };
+  }
+  rpc ListHosts(ListHostsRequest) returns (ListHostsResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "host"
+      action: ACTION_READ
+    };
+  }
+  rpc GetHost(GetHostRequest) returns (GetHostResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "host"
+      action: ACTION_READ
+    };
+  }
 }

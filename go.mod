@@ -9,6 +9,7 @@ require (
 	github.com/atterpac/dado v0.2.13
 	github.com/awslabs/amazon-ecr-credential-helper/ecr-login v0.12.0
 	github.com/coder/websocket v1.8.17
+	github.com/galaxy-io/latchkey v0.5.0
 	github.com/galaxy-io/modules/identity v0.4.0
 	github.com/galaxy-io/modules/secret v0.1.0
 	github.com/gdamore/tcell/v2 v2.13.4
@@ -50,8 +51,8 @@ require (
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
-	github.com/galaxy-io/latchkey v0.5.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 )
 
 require (
