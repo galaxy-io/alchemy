@@ -8,9 +8,13 @@ import {
 
 import {
   SANDBOX_SHELL_NORMAL_CLOSE_CODE,
+  SANDBOX_SHELL_REFUSED_STATUS,
+  SANDBOX_SHELL_REFUSED_TIMEOUT,
   SANDBOX_SHELL_WRITE_MAX_BYTES,
 } from "@/pages/sandboxes/constants";
 import type { SandboxShellOptions } from "@/pages/sandboxes/types";
+
+import { ACCESS_DENIED_MESSAGE } from "@/constants";
 
 export const createSandboxShellPath = (sandboxId: Sandbox["id"]) =>
   `/sandboxes/${encodeURIComponent(sandboxId)}/shell`;
@@ -28,6 +32,17 @@ const createSandboxShellUrl = ({
   return socketUrl;
 };
 
+const isSandboxShellRefused = async (url: SandboxShellOptions["url"]) => {
+  try {
+    const { status } = await fetch(url, {
+      signal: AbortSignal.timeout(SANDBOX_SHELL_REFUSED_TIMEOUT),
+    });
+    return status === SANDBOX_SHELL_REFUSED_STATUS;
+  } catch {
+    return false;
+  }
+};
+
 export const runSandboxShell = ({
   url,
   dimensions,
@@ -38,6 +53,10 @@ export const runSandboxShell = ({
   new Promise<void>((resolve, reject) => {
     const socket = new WebSocket(createSandboxShellUrl({ url, dimensions }));
     socket.binaryType = "arraybuffer";
+    let hasOpened = false;
+    socket.onopen = () => {
+      hasOpened = true;
+    };
     signal.addEventListener("abort", () => socket.close(), { once: true });
 
     socket.onmessage = ({ data }: MessageEvent<ArrayBuffer | string>) => {
@@ -65,11 +84,12 @@ export const runSandboxShell = ({
       onEvent(event);
     };
 
-    socket.onclose = ({ code, reason }) => {
+    socket.onclose = async ({ code, reason }) => {
       if (code === SANDBOX_SHELL_NORMAL_CLOSE_CODE) {
         resolve();
         return;
       }
-      reject(new Error(reason || "The connection was lost"));
+      const isRefused = !hasOpened && !signal.aborted && (await isSandboxShellRefused(url));
+      reject(new Error(isRefused ? ACCESS_DENIED_MESSAGE : reason || "The connection was lost"));
     };
   });

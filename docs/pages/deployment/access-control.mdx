@@ -40,6 +40,8 @@ A person is `user:<user id>` and a service account is `service:<user id>`. Behin
 
 A new member can read everything through Latchkey's Everyone group and change nothing until someone gives them a role. A service starts with nothing, so give Filament's service accounts `read` and `invoke` on `alchemy.function` before its pipelines call functions.
 
+The web app shows every action to everyone. Someone who tries one they may not take is told to ask an admin for access.
+
 ## What access to a function reaches
 
 `update` on a function reaches its secrets, since whoever changes its code can have it print them. `read` on `alchemy.invocation` includes function logs.
