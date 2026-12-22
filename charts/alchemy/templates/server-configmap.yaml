@@ -113,6 +113,18 @@ data:
   AUTH_UI_ORIGIN: {{ . | quote }}
   {{- end }}
   {{- end }}
+  # Access control
+  {{- if not (has .Values.latchkey.mode (list "off" "shadow" "remote")) }}
+  {{- fail (printf "latchkey.mode %v is not one of: \"off\", \"shadow\", \"remote\" (quote it, since YAML reads a bare off as false)" .Values.latchkey.mode) }}
+  {{- end }}
+  LATCHKEY_MODE: {{ .Values.latchkey.mode | quote }}
+  {{- if ne .Values.latchkey.mode "off" }}
+  {{- if not .Values.auth.enabled }}
+  {{- fail "latchkey.mode needs auth.enabled: without it there is no caller to check" }}
+  {{- end }}
+  LATCHKEY_ADDR: {{ required "latchkey.addr is required unless latchkey.mode is off" .Values.latchkey.addr | quote }}
+  LATCHKEY_TOKEN_FILE: /var/run/secrets/latchkey/token
+  {{- end }}
   # Event bus
   {{- if .Values.eventBus.nats.auth.enabled }}
   {{- if eq .Values.eventBus.nats.auth.type "userpass" }}

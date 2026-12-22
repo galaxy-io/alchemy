@@ -151,6 +151,18 @@ auth:
       # @default -- required with `auth.proxy.services.issuer`
       allowed: []
 
+latchkey:
+  # -- Who decides access (`LATCHKEY_MODE`): `off`, `shadow` or `remote`.
+  # `shadow` and `remote` need `auth.enabled`. `off` checks nothing beyond the
+  # tenant.
+  mode: "off"
+  # -- Latchkey service address (`LATCHKEY_ADDR`).
+  # @default -- required unless `latchkey.mode` is `off`
+  addr: ""
+  # -- Audience of the projected service account token the server calls
+  # Latchkey with.
+  tokenAudience: latchkey
+
 persistence:
   # -- Run database migrations as a hook Job: pre-install/pre-upgrade when
   # `existingSecret` is set and the vendored PostgreSQL is off, otherwise
