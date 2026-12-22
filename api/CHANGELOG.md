@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/galaxy-io/alchemy/compare/api/v0.13.0...api/v0.14.0) (2026-12-22)
+
+
+### Features
+
+* **api:** annotate RPCs with Latchkey requirements ([#195](https://github.com/galaxy-io/alchemy/issues/195)) ([9520137](https://github.com/galaxy-io/alchemy/commit/95201370f0217b67a97e90df15717ee8a0ef6953))
+* **server:** enforce Latchkey access checks ([#197](https://github.com/galaxy-io/alchemy/issues/197)) ([c970bee](https://github.com/galaxy-io/alchemy/commit/c970beeaf3d76d06be37db6e9feb498c55b3e69a))
+
 ## [0.13.0](https://github.com/galaxy-io/alchemy/compare/api/v0.12.0...api/v0.13.0) (2026-12-21)
 
 
