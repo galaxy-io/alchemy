@@ -330,7 +330,8 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), backupTimeout)
 	b := &diskBackup{cancel: cancel, done: make(chan struct{})}
 	h.mu.Lock()
-	if h.backups[id] != nil {
+	// A sandbox that started again writes the disk, and its own stop backs it up.
+	if h.backups[id] != nil || h.sandboxes[id] != nil {
 		h.mu.Unlock()
 		cancel()
 		return

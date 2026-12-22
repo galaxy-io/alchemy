@@ -286,7 +286,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. The server needs write access and hosts read access, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only. |
+| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. Hosts also back up sandbox disks to it. The server and hosts need to read, write, list and delete objects, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only and sandbox disks are not backed up. |
 
 ## Runtime parameters
 
