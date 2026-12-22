@@ -344,6 +344,8 @@ func (h *Host) enter() bool {
 // the host. stopRecords ends the record queue once every handler has
 // queued its record, and the queue publishes what is left.
 func (h *Host) shutdown(stopRecords context.CancelFunc) {
+	// Servers wait for the backups of the sandboxes stopped here.
+	defer h.announceDraining()()
 	// Stopping sandboxes spends the same grace the handlers get.
 	grace := time.After(shutdownGrace)
 	h.drainWarm()
@@ -364,6 +366,36 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 	h.stopSandboxes()
 	stopRecords()
 	h.tasks.Wait()
+}
+
+// announceDraining tells servers the host is shutting down, now and every
+// heartbeat interval until the func it returns is called.
+func (h *Host) announceDraining() func() {
+	beat := func() {
+		msg := &hostv1.Heartbeat{Host: &functionsv1.Host{Hostname: h.cfg.Name}, Draining: true}
+		if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), msg); err != nil {
+			h.log.Warn("draining heartbeat", "err", err)
+		}
+	}
+	beat()
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		ticker := time.NewTicker(h.cfg.HeartbeatInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				beat()
+			}
+		}
+	})
+	return func() {
+		close(done)
+		wg.Wait()
+	}
 }
 
 func (h *Host) heartbeat() *functionsv1.Host {

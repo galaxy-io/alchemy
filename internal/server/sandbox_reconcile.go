@@ -73,6 +73,10 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 	if row.Host == "" {
 		return
 	}
+	// Its last backup is still on the way, so nothing is decided from an older one.
+	if s.hostDraining(row.Host) {
+		return
+	}
 	up, runs := s.hostRuns(row.Host, row.ID)
 	if !up {
 		missing[row.Host] = true
@@ -125,6 +129,18 @@ func (s *Service) stopAbandoned(ctx context.Context, row *sqlcgen.Sandbox) {
 }
 
 // hostRuns reports whether host is up and whether it runs sandbox id.
+// hostDraining is whether host said it is shutting down within the last HostTTL.
+func (s *Service) hostDraining(host string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	said, ok := s.draining[host]
+	if ok && time.Since(said) > s.cfg.HostTTL {
+		delete(s.draining, host)
+		return false
+	}
+	return ok
+}
+
 func (s *Service) hostRuns(host, id string) (up, runs bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

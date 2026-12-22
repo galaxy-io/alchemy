@@ -252,7 +252,7 @@ func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Reque
 	}
 	if err == nil {
 		a.svc.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED, row, "Deleted with its disk")
-		a.svc.removeBackups(row)
+		a.svc.removeBackups(row.TenantID, row.ID)
 	}
 	if row.Host == "" && host != "" {
 		// A start placed it after it was read, so that host still has it.
@@ -519,15 +519,15 @@ func sandboxHostname(row *sqlcgen.Sandbox) string {
 const removeBackupsTimeout = 5 * time.Minute
 
 // removeBackups deletes a deleted sandbox's backups in the background.
-func (s *Service) removeBackups(row *sqlcgen.Sandbox) {
+func (s *Service) removeBackups(tenantID, id string) {
 	if s.artifacts == nil {
 		return
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(s.background, removeBackupsTimeout)
 		defer cancel()
-		if err := backup.Remove(ctx, s.artifacts, backup.Prefix(row.TenantID, row.ID)); err != nil {
-			s.log.Warn("remove sandbox backups", "sandbox_id", row.ID, "err", err)
+		if err := backup.Remove(ctx, s.artifacts, backup.Prefix(tenantID, id)); err != nil {
+			s.log.Warn("remove sandbox backups", "sandbox_id", id, "err", err)
 		}
 	}()
 }

@@ -203,21 +203,33 @@ func Restore(ctx context.Context, b *blob.Bucket, prefix, file string) (time.Tim
 		if failed = restore(ctx, b, prefix, key, file); failed == nil {
 			return taken(key), nil
 		}
-		if ctx.Err() != nil {
+		// Only a damaged backup gives way to an older one. Any other failure may pass.
+		if !errors.Is(failed, errDamaged) {
 			break
 		}
 	}
 	return time.Time{}, failed
 }
 
+// errDamaged is a backup with a part missing or not as it was written.
+var errDamaged = errors.New("backup is damaged")
+
+// damaged marks err as damage when the object it read is not in the bucket.
+func damaged(err error) error {
+	if notFound(err) {
+		return fmt.Errorf("%w: %w", errDamaged, err)
+	}
+	return err
+}
+
 // restore writes the backup at key to file, checking every block against its name.
 func restore(ctx context.Context, b *blob.Bucket, prefix, key, file string) error {
 	m, err := read(ctx, b, key)
 	if err != nil {
-		return err
+		return damaged(err)
 	}
 	if m.Compression != Zstd || m.BlockBytes <= 0 {
-		return fmt.Errorf("backup %s is in a format this host cannot read", key)
+		return fmt.Errorf("%w: %s is in a format this host cannot read", errDamaged, key)
 	}
 	dec, err := zstd.NewReader(nil)
 	if err != nil {
@@ -249,14 +261,14 @@ func restore(ctx context.Context, b *blob.Bucket, prefix, key, file string) erro
 		g.Go(func() error {
 			packed, err := b.ReadAll(gctx, prefix+blocksDir+name)
 			if err != nil {
-				return fmt.Errorf("read block: %w", err)
+				return damaged(fmt.Errorf("read block: %w", err))
 			}
 			block, err := dec.DecodeAll(packed, nil)
 			if err != nil {
-				return fmt.Errorf("unpack block: %w", err)
+				return fmt.Errorf("%w: unpack block %s: %w", errDamaged, name, err)
 			}
 			if sum := sha256.Sum256(block); hex.EncodeToString(sum[:]) != name || int64(len(block)) != size {
-				return fmt.Errorf("block %s of backup %s is damaged", name, key)
+				return fmt.Errorf("%w: block %s of %s", errDamaged, name, key)
 			}
 			_, err = f.WriteAt(block, offset)
 			return err
@@ -323,7 +335,7 @@ func read(ctx context.Context, b *blob.Bucket, key string) (*Manifest, error) {
 	}
 	m := &Manifest{}
 	if err := json.Unmarshal(data, m); err != nil {
-		return nil, fmt.Errorf("read manifest %s: %w", key, err)
+		return nil, fmt.Errorf("%w: manifest %s: %w", errDamaged, key, err)
 	}
 	return m, nil
 }

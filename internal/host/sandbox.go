@@ -231,7 +231,7 @@ func (h *Host) watchSandbox(id string, live *liveSandbox) {
 
 // bootSandbox resolves spec's image, at its digest once it has one, and
 // boots the sandbox on its disk.
-func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (driver.SandboxInstance, string, error) {
+func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (in driver.SandboxInstance, digest string, err error) {
 	ref, err := pinned(spec.GetImage(), spec.GetDigest())
 	if err != nil {
 		return nil, "", err
@@ -240,6 +240,12 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 	if err != nil {
 		return nil, "", err
 	}
+	defer func() {
+		if err != nil && restored {
+			// The server places the sandbox again, so this copy is of no use.
+			_ = h.sandboxer.RemoveDisk(spec.GetId())
+		}
+	}()
 	// Held as a build holds it, so eviction leaves the image's drive alone.
 	h.drives.RLock()
 	defer h.drives.RUnlock()
@@ -255,7 +261,7 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 		// A sandbox that ran before starts on its disk or not at all.
 		diskMiB = 0
 	}
-	in, err := h.sandboxer.StartSandbox(ctx, &driver.Sandbox{
+	in, err = h.sandboxer.StartSandbox(ctx, &driver.Sandbox{
 		ID:         spec.GetId(),
 		Digest:     img.Digest,
 		Env:        env,
@@ -267,10 +273,6 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 		Egress:     spec.GetNetwork() == functionsv1.Network_NETWORK_EGRESS,
 	})
 	if err != nil {
-		if restored {
-			// The server places the sandbox again, so this copy is of no use.
-			_ = h.sandboxer.RemoveDisk(spec.GetId())
-		}
 		return nil, "", err
 	}
 	return in, img.Digest, nil

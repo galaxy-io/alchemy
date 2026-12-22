@@ -251,6 +251,22 @@ func (q *Queries) InsertSandboxMetrics(ctx context.Context, arg InsertSandboxMet
 	return err
 }
 
+const isSandboxDeleted = `-- name: IsSandboxDeleted :one
+SELECT is_deleted FROM sandboxes WHERE tenant_id = $1 AND id = $2
+`
+
+type IsSandboxDeletedParams struct {
+	TenantID string
+	ID       string
+}
+
+func (q *Queries) IsSandboxDeleted(ctx context.Context, arg IsSandboxDeletedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isSandboxDeleted, arg.TenantID, arg.ID)
+	var is_deleted bool
+	err := row.Scan(&is_deleted)
+	return is_deleted, err
+}
+
 const listPlacedSandboxes = `-- name: ListPlacedSandboxes :many
 SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at FROM sandboxes
 WHERE NOT is_deleted AND status IN ('starting', 'running', 'stopped', 'failed')

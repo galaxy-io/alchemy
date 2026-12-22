@@ -175,6 +175,7 @@ type Service struct {
 	mu       sync.Mutex
 	versions map[string]*compiledVersion          // by version id
 	hosts    map[string]*knownHost                // by host name, from heartbeats
+	draining map[string]time.Time                 // when each host last said it is shutting down
 	servers  map[string]*knownServer              // by server name, from heartbeats
 	waiting  map[string]chan *hostv1.InvokeResult // results this server waits on, by invocation id
 }
@@ -214,6 +215,7 @@ func New(ctx context.Context, cfg Config, store *postgres.Store, b *bus.Bus, log
 		stop:       stop,
 		versions:   make(map[string]*compiledVersion),
 		hosts:      make(map[string]*knownHost),
+		draining:   make(map[string]time.Time),
 		servers:    make(map[string]*knownServer),
 		waiting:    make(map[string]chan *hostv1.InvokeResult),
 	}

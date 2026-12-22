@@ -134,6 +134,12 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 	if err := proto.Unmarshal(data, msg); err != nil || msg.GetHost() == nil {
 		return nil
 	}
+	if msg.GetDraining() {
+		s.mu.Lock()
+		s.draining[msg.GetHost().GetHostname()] = time.Now()
+		s.mu.Unlock()
+		return nil
+	}
 	artifacts := make(map[string]*hostv1.ArtifactState, len(msg.GetArtifacts()))
 	for _, st := range msg.GetArtifacts() {
 		artifacts[st.GetId()] = st
@@ -150,6 +156,7 @@ func (s *Service) onHeartbeat(_ context.Context, data []byte) proto.Message {
 		sandboxes[id] = true
 	}
 	s.mu.Lock()
+	delete(s.draining, msg.GetHost().GetHostname())
 	s.hosts[msg.GetHost().GetHostname()] = &knownHost{
 		host:       msg.GetHost(),
 		artifacts:  artifacts,
