@@ -61,7 +61,7 @@ const FunctionsPage: FC = () => {
         <EmptyLayout
           icon={FunctionIcon}
           header="No functions yet"
-          description="Build an image or handler with a typed contract that runs on demand"
+          description="Build a function with a typed contract that runs on demand"
           actions={
             <Button
               label={FUNCTION_CREATE_TITLE}
