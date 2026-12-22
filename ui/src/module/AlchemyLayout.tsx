@@ -2,6 +2,8 @@ import { type FC, type ReactNode, useCallback, useMemo } from "react";
 
 import { Outlet } from "@tanstack/react-router";
 
+import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
+
 import MainLayout from "@/layouts/main/MainLayout";
 
 import CreateFunctionModal from "@/pages/functions/components/create/CreateFunctionModal";
@@ -99,6 +101,13 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
     [closeFlow, navigate, returnUrl, returnToCaller],
   );
 
+  const handleSandboxCreated = useCallback(
+    (id: Sandbox["id"]) => {
+      void navigate({ to: AlchemyPath.SANDBOX, params: { id }, replace: true });
+    },
+    [navigate],
+  );
+
   return (
     <>
       <MainLayout sidebarFooter={sidebarFooter}>
@@ -122,7 +131,11 @@ const AlchemyLayout: FC<AlchemyLayoutProps> = ({
         onClose={handleCloseFlow}
         onCreated={handleFunctionCreated}
       />
-      <CreateSandboxModal isOpen={flow === Flow.CREATE_SANDBOX} onClose={closeFlow} />
+      <CreateSandboxModal
+        isOpen={flow === Flow.CREATE_SANDBOX}
+        onClose={closeFlow}
+        onCreated={handleSandboxCreated}
+      />
     </>
   );
 };
