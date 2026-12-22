@@ -36,7 +36,7 @@ out, and the body is the function's error.
 ```
 
 Both carry `Alchemy-Invocation-Id` when an invocation was created. Look it up
-on the **Invocations** page or with `GetInvocation` for its status, attempts,
+on the **Events** page or with `GetInvocation` for its status, attempts,
 `error` and `platformError`, and read its stderr in the UI or with
 `GetInvocationLogs`. On the API, `Invoke` returns a function's failure in the
 response's `error` field and platform failures as Connect errors with the

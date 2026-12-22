@@ -214,6 +214,7 @@
                     "expanded": true,
                     "pages": [
                       "pages/sandboxes/agents",
+                      "pages/sandboxes/opencode",
                       "pages/sandboxes/code-interpreter",
                       "pages/sandboxes/untrusted-code"
                     ]
