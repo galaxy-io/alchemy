@@ -148,6 +148,7 @@ export const HOSTS_DEMAND_TO_EMPTY_COPY_MAP: Record<HostDemand, HostsEmptyCopy> 
   },
 };
 
+export const HOSTS_EMPTY_ACTIONS_DIVIDER_HEIGHT = 56;
 export const HOSTS_EMPTY_CARD_COLUMNS = "repeat(3, minmax(0, 1fr))";
 export const HOSTS_EMPTY_CARD_HEADER_HEIGHT = 36;
 export const HOSTS_EMPTY_STARTING_CARD_WIDTH = 240;
