@@ -9,6 +9,7 @@ import { t } from "@galaxy-io/dls/theme/tokens/t";
 import RouterLink from "@/components/RouterLink";
 
 import MainLayoutSidebarGroup from "@/layouts/main/components/MainLayoutSidebarGroup";
+import { useIsMainLayoutSidebarCollapsed } from "@/layouts/main/MainLayoutSidebarProvider";
 
 import { useAlchemyMatchRoute } from "@/module/hooks";
 import {
@@ -31,10 +32,10 @@ import { formatServerVersion } from "@/utils/format";
 
 interface MainLayoutSidebarProps {
   footer?: ReactNode;
-  isCollapsed: boolean;
 }
 
-const MainLayoutSidebar: FC<MainLayoutSidebarProps> = ({ footer, isCollapsed }) => {
+const MainLayoutSidebar: FC<MainLayoutSidebarProps> = ({ footer }) => {
+  const isCollapsed = useIsMainLayoutSidebarCollapsed();
   const matchRoute = useAlchemyMatchRoute();
   const { data: versionData } = useGetVersionQuery();
 

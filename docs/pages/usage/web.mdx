@@ -29,6 +29,19 @@ The web app ships inside the Alchemy server and opens at its root, port `8780` b
 
 Every view keeps its state in the URL, so a link to a filtered list, a version or an open invocation reopens exactly that.
 
+## Sign in
+
+With [authentication](/pages/deployment/authentication) on through Keycloak or Zitadel, the app asks you to sign in and then opens the page you came for. Your name at the bottom of the sidebar opens the account menu, where you log out.
+
+Admins also manage the organization from that menu.
+
+| Page | What you do |
+| --- | --- |
+| Team | Invite people with a link, change their role and remove them |
+| Service accounts | Create credentials for code and the CLI, rotate their secret and remove them |
+
+A service account's secret is shown once, when you create or rotate it.
+
 ## Hosts
 
 **Hosts** is the page the app opens on. Three charts show vCPU, memory and running workloads across the fleet. Below them, each live host has a card with a map of its slots, its vCPU and memory in use, its uptime and its root filesystem cache. The table at the bottom lists recent events on any host.

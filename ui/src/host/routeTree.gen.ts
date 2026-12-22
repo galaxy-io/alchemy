@@ -10,9 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AppAlchemyRouteRouteImport } from './routes/_app/_alchemy/route'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppAlchemyIndexRouteImport } from './routes/_app/_alchemy/index'
 import { Route as AppAlchemySplatRouteImport } from './routes/_app/_alchemy/$'
+import { Route as AppAlchemySettingsRouteRouteImport } from './routes/_app/_alchemy/settings/route'
 import { Route as AppAlchemyFunctionsIndexRouteImport } from './routes/_app/_alchemy/functions/index'
 import { Route as AppAlchemyFunctionsIdRouteImport } from './routes/_app/_alchemy/functions/$id'
 import { Route as AppAlchemyFunctionsEventsRouteImport } from './routes/_app/_alchemy/functions/events'
@@ -22,6 +26,8 @@ import { Route as AppAlchemyHostsIdRouteImport } from './routes/_app/_alchemy/ho
 import { Route as AppAlchemySandboxesIndexRouteImport } from './routes/_app/_alchemy/sandboxes/index'
 import { Route as AppAlchemySandboxesIdRouteImport } from './routes/_app/_alchemy/sandboxes/$id'
 import { Route as AppAlchemySandboxesOverviewRouteImport } from './routes/_app/_alchemy/sandboxes/overview'
+import { Route as AppAlchemySettingsServiceAccountsRouteImport } from './routes/_app/_alchemy/settings/service-accounts'
+import { Route as AppAlchemySettingsTeamRouteImport } from './routes/_app/_alchemy/settings/team'
 import { Route as AppAlchemyFunctionsIdIndexRouteImport } from './routes/_app/_alchemy/functions/$id/index'
 import { Route as AppAlchemyFunctionsIdContractRouteImport } from './routes/_app/_alchemy/functions/$id/contract'
 import { Route as AppAlchemyFunctionsIdInvocationsRouteImport } from './routes/_app/_alchemy/functions/$id/invocations'
@@ -37,9 +43,24 @@ const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAlchemyRouteRoute = AppAlchemyRouteRouteImport.update({
   id: '/_alchemy',
   getParentRoute: () => AppRouteRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppAlchemyIndexRoute = AppAlchemyIndexRouteImport.update({
   id: '/',
@@ -49,6 +70,11 @@ const AppAlchemyIndexRoute = AppAlchemyIndexRouteImport.update({
 const AppAlchemySplatRoute = AppAlchemySplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => AppAlchemyRouteRoute,
+} as any)
+const AppAlchemySettingsRouteRoute = AppAlchemySettingsRouteRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppAlchemyRouteRoute,
 } as any)
 const AppAlchemyFunctionsIndexRoute =
@@ -101,6 +127,17 @@ const AppAlchemySandboxesOverviewRoute =
     path: '/sandboxes/overview',
     getParentRoute: () => AppAlchemyRouteRoute,
   } as any)
+const AppAlchemySettingsServiceAccountsRoute =
+  AppAlchemySettingsServiceAccountsRouteImport.update({
+    id: '/service-accounts',
+    path: '/service-accounts',
+    getParentRoute: () => AppAlchemySettingsRouteRoute,
+  } as any)
+const AppAlchemySettingsTeamRoute = AppAlchemySettingsTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AppAlchemySettingsRouteRoute,
+} as any)
 const AppAlchemyFunctionsIdIndexRoute =
   AppAlchemyFunctionsIdIndexRouteImport.update({
     id: '/',
@@ -162,6 +199,10 @@ const AppAlchemyHostsIdSandboxesRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppAlchemyIndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/settings': typeof AppAlchemySettingsRouteRouteWithChildren
   '/$': typeof AppAlchemySplatRoute
   '/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
   '/functions/events': typeof AppAlchemyFunctionsEventsRoute
@@ -169,6 +210,8 @@ export interface FileRoutesByFullPath {
   '/hosts/$id': typeof AppAlchemyHostsIdRouteWithChildren
   '/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
   '/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
+  '/settings/service-accounts': typeof AppAlchemySettingsServiceAccountsRoute
+  '/settings/team': typeof AppAlchemySettingsTeamRoute
   '/functions/': typeof AppAlchemyFunctionsIndexRoute
   '/hosts/': typeof AppAlchemyHostsIndexRoute
   '/sandboxes/': typeof AppAlchemySandboxesIndexRoute
@@ -185,11 +228,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppAlchemyIndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/settings': typeof AppAlchemySettingsRouteRouteWithChildren
   '/$': typeof AppAlchemySplatRoute
   '/functions/events': typeof AppAlchemyFunctionsEventsRoute
   '/functions/overview': typeof AppAlchemyFunctionsOverviewRoute
   '/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
   '/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
+  '/settings/service-accounts': typeof AppAlchemySettingsServiceAccountsRoute
+  '/settings/team': typeof AppAlchemySettingsTeamRoute
   '/functions': typeof AppAlchemyFunctionsIndexRoute
   '/hosts': typeof AppAlchemyHostsIndexRoute
   '/sandboxes': typeof AppAlchemySandboxesIndexRoute
@@ -207,7 +256,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/_app/_alchemy': typeof AppAlchemyRouteRouteWithChildren
+  '/invite/$token': typeof InviteTokenRoute
+  '/_app/_alchemy/settings': typeof AppAlchemySettingsRouteRouteWithChildren
   '/_app/_alchemy/$': typeof AppAlchemySplatRoute
   '/_app/_alchemy/': typeof AppAlchemyIndexRoute
   '/_app/_alchemy/functions/$id': typeof AppAlchemyFunctionsIdRouteWithChildren
@@ -216,6 +269,8 @@ export interface FileRoutesById {
   '/_app/_alchemy/hosts/$id': typeof AppAlchemyHostsIdRouteWithChildren
   '/_app/_alchemy/sandboxes/$id': typeof AppAlchemySandboxesIdRoute
   '/_app/_alchemy/sandboxes/overview': typeof AppAlchemySandboxesOverviewRoute
+  '/_app/_alchemy/settings/service-accounts': typeof AppAlchemySettingsServiceAccountsRoute
+  '/_app/_alchemy/settings/team': typeof AppAlchemySettingsTeamRoute
   '/_app/_alchemy/functions/': typeof AppAlchemyFunctionsIndexRoute
   '/_app/_alchemy/hosts/': typeof AppAlchemyHostsIndexRoute
   '/_app/_alchemy/sandboxes/': typeof AppAlchemySandboxesIndexRoute
@@ -234,6 +289,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
+    | '/register'
+    | '/invite/$token'
+    | '/settings'
     | '/$'
     | '/functions/$id'
     | '/functions/events'
@@ -241,6 +300,8 @@ export interface FileRouteTypes {
     | '/hosts/$id'
     | '/sandboxes/$id'
     | '/sandboxes/overview'
+    | '/settings/service-accounts'
+    | '/settings/team'
     | '/functions/'
     | '/hosts/'
     | '/sandboxes/'
@@ -257,11 +318,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
+    | '/register'
+    | '/invite/$token'
+    | '/settings'
     | '/$'
     | '/functions/events'
     | '/functions/overview'
     | '/sandboxes/$id'
     | '/sandboxes/overview'
+    | '/settings/service-accounts'
+    | '/settings/team'
     | '/functions'
     | '/hosts'
     | '/sandboxes'
@@ -278,7 +345,11 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/login'
+    | '/register'
     | '/_app/_alchemy'
+    | '/invite/$token'
+    | '/_app/_alchemy/settings'
     | '/_app/_alchemy/$'
     | '/_app/_alchemy/'
     | '/_app/_alchemy/functions/$id'
@@ -287,6 +358,8 @@ export interface FileRouteTypes {
     | '/_app/_alchemy/hosts/$id'
     | '/_app/_alchemy/sandboxes/$id'
     | '/_app/_alchemy/sandboxes/overview'
+    | '/_app/_alchemy/settings/service-accounts'
+    | '/_app/_alchemy/settings/team'
     | '/_app/_alchemy/functions/'
     | '/_app/_alchemy/hosts/'
     | '/_app/_alchemy/sandboxes/'
@@ -304,6 +377,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRouteRoute: typeof AppRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -315,12 +391,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/_alchemy': {
       id: '/_app/_alchemy'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppAlchemyRouteRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/_alchemy/': {
       id: '/_app/_alchemy/'
@@ -334,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof AppAlchemySplatRouteImport
+      parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/settings': {
+      id: '/_app/_alchemy/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppAlchemySettingsRouteRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
     }
     '/_app/_alchemy/functions/': {
@@ -398,6 +502,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/sandboxes/overview'
       preLoaderRoute: typeof AppAlchemySandboxesOverviewRouteImport
       parentRoute: typeof AppAlchemyRouteRoute
+    }
+    '/_app/_alchemy/settings/service-accounts': {
+      id: '/_app/_alchemy/settings/service-accounts'
+      path: '/service-accounts'
+      fullPath: '/settings/service-accounts'
+      preLoaderRoute: typeof AppAlchemySettingsServiceAccountsRouteImport
+      parentRoute: typeof AppAlchemySettingsRouteRoute
+    }
+    '/_app/_alchemy/settings/team': {
+      id: '/_app/_alchemy/settings/team'
+      path: '/team'
+      fullPath: '/settings/team'
+      preLoaderRoute: typeof AppAlchemySettingsTeamRouteImport
+      parentRoute: typeof AppAlchemySettingsRouteRoute
     }
     '/_app/_alchemy/functions/$id/': {
       id: '/_app/_alchemy/functions/$id/'
@@ -472,6 +590,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAlchemySettingsRouteRouteChildren {
+  AppAlchemySettingsServiceAccountsRoute: typeof AppAlchemySettingsServiceAccountsRoute
+  AppAlchemySettingsTeamRoute: typeof AppAlchemySettingsTeamRoute
+}
+
+const AppAlchemySettingsRouteRouteChildren: AppAlchemySettingsRouteRouteChildren =
+  {
+    AppAlchemySettingsServiceAccountsRoute:
+      AppAlchemySettingsServiceAccountsRoute,
+    AppAlchemySettingsTeamRoute: AppAlchemySettingsTeamRoute,
+  }
+
+const AppAlchemySettingsRouteRouteWithChildren =
+  AppAlchemySettingsRouteRoute._addFileChildren(
+    AppAlchemySettingsRouteRouteChildren,
+  )
+
 interface AppAlchemyFunctionsIdRouteChildren {
   AppAlchemyFunctionsIdContractRoute: typeof AppAlchemyFunctionsIdContractRoute
   AppAlchemyFunctionsIdInvocationsRoute: typeof AppAlchemyFunctionsIdInvocationsRoute
@@ -513,6 +648,7 @@ const AppAlchemyHostsIdRouteWithChildren =
   AppAlchemyHostsIdRoute._addFileChildren(AppAlchemyHostsIdRouteChildren)
 
 interface AppAlchemyRouteRouteChildren {
+  AppAlchemySettingsRouteRoute: typeof AppAlchemySettingsRouteRouteWithChildren
   AppAlchemySplatRoute: typeof AppAlchemySplatRoute
   AppAlchemyIndexRoute: typeof AppAlchemyIndexRoute
   AppAlchemyFunctionsIdRoute: typeof AppAlchemyFunctionsIdRouteWithChildren
@@ -527,6 +663,7 @@ interface AppAlchemyRouteRouteChildren {
 }
 
 const AppAlchemyRouteRouteChildren: AppAlchemyRouteRouteChildren = {
+  AppAlchemySettingsRouteRoute: AppAlchemySettingsRouteRouteWithChildren,
   AppAlchemySplatRoute: AppAlchemySplatRoute,
   AppAlchemyIndexRoute: AppAlchemyIndexRoute,
   AppAlchemyFunctionsIdRoute: AppAlchemyFunctionsIdRouteWithChildren,
@@ -558,6 +695,9 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AppRouteRoute: AppRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
