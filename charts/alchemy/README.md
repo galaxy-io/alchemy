@@ -204,6 +204,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.autoscaling.targetUtilization | int | `75` | Percent of each host to keep in use, by whichever of its slots, memory and vCPUs is busiest. Lower leaves more headroom for bursts and warm instances. |
 | host.console.enabled | bool | `false` | Keep the guest serial console on (`CONSOLE_ENABLED`). Observable, slower boot. |
 | host.data.sizeLimit | string | `""` | Size limit for the `emptyDir` holding the kernel, the rootfs cache and microVM jails. Empty means no limit. |
+| host.diskBudgetMiB | int | `0` | Disk in MiB the host may commit to its caches and sandbox disks, each disk at its full size (`DISK_BUDGET_MIB`). 0 is no limit. Short of room, a host drops the backed up disks of stopped sandboxes, which their next start restores. Keep it below `host.data.sizeLimit` and the disk the node has for each host pod, with room left for microVM jails. |
 | host.egress.deny | list | `[]` | Ranges guests can never reach, on top of the private, link-local and reserved ones (`EGRESS_DENY`). Add cluster ranges outside those. |
 | host.egress.dns | list | `["1.1.1.1","8.8.8.8"]` | One or two resolvers guests use (`EGRESS_DNS`). Must be outside the denied ranges. |
 | host.egress.subnet | string | `"169.254.200.0/21"` | Host-local range each microVM with `network: EGRESS` takes a /30 of (`EGRESS_SUBNET`). It must not overlap anything the host reaches. |

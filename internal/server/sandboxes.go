@@ -55,7 +55,10 @@ const (
 
 // hostLabel is a name that can be a guest's hostname as it is.
 // hostRefusals are the replies of a host that another host may not give.
-var hostRefusals = []string{"unavailable", "failed_precondition"}
+var hostRefusals = []string{"unavailable", "failed_precondition", hostNoDisk}
+
+// hostNoDisk is the reply of a host whose disk budget has no room for a sandbox's disk.
+const hostNoDisk = "resource_exhausted"
 
 var hostLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
@@ -465,12 +468,15 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		s.awaitHost(ctx)
 		hosts = s.hostsByLoad()
 	}
+	// The host the sandbox is on, until a start finds it dropped the disk.
+	on := row.Host
 	startCtx, cancel := context.WithTimeout(ctx, s.cfg.BuildTimeout+sandboxStartMargin)
 	defer cancel()
 	err = connect.NewError(connect.CodeUnavailable, errNoHosts)
-	for _, name := range hosts {
+	for i := 0; i < len(hosts); i++ {
+		name := hosts[i]
 		// Recorded first, so a start this server does not finish is found on its host.
-		if row.Host == "" {
+		if on == "" {
 			if herr := s.store.SetSandboxHost(ctx, sqlcgen.SetSandboxHostParams{ID: row.ID, Host: name}); herr != nil {
 				return "", "", connect.NewError(connect.CodeInternal, fmt.Errorf("record the sandbox's host: %w", herr))
 			}
@@ -479,7 +485,7 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		rerr := s.bus.Request(startCtx, bus.HostSandboxStartSubject(name), req, resp)
 		switch {
 		case errors.Is(rerr, bus.ErrNoResponders):
-			if row.Host != "" {
+			if on != "" {
 				err = connect.NewError(connect.CodeUnavailable, fmt.Errorf("host %s, which holds the sandbox's disk, is not up", name))
 			}
 			continue
@@ -487,8 +493,14 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 			return name, "", connect.NewError(connect.CodeUnavailable, rerr)
 		case resp.GetError() == nil:
 			return name, resp.GetDigest(), nil
-		case row.Host == "" && slices.Contains(hostRefusals, resp.GetError().GetCode()):
+		case on == "" && slices.Contains(hostRefusals, resp.GetError().GetCode()):
 			err = hostError(resp.GetError())
+			continue
+		case on != "" && resp.GetError().GetCode() == hostNoDisk:
+			// It dropped the disk for room and has none to restore it, so another host does.
+			err = hostError(resp.GetError())
+			on, req.Sandbox.Restore = "", row.ImageDigest != ""
+			hosts = append(hosts[:i+1], slices.DeleteFunc(s.hostsByLoad(), func(h string) bool { return h == name })...)
 			continue
 		case req.GetSandbox().GetRestore():
 			// The host dropped what it restored, so the next start may go anywhere.
@@ -499,7 +511,7 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		}
 		return name, "", hostError(resp.GetError())
 	}
-	if row.Host == "" {
+	if on == "" {
 		// No host took it, so none holds a copy.
 		if herr := s.store.SetSandboxHost(ctx, sqlcgen.SetSandboxHostParams{ID: row.ID}); herr != nil {
 			s.log.Warn("clear the host of a sandbox no host took", "sandbox_id", row.ID, "err", herr)
@@ -631,6 +643,8 @@ func hostError(e *hostv1.Error) error {
 		code = connect.CodeFailedPrecondition
 	case "invalid_argument":
 		code = connect.CodeInvalidArgument
+	case hostNoDisk:
+		code = connect.CodeResourceExhausted
 	}
 	return connect.NewError(code, errors.New(e.GetMessage()))
 }

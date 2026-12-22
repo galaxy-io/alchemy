@@ -35,7 +35,7 @@ type Scaling struct {
 	// host up, anything that needs one asks for one.
 	Demand int `json:"demand"`
 	// Keep is the hosts to keep: all of them while a sandbox runs, since
-	// removing a host deletes the disks of the sandboxes on it.
+	// removing a host stops the sandboxes on it.
 	Keep int `json:"keep"`
 }
 

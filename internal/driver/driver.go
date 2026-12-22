@@ -113,6 +113,27 @@ type Sandboxes interface {
 	RemoveDisk(id string) error
 	// DiskPath is where id's disk is, whether or not it exists.
 	DiskPath(id string) string
+	// DiskUsage is what the host's caches and sandbox disks take on disk.
+	DiskUsage() DiskUsage
+	// MarkDiskSaved records that id's disk, as it is now, has a backup.
+	MarkDiskSaved(id string) error
+}
+
+// DiskUsage is the bytes a host's files really take, holes left out.
+type DiskUsage struct {
+	// CacheBytes is the root filesystems, layer drives and snapshots.
+	CacheBytes int64
+	Disks      []SandboxDisk
+}
+
+// SandboxDisk is one sandbox's disk on the host.
+type SandboxDisk struct {
+	ID string
+	// SizeBytes is what the disk may grow to and Bytes what it takes now.
+	SizeBytes, Bytes int64
+	UsedAt           time.Time
+	// Saved is whether the disk has a backup and has not changed since.
+	Saved bool
 }
 
 // SandboxInstance is one running sandbox.

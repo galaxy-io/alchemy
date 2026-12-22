@@ -79,6 +79,8 @@ After every stop, the host backs the disk up to the artifacts bucket, if one is 
 
 If the host goes away, a sandbox with a backup is left stopped on no host. Its next start rebuilds the disk from the newest backup on any host. A sandbox that was running when its host died without a shutdown starts from the backup of its last stop, so what it wrote since then is gone. A sandbox with no backup becomes `LOST` and can't be started again.
 
+A host can be given a disk budget (`DISK_BUDGET_MIB`). Every sandbox disk counts against it at its full size. When a start needs room, the host drops the disks of stopped sandboxes that have a backup, longest unused first, and their next start restores them. A host with no room left turns the start down, and the sandbox starts on another host.
+
 <Warning>
   Don't keep the only copy of anything important in a sandbox. Push your work to a repository or a bucket before you stop.
 </Warning>

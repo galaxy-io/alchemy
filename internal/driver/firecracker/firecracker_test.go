@@ -223,3 +223,47 @@ func TestReleaseRemovesJail(t *testing.T) {
 		t.Error("Release kept the instance's uid")
 	}
 }
+
+func TestDiskUsage(t *testing.T) {
+	d := testDriver(t)
+	if err := os.MkdirAll(d.disksDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	const size = 1 << 20
+	touch(t, filepath.Join(d.rootfsDir(), "cached.ext4"))
+	for _, id := range []string{"aaaa", "bbbb"} {
+		if err := os.WriteFile(d.diskPath(id), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Truncate(d.diskPath(id), size); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := d.MarkDiskSaved("aaaa"); err != nil {
+		t.Fatal(err)
+	}
+	saved := map[string]bool{}
+	for _, disk := range d.DiskUsage().Disks {
+		if disk.SizeBytes != size {
+			t.Fatalf("disk %s is %d bytes, want its full size %d", disk.ID, disk.SizeBytes, size)
+		}
+		saved[disk.ID] = disk.Saved
+	}
+	if len(saved) != 2 || !saved["aaaa"] || saved["bbbb"] {
+		t.Fatalf("saved = %v, want only aaaa", saved)
+	}
+	// A write after the backup makes the mark stale.
+	later := time.Now().Add(time.Minute)
+	if err := os.Chtimes(d.diskPath("aaaa"), later, later); err != nil {
+		t.Fatal(err)
+	}
+	if d.DiskUsage().Disks[0].Saved {
+		t.Fatal("a disk written after its backup still counts as saved")
+	}
+	if err := d.RemoveDisk("aaaa"); err != nil {
+		t.Fatal(err)
+	}
+	if exists(d.savedPath("aaaa")) {
+		t.Fatal("the mark outlived its disk")
+	}
+}

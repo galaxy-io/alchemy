@@ -157,6 +157,8 @@ not `sum`.
 | `alchemy.host.busy_slots`<br /><span className="gx-cell-note">Gauge, `{slot}`</span> |  | Invocations the host holds |
 | `alchemy.host.memory.budget`<br /><span className="gx-cell-note">Gauge, `By`</span> |  | Guest memory the host may commit, 0 for no limit |
 | `alchemy.host.memory.committed`<br /><span className="gx-cell-note">Gauge, `By`</span> |  | Guest memory of live microVMs |
+| `alchemy.host.disk.budget`<br /><span className="gx-cell-note">Gauge, `By`</span> |  | Disk the host may commit, 0 for no limit |
+| `alchemy.host.disk.committed`<br /><span className="gx-cell-note">Gauge, `By`</span> |  | The host's caches and its sandbox disks at their full size |
 | `alchemy.host.instances`<br /><span className="gx-cell-note">Gauge, `{instance}`</span> | `alchemy.instance.state` | MicroVMs that are `booting`, `ready`, `busy` or `releasing`. `ready` is the warm pool |
 | `alchemy.host.artifacts`<br /><span className="gx-cell-note">Gauge, `{version}`</span> |  | Function versions the host serves |
 | `alchemy.host.rootfs.cache.size`<br /><span className="gx-cell-note">Gauge, `By`</span> |  | Size of the root filesystem cache |

@@ -80,6 +80,7 @@ func run(log *slog.Logger) error {
 		envParse("MAX_INSTANCES", &cfg.MaxConcurrency, strconv.Atoi),
 		envParse("MEMORY_BUDGET_MIB", &cfg.MemoryMiB, parseInt64),
 		envParse("VCPU_BUDGET", &cfg.VCPUs, parseInt64),
+		envParse("DISK_BUDGET_MIB", &cfg.DiskMiB, parseInt64),
 		envParse("WARM_INSTANCE_TTL", &cfg.WarmTTL, time.ParseDuration),
 		envParse("PREWARM_COUNT", &cfg.Prewarm, strconv.Atoi),
 		envParse("KEPT_VERSIONS", &cfg.KeptVersions, strconv.Atoi),

@@ -483,6 +483,12 @@ host:
   # -- Guest vCPUs the host may commit across its instances and sandboxes
   # (`VCPU_BUDGET`). 0 takes 4 per core the pod may use.
   vcpuBudget: 0
+  # -- Disk in MiB the host may commit to its caches and sandbox disks, each
+  # disk at its full size (`DISK_BUDGET_MIB`). 0 is no limit. Short of room, a
+  # host drops the backed up disks of stopped sandboxes, which their next start
+  # restores. Keep it below `host.data.sizeLimit` and the disk the node has
+  # for each host pod, with room left for microVM jails.
+  diskBudgetMiB: 0
   # -- How long a finished instance stays booted for the next invocation
   # (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh.
   warmInstanceTTL: 5m

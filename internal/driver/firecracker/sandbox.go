@@ -11,7 +11,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"connectrpc.com/connect"
@@ -42,10 +44,72 @@ var diskID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 // disksDir holds every sandbox's disk, named by sandbox id.
 func (d *Driver) disksDir() string { return filepath.Join(d.cfg.DataDir, "disks") }
 
-func (d *Driver) diskPath(id string) string { return filepath.Join(d.disksDir(), id+".ext4") }
+// diskExt ends the name of every sandbox disk and savedExt that of its backup mark.
+const (
+	diskExt  = ".ext4"
+	savedExt = ".saved"
+)
+
+func (d *Driver) savedPath(id string) string { return filepath.Join(d.disksDir(), id+savedExt) }
+
+func (d *Driver) diskPath(id string) string { return filepath.Join(d.disksDir(), id+diskExt) }
 
 // DiskPath is where id's disk is, whether or not it exists.
 func (d *Driver) DiskPath(id string) string { return d.diskPath(id) }
+
+// statBlockBytes is the unit of a file's block count.
+const statBlockBytes = 512
+
+// allocated is the bytes fi takes on disk, which for a sparse file is less than its size.
+func allocated(fi os.FileInfo) int64 {
+	if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+		return st.Blocks * statBlockBytes
+	}
+	return fi.Size()
+}
+
+// DiskUsage is what the caches and the sandbox disks take on disk.
+func (d *Driver) DiskUsage() driver.DiskUsage {
+	var usage driver.DiskUsage
+	for _, dir := range []string{d.rootfsDir(), d.layersDir(), d.snapshotsDir()} {
+		_ = filepath.WalkDir(dir, func(_ string, e os.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return nil //nolint:nilerr // a file that went away takes no room
+			}
+			if fi, err := e.Info(); err == nil {
+				usage.CacheBytes += allocated(fi)
+			}
+			return nil
+		})
+	}
+	entries, _ := os.ReadDir(d.disksDir())
+	for _, e := range entries {
+		id, isDisk := strings.CutSuffix(e.Name(), diskExt)
+		fi, err := e.Info()
+		if !isDisk || strings.HasPrefix(id, ".") || err != nil {
+			continue
+		}
+		saved, err := os.Stat(d.savedPath(id))
+		usage.Disks = append(usage.Disks, driver.SandboxDisk{
+			ID: id, SizeBytes: fi.Size(), Bytes: allocated(fi), UsedAt: fi.ModTime(),
+			// A write to the disk after the mark makes it stale.
+			Saved: err == nil && !saved.ModTime().Before(fi.ModTime()),
+		})
+	}
+	return usage
+}
+
+// MarkDiskSaved stamps id's disk as backed up now.
+func (d *Driver) MarkDiskSaved(id string) error {
+	if !diskID.MatchString(id) {
+		return fmt.Errorf("sandbox id %q cannot name a disk", id)
+	}
+	if err := os.WriteFile(d.savedPath(id), nil, diskMode); err != nil {
+		return err
+	}
+	now := time.Now()
+	return os.Chtimes(d.savedPath(id), now, now)
+}
 
 // ensureDisk makes an empty ext4 disk of mib MiB for id unless it has one.
 // Zero makes none, so a lost disk is never replaced by a blank one.
@@ -90,6 +154,7 @@ func (d *Driver) RemoveDisk(id string) error {
 	if err := os.Remove(d.diskPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
+	_ = os.Remove(d.savedPath(id))
 	return nil
 }
 
