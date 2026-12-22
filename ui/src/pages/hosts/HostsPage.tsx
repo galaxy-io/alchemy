@@ -1,12 +1,16 @@
 import type { FC } from "react";
 
-import { CpuIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 
-import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
+import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
+import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
+import { HostDemand } from "@/gen/functions/v1/host_pb";
+
+import { FUNCTION_CREATE_TITLE } from "@/components/functions/constants";
 import SectionHeader from "@/components/SectionHeader";
 import ScrollTakeover from "@/components/scroll/ScrollTakeover";
 
@@ -14,6 +18,7 @@ import HostsCard from "@/pages/hosts/components/card/HostsCard";
 import HostsMemoryWidget from "@/pages/hosts/components/charts/HostsMemoryWidget";
 import HostsVcpuWidget from "@/pages/hosts/components/charts/HostsVcpuWidget";
 import HostsWorkloadsWidget from "@/pages/hosts/components/charts/HostsWorkloadsWidget";
+import HostsEmptyGraphic from "@/pages/hosts/components/empty/HostsEmptyGraphic";
 import HostsEvents from "@/pages/hosts/components/HostsEvents";
 import HostsPageActions from "@/pages/hosts/components/HostsPageActions";
 import {
@@ -23,18 +28,45 @@ import {
 } from "@/pages/hosts/constants";
 import { useHostsUptime } from "@/pages/hosts/hooks/useHostsUptime";
 
+import { ALCHEMY_SANDBOX_CREATE_TITLE } from "@/module/constants";
+import { useAlchemyFlowOpen } from "@/module/hooks";
+import { Flow } from "@/module/types";
+
 import { useSuspenseListHostsQuery } from "@/api/queries/hosts";
 
 const HostsPage: FC = () => {
   const { data: hostsData } = useSuspenseListHostsQuery();
   const uptime = useHostsUptime();
+  const openFlow = useAlchemyFlowOpen();
 
   const hosts = hostsData.hosts;
 
   if (!hosts.length) {
     return (
       <PageLayout header="Hosts">
-        <EmptyLayout icon={CpuIcon} {...HOSTS_DEMAND_TO_EMPTY_COPY_MAP[hostsData.demand]} />
+        <EmptyLayout
+          size={EmptyLayoutSize.LARGE}
+          graphic={<HostsEmptyGraphic demand={hostsData.demand} />}
+          actions={
+            hostsData.demand !== HostDemand.WAITING && (
+              <Flex gap={8}>
+                <Button
+                  label={FUNCTION_CREATE_TITLE}
+                  icon={PlusIcon}
+                  size={ButtonSize.LARGE}
+                  onClick={() => openFlow(Flow.CREATE_FUNCTION)}
+                />
+                <Button
+                  label={ALCHEMY_SANDBOX_CREATE_TITLE}
+                  icon={PlusIcon}
+                  size={ButtonSize.LARGE}
+                  onClick={() => openFlow(Flow.CREATE_SANDBOX)}
+                />
+              </Flex>
+            )
+          }
+          {...HOSTS_DEMAND_TO_EMPTY_COPY_MAP[hostsData.demand]}
+        />
       </PageLayout>
     );
   }

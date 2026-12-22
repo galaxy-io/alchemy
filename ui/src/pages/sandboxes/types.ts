@@ -34,9 +34,3 @@ export enum SandboxPageLifecycleState {
   STOPPED = "STOPPED",
   ENDED = "ENDED",
 }
-
-export interface SandboxTerminalEmptyLine {
-  id: string;
-  isPrompt: boolean;
-  width: number;
-}

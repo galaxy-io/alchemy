@@ -77,6 +77,7 @@ const HostWorkloads: FC<HostWorkloadsProps> = ({ workloads }) => {
             size={EmptyLayoutSize.SMALL}
             icon={StackIcon}
             header="Nothing is running on this host"
+            description="Placed functions and sandboxes appear here"
           />
         }
       />

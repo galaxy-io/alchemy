@@ -18,7 +18,11 @@ const EventsEmptyState: FC<EventsEmptyStateProps> = ({ hasFilters, onClear }) =>
       actions={<Button label="Clear filters" variant={ButtonVariant.SECONDARY} onClick={onClear} />}
     />
   ) : (
-    <EmptyLayout icon={ListMagnifyingGlassIcon} header="No events in this window" />
+    <EmptyLayout
+      icon={ListMagnifyingGlassIcon}
+      header="No events in this window"
+      description="Try a longer time range"
+    />
   );
 
 export default EventsEmptyState;

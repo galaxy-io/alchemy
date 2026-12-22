@@ -1,9 +1,10 @@
 import { type FC, useMemo } from "react";
 
-import { ArrowsClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, PlusIcon, TerminalIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Box from "@galaxy-io/dls/layout/Box";
+import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
@@ -83,7 +84,13 @@ const SandboxesOverviewPage: FC = () => {
         <SandboxesGroupedTable
           sandboxes={sandboxes}
           variant={SandboxesTableVariant.OVERVIEW}
-          emptyHeader={q ? "No sandboxes match your search" : "No sandboxes yet"}
+          emptyState={
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={TerminalIcon}
+              header={q ? "No sandboxes match your search" : "No sandboxes yet"}
+            />
+          }
           onEndReached={hasNextPage && !isFetchingNextPage ? () => void fetchNextPage() : undefined}
         />
       </ScrollArea>

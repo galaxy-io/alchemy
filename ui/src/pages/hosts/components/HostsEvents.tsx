@@ -67,6 +67,7 @@ const HostsEvents: FC = () => {
               size={EmptyLayoutSize.SMALL}
               icon={ListMagnifyingGlassIcon}
               header="No events in this window"
+              description="Try a longer time range"
             />
           )
         }

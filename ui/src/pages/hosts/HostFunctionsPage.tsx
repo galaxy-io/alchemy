@@ -96,6 +96,7 @@ const HostFunctionsPage: FC = () => {
                 size={EmptyLayoutSize.SMALL}
                 icon={HardDrivesIcon}
                 header="No cached images"
+                description="Images cache on a function's first start"
               />
             }
           />
@@ -122,7 +123,12 @@ const HostFunctionsPage: FC = () => {
         getRowId={(row) => row.instance.id}
         onRowClick={handleRowClick}
         emptyState={
-          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={FunctionIcon} header="No instances" />
+          <EmptyLayout
+            size={EmptyLayoutSize.SMALL}
+            icon={FunctionIcon}
+            header="No instances"
+            description="Instances appear when a function runs here"
+          />
         }
       />
     </ScrollArea>

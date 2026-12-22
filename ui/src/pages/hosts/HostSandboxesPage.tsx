@@ -1,14 +1,19 @@
 import { type FC, useMemo } from "react";
 
+import { PlusIcon } from "@phosphor-icons/react";
+
+import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
 import BigNumber from "@galaxy-io/dls/charts/BigNumber";
 import BigNumberGroup, { BigNumberGroupVariant } from "@galaxy-io/dls/charts/BigNumberGroup";
 import Box from "@galaxy-io/dls/layout/Box";
+import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { AlignItems } from "@galaxy-io/dls/layout/Flex";
 import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 import { FontFamily } from "@galaxy-io/dls/theme/enums";
 
 import SectionHeader from "@/components/SectionHeader";
+import SandboxTerminalEmptyGraphic from "@/components/sandboxes/SandboxTerminalEmptyGraphic";
 import SandboxesGroupedTable from "@/components/sandboxes/table/SandboxesGroupedTable";
 import { SandboxesTableVariant } from "@/components/sandboxes/table/types";
 import {
@@ -18,7 +23,9 @@ import {
   sumSandboxVcpus,
 } from "@/components/sandboxes/utils";
 
-import { useHostParams } from "@/module/hooks";
+import { ALCHEMY_SANDBOX_CREATE_TITLE } from "@/module/constants";
+import { useAlchemyFlowOpen, useHostParams } from "@/module/hooks";
+import { Flow } from "@/module/types";
 
 import { createGetHostInput, useSuspenseGetHostQuery } from "@/api/queries/hosts";
 import {
@@ -49,6 +56,7 @@ const SandboxMetricValue: FC<SandboxMetricValueProps> = ({ value, caption }) => 
 
 const HostSandboxesPage: FC = () => {
   const { id } = useHostParams();
+  const openFlow = useAlchemyFlowOpen();
   const { data: hostData } = useSuspenseGetHostQuery({ input: createGetHostInput(id) });
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useSuspenseListSandboxesInfiniteQuery({ input: createListSandboxesInput({}, id) });
@@ -119,7 +127,21 @@ const HostSandboxesPage: FC = () => {
       <SandboxesGroupedTable
         sandboxes={sandboxes}
         variant={SandboxesTableVariant.HOST}
-        emptyHeader="No sandboxes on this host"
+        emptyState={
+          <EmptyLayout
+            graphic={<SandboxTerminalEmptyGraphic />}
+            header="No sandboxes on this host"
+            description="New sandboxes go to the least busy host"
+            actions={
+              <Button
+                label={ALCHEMY_SANDBOX_CREATE_TITLE}
+                icon={PlusIcon}
+                size={ButtonSize.LARGE}
+                onClick={() => openFlow(Flow.CREATE_SANDBOX)}
+              />
+            }
+          />
+        }
         onEndReached={hasNextPage && !isFetchingNextPage ? () => void fetchNextPage() : undefined}
       />
     </ScrollArea>

@@ -10,6 +10,8 @@ import { MetricGroup } from "@/components/metrics/types";
 
 import {
   HostsActivityFilter,
+  type HostsEmptyCard,
+  type HostsEmptyCardRow,
   type HostsEmptyCopy,
   HostsHealth,
   HostsSlotKind,
@@ -134,14 +136,41 @@ export const HOSTS_EVENT_KINDS: EventKind[] = [...SANDBOX_EVENT_KINDS, ...HOST_E
 export const HOSTS_DEMAND_TO_EMPTY_COPY_MAP: Record<HostDemand, HostsEmptyCopy> = {
   [HostDemand.UNSPECIFIED]: {
     header: "No hosts",
-    description: "Hosts show up here once they send a heartbeat",
+    description: "Hosts appear after their first heartbeat",
   },
   [HostDemand.IDLE]: {
     header: "No hosts are running",
-    description: "A host starts when a function is invoked or built, or a sandbox is created",
+    description: "Run a function or sandbox to start one",
   },
   [HostDemand.WAITING]: {
     header: "Starting a host",
-    description: "The first host can take a few minutes",
+    description: "This can take a few minutes",
   },
 };
+
+export const HOSTS_EMPTY_CARD_COLUMNS = "repeat(3, minmax(0, 1fr))";
+export const HOSTS_EMPTY_CARD_HEADER_HEIGHT = 36;
+export const HOSTS_EMPTY_STARTING_CARD_WIDTH = 240;
+export const HOSTS_EMPTY_PULSING_SLOTS = 6;
+export const HOSTS_EMPTY_PULSE_DURATION_MS = 1600;
+export const HOSTS_EMPTY_PULSE_STEP_MS = 100;
+export const HOSTS_EMPTY_STOPPED_LABEL = "Stopped";
+
+const HOSTS_EMPTY_CARD_SLOT_COUNT = 12;
+export const HOSTS_EMPTY_CARD_SLOTS = Array.from(
+  { length: HOSTS_EMPTY_CARD_SLOT_COUNT },
+  (_, index) => index,
+);
+
+export const HOSTS_EMPTY_CARD_ROWS: HostsEmptyCardRow[] = [
+  { id: "vcpu", labelWidth: 28, valueWidth: 40 },
+  { id: "memory", labelWidth: 40, valueWidth: 28 },
+];
+
+export const HOSTS_EMPTY_CARDS: HostsEmptyCard[] = [
+  { name: "host-1", labelWidth: 52, statusWidth: 36 },
+  { name: "host-2", labelWidth: 44, statusWidth: 36 },
+  { name: "host-3", labelWidth: 60, statusWidth: 36 },
+];
+
+export const HOSTS_EMPTY_STARTING_CARD_LABEL_WIDTH = 52;

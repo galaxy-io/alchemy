@@ -3,7 +3,7 @@ import { t } from "@galaxy-io/dls/theme/tokens/t";
 import { Network } from "@/gen/functions/v1/common_pb";
 import { SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
-import { SandboxPageLifecycleState, type SandboxTerminalEmptyLine } from "@/pages/sandboxes/types";
+import { SandboxPageLifecycleState } from "@/pages/sandboxes/types";
 
 export const SANDBOX_PAGE_STORAGE_KEY = "alchemy:sandbox-panels";
 export const SANDBOX_PAGE_PANEL_DEFAULT_WIDTH = 440;
@@ -40,23 +40,6 @@ export const SANDBOX_USAGE_CHART_INSET = { top: 0, right: 0, bottom: 0, left: 0 
 export const SANDBOX_USAGE_CHART_AXIS_HEIGHT = 15;
 
 export const SANDBOX_METRICS_SERIES_KEY = "value";
-
-export const SANDBOX_TERMINAL_EMPTY_WIDTH = 360;
-
-export const SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT = 8;
-
-export const SANDBOX_TERMINAL_EMPTY_CURSOR_WIDTH = 7;
-
-export const SANDBOX_TERMINAL_EMPTY_CURSOR_HEIGHT = 14;
-
-export const SANDBOX_TERMINAL_EMPTY_BLINK_DURATION = "1.2s";
-
-export const SANDBOX_TERMINAL_EMPTY_LINES: SandboxTerminalEmptyLine[] = [
-  { id: "command", isPrompt: true, width: 96 },
-  { id: "output-1", isPrompt: false, width: 228 },
-  { id: "output-2", isPrompt: false, width: 172 },
-  { id: "output-3", isPrompt: false, width: 204 },
-];
 
 export const SANDBOX_MIB_BYTES = 1024 * 1024;
 
