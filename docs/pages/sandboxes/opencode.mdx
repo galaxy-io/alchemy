@@ -55,7 +55,7 @@ description: "Install the OpenCode coding agent in an Alchemy sandbox, point it 
   </Step>
 
   <Step title="Stop it when you are done">
-    A stopped sandbox has no microVM. OpenCode, your sign-in and the repository are still on the disk when you start it again.
+    A stopped sandbox has no microVM. OpenCode, your sign-in and the repository are still on the disk when you start it again. A sandbox also [stops by itself](/pages/sandboxes/state#idle-stop) once it has been idle for 15 minutes.
 
     ```sh Terminal
     alchemy sandbox stop opencode

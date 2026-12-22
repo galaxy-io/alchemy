@@ -8,7 +8,8 @@
 // Start Alchemy first (just infra, just vm, just dev). The demo functions
 // (greet, enrich-company, score-lead, parse-invoice, github-releases) and a
 // running sandboxes named "dev" and "opencode" must exist. Nothing is created or deleted here
-// except invocations from the two Workbench runs and commands typed in "dev".
+// except invocations from the two Workbench runs and commands typed in the
+// sandboxes. The hosts shot stops the "opencode" sandbox.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -145,7 +146,17 @@ const shell = async (lines, wait = 2500) => {
 };
 
 const shots = {
-  hosts: () => go("/hosts"),
+  // A sandbox that takes all of a local host's memory marks the host as
+  // degraded, so the "opencode" sandbox is stopped first. Run this shot after
+  // sandbox-opencode.
+  hosts: async () => {
+    const big = sandboxes.find((s) => s.name === "opencode" && s.status === "SANDBOX_STATUS_RUNNING");
+    if (big) {
+      await rpc(SB, "StopSandbox", { id: big.id });
+      await page.waitForTimeout(15_000);
+    }
+    await go("/hosts");
+  },
   "host-overview": () => go("/hosts/host-1"),
   functions: () => go("/functions"),
   observability: () => go("/functions/overview"),
@@ -157,7 +168,13 @@ const shots = {
     go(
       `/functions/${fn("enrich-company")}/invocations?invocationId=${invocation("enrich-company", "SUCCEEDED")}`,
     ),
-  "invocations-all": () => go("/functions/events"),
+  "invocations-all": async () => {
+    await go("/functions/events");
+    await page.getByRole("combobox", { name: "Events" }).click();
+    await page.getByRole("option", { name: "Invocation", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await settle();
+  },
   "invocations-failed": async () => {
     await go("/functions/events");
     await page.getByRole("combobox", { name: "Status" }).click();
@@ -168,7 +185,7 @@ const shots = {
   "invocation-failed-open": () =>
     go(`/functions/events?invocationId=${invocation("parse-invoice", "FAILED")}`),
   "wb-enrich": () => runWorkbench("enrich-company", '{\n  "domain": "acme.io"\n}'),
-  "wb-github": () => runWorkbench("github-releases", '{\n  "repo": "galaxy-io/filament"\n}'),
+  "wb-github": () => runWorkbench("github-releases", '[\n  {\n    "repo": "galaxy-io/filament"\n  }\n]'),
   sandboxes: () => go("/sandboxes"),
   "sandboxes-overview": () => go("/sandboxes/overview"),
   "sandbox-shell": async () => {
@@ -185,11 +202,11 @@ const shots = {
   },
   "sandbox-opencode": async () => {
     await go(`/sandboxes/${sandbox("opencode")}`);
-    await shell(["cd && clear"], 800);
-    await shell(["curl -fsSL https://opencode.ai/install | bash"], 45_000);
+    await shell(["cd && rm -rf ~/.opencode && clear"], 1500);
+    await shell(["curl -fsSL https://opencode.ai/install | bash"], 80_000);
     // The terminal repaints the installer's last lines on the next key.
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(3000);
   },
   "sandbox-new": async () => {
     await go("/sandboxes?flow=CREATE_SANDBOX");
