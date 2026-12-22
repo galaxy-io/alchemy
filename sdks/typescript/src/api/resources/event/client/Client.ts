@@ -24,7 +24,8 @@ export class EventClient {
     }
 
     /**
-     * Events; invocations together with what changed around them.
+     * Events, and invocations together with what changed around them. Sandbox and
+     *  host events are left out for a caller who may not read those kinds.
      *
      * @param {Alchemy.FunctionsV1ListEventsRequest} request
      * @param {EventClient.RequestOptions} requestOptions - Request-specific configuration.
