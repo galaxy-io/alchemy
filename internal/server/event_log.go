@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
@@ -125,8 +124,7 @@ func (s *Service) onHostEvent(_ context.Context, data []byte) proto.Message {
 			s.log.Warn("record sandbox backup", "sandbox_id", ev.GetSandboxId(), "err", err)
 		}
 		// A backup that lands after its sandbox was deleted goes with it.
-		deleted, err := s.store.IsSandboxDeleted(s.background, sqlcgen.IsSandboxDeletedParams{TenantID: ev.GetTenantId(), ID: ev.GetSandboxId()})
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && deleted {
+		if s.sandboxDeleted(s.background, &sqlcgen.Sandbox{TenantID: ev.GetTenantId(), ID: ev.GetSandboxId()}) {
 			s.removeBackups(ev.GetTenantId(), ev.GetSandboxId())
 			return nil
 		}

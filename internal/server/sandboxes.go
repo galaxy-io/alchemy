@@ -422,8 +422,8 @@ func (s *Service) startSandbox(ctx context.Context, row *sqlcgen.Sandbox) (*sqlc
 		return failed, err
 	}
 	running, err := s.store.SetSandboxRunning(ctx, sqlcgen.SetSandboxRunningParams{ID: row.ID, Host: host, ImageDigest: digest})
-	if errors.Is(err, pgx.ErrNoRows) && row.Host == "" {
-		// Deleted while it started, so only this start knows of the host's copy.
+	if errors.Is(err, pgx.ErrNoRows) && s.sandboxDeleted(ctx, row) {
+		// The delete may have cleaned the host before this start reached it.
 		if rerr := s.removeSandbox(ctx, &sqlcgen.Sandbox{ID: row.ID, Host: host}); rerr != nil {
 			s.log.Warn("remove a sandbox deleted while it started", "sandbox_id", row.ID, "host", host, "err", rerr)
 		}
@@ -515,8 +515,32 @@ func sandboxHostname(row *sqlcgen.Sandbox) string {
 	return "sandbox-" + row.ID[:min(len(row.ID), sandboxIDPrefix)]
 }
 
+// sandboxDeleted is whether row has been deleted since it was read.
+func (s *Service) sandboxDeleted(ctx context.Context, row *sqlcgen.Sandbox) bool {
+	deleted, err := s.store.IsSandboxDeleted(ctx, sqlcgen.IsSandboxDeletedParams{TenantID: row.TenantID, ID: row.ID})
+	return errors.Is(err, pgx.ErrNoRows) || err == nil && deleted
+}
+
 // removeBackupsTimeout bounds deleting one sandbox's backups.
 const removeBackupsTimeout = 5 * time.Minute
+
+// sweepDeletedBackups deletes again the backups of sandboxes deleted within
+// backupSweepWindow, for what a host was still uploading at the delete.
+func (s *Service) sweepDeletedBackups(ctx context.Context) {
+	if s.artifacts == nil {
+		return
+	}
+	rows, err := s.store.ListSandboxesDeletedSince(ctx, pgtype.Timestamptz{Time: time.Now().Add(-backupSweepWindow), Valid: true})
+	if err != nil {
+		s.log.Warn("list deleted sandboxes", "err", err)
+		return
+	}
+	for _, row := range rows {
+		if err := backup.Remove(ctx, s.artifacts, backup.Prefix(row.TenantID, row.ID)); err != nil && ctx.Err() == nil {
+			s.log.Warn("sweep sandbox backups", "sandbox_id", row.ID, "err", err)
+		}
+	}
+}
 
 // removeBackups deletes a deleted sandbox's backups in the background.
 func (s *Service) removeBackups(tenantID, id string) {

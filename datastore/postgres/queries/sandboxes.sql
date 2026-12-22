@@ -9,6 +9,9 @@ SELECT * FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted;
 -- name: IsSandboxDeleted :one
 SELECT is_deleted FROM sandboxes WHERE tenant_id = $1 AND id = $2;
 
+-- name: ListSandboxesDeletedSince :many
+SELECT tenant_id, id FROM sandboxes WHERE is_deleted AND deleted_at >= $1;
+
 -- name: ListSandboxes :many
 SELECT * FROM sandboxes
 WHERE tenant_id = $1 AND NOT is_deleted AND (sqlc.arg('search')::text = '' OR name ILIKE '%' || sqlc.arg('search') || '%')

@@ -379,6 +379,35 @@ func (q *Queries) ListSandboxes(ctx context.Context, arg ListSandboxesParams) ([
 	return items, nil
 }
 
+const listSandboxesDeletedSince = `-- name: ListSandboxesDeletedSince :many
+SELECT tenant_id, id FROM sandboxes WHERE is_deleted AND deleted_at >= $1
+`
+
+type ListSandboxesDeletedSinceRow struct {
+	TenantID string
+	ID       string
+}
+
+func (q *Queries) ListSandboxesDeletedSince(ctx context.Context, deletedAt pgtype.Timestamptz) ([]*ListSandboxesDeletedSinceRow, error) {
+	rows, err := q.db.Query(ctx, listSandboxesDeletedSince, deletedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*ListSandboxesDeletedSinceRow
+	for rows.Next() {
+		var i ListSandboxesDeletedSinceRow
+		if err := rows.Scan(&i.TenantID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reviveLostSandbox = `-- name: ReviveLostSandbox :one
 UPDATE sandboxes
 SET status = 'stopped', status_message = '', host = '', stopped_at = COALESCE(stopped_at, now()), updated_at = now()

@@ -20,6 +20,11 @@ const (
 	// sandboxUnlistedGrace is how long a running sandbox may be missing
 	// from its host's heartbeat, which trails a start.
 	sandboxUnlistedGrace = 30 * time.Second
+	// backupSweepInterval is how often the backups of deleted sandboxes
+	// are deleted again, and backupSweepWindow for how long after the
+	// delete: past the grace a host gets to shut down, so past any upload.
+	backupSweepInterval = 10 * time.Minute
+	backupSweepWindow   = 3 * backupSweepInterval
 )
 
 // reconcileSandboxes keeps stored sandboxes true to their hosts until the
@@ -29,12 +34,17 @@ const (
 func (s *Service) reconcileSandboxes() {
 	ticker := time.NewTicker(sandboxReconcileInterval)
 	defer ticker.Stop()
+	sweep := time.NewTicker(backupSweepInterval)
+	defer sweep.Stop()
 	// gone is when each host was first seen missing.
 	gone := make(map[string]time.Time)
 	for {
 		select {
 		case <-s.background.Done():
 			return
+		case <-sweep.C:
+			s.sweepDeletedBackups(s.background)
+			continue
 		case <-ticker.C:
 		}
 		rows, err := s.store.ListPlacedSandboxes(s.background)
