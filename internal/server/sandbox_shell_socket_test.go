@@ -15,7 +15,9 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/galaxy-io/latchkey"
+	latchkeyv1 "github.com/galaxy-io/latchkey/api/latchkey/v1"
 	"github.com/galaxy-io/modules/identity"
+	access "github.com/galaxy-io/modules/latchkey"
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
@@ -292,8 +294,40 @@ func TestShellSocketRefusesOtherOrigins(t *testing.T) {
 	}
 }
 
-// The route is checked only as the terminal opens, so an open one must close
-// once its caller loses the sandbox.
+// downLatchkey is a Latchkey that cannot be reached.
+type downLatchkey struct{}
+
+func (downLatchkey) CheckBatch(context.Context, *connect.Request[latchkeyv1.CheckBatchRequest]) (*connect.Response[latchkeyv1.CheckBatchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnavailable, errors.New("down"))
+}
+
+// A refused caller never reaches the sandbox, and neither does anyone while
+// Latchkey is down.
+func TestShellSocketRefusesBeforeReachingTheHost(t *testing.T) {
+	denied, _, reg := enforced(t)
+	down, err := reg.Interceptor(latchkey.ModeRemote, downLatchkey{}, access.Caller)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, svc := range map[string]*Service{"denied": denied, "Latchkey down": {latchkey: down}} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), testShellWait)
+			defer cancel()
+			host := &echoHost{}
+			conn := dialShell(ctx, t, shellServerAs(t, host, svc, identity.Caller{UserID: "alice", TenantExternalID: "acme"}))
+			if _, _, err := conn.Read(ctx); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+				t.Errorf("closed with %v, want a policy violation", err)
+			}
+			select {
+			case <-host.opened:
+				t.Error("the shell reached the host")
+			case <-time.After(10 * testRecheck):
+			}
+		})
+	}
+}
+
+// An open terminal must close once its caller loses the sandbox.
 func TestShellSocketClosesWhenAccessIsRevoked(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), testShellWait)
 	defer cancel()

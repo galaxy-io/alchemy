@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
@@ -174,7 +176,6 @@ func TestMountChecksPlainRoutes(t *testing.T) {
 	s, engine, _ := enforced(t)
 	mux := mounted(t, s)
 	engine.Grant(t, "acme", "service:worker", functionKind, invokeAction, "f1")
-	engine.Grant(t, "acme", "service:worker", sandboxKind, useAction, "s1")
 	// Read on every kind but invocations, which GetInvocation must not accept.
 	for _, kind := range []string{functionKind, sandboxKind, hostKind} {
 		engine.Grant(t, "acme", "service:worker", kind, readAction, "")
@@ -190,9 +191,6 @@ func TestMountChecksPlainRoutes(t *testing.T) {
 		"invoke another function":             {"POST /functions/f2/invoke?version=bad", http.Header{"X-Service": {"worker"}}, http.StatusForbidden},
 		"invoke as a Viewer":                  {invoke, http.Header{"X-User": {"alice"}}, http.StatusForbidden},
 		"invoke with no caller":               {invoke, nil, http.StatusUnauthorized},
-		"shell with a grant on it":            {"GET /sandboxes/s1/shell", http.Header{"X-Service": {"worker"}}, http.StatusUpgradeRequired},
-		"shell on another sandbox":            {"GET /sandboxes/s2/shell", http.Header{"X-Service": {"worker"}}, http.StatusForbidden},
-		"shell as a Viewer":                   {"GET /sandboxes/s1/shell", http.Header{"X-User": {"alice"}}, http.StatusForbidden},
 		"shell with no caller":                {"GET /sandboxes/s1/shell", nil, http.StatusUnauthorized},
 		"an invocation without read on them":  {"GET /invocations/i1", http.Header{"X-Service": {"worker"}}, http.StatusForbidden},
 		"an invocation with no caller at all": {"GET /invocations/i1", nil, http.StatusUnauthorized},
@@ -207,6 +205,35 @@ func TestMountChecksPlainRoutes(t *testing.T) {
 			if rec.Code != tc.want {
 				body, _ := io.ReadAll(rec.Body)
 				t.Fatalf("status %d %s, want %d", rec.Code, body, tc.want)
+			}
+		})
+	}
+}
+
+// A browser cannot read why a WebSocket was refused, so a refused shell opens
+// and closes with the reason.
+func TestMountRefusesShells(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), testShellWait)
+	defer cancel()
+	s, engine, _ := enforced(t)
+	s.log = slog.New(slog.DiscardHandler)
+	srv := httptest.NewServer(mounted(t, s))
+	t.Cleanup(srv.Close)
+	engine.Grant(t, "acme", "service:worker", sandboxKind, useAction, "s1")
+	for name, header := range map[string]http.Header{
+		"a Viewer":                     {"X-User": {"alice"}, "X-Tenant": {"acme"}},
+		"a grant on another sandbox":   {"X-Service": {"worker"}, "X-Tenant": {"acme"}},
+		"a tenant Latchkey never knew": {"X-User": {"alice"}, "X-Tenant": {"unknown"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			conn, _, err := websocket.Dial(ctx, srv.URL+"/sandboxes/s2/shell", &websocket.DialOptions{HTTPHeader: header})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = conn.CloseNow() }()
+			_, _, err = conn.Read(ctx)
+			if websocket.CloseStatus(err) != websocket.StatusPolicyViolation || !strings.Contains(err.Error(), "ask an admin for access") {
+				t.Errorf("closed with %v, want a policy violation that says why", err)
 			}
 		})
 	}

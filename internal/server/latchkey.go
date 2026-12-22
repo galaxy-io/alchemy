@@ -162,8 +162,8 @@ func (s *Service) readableReferences(ctx context.Context, rows []*sqlcgen.ListIm
 	}), nil
 }
 
-// errAccessLost closes a terminal whose caller may no longer use the sandbox.
-var errAccessLost = connect.NewError(connect.CodePermissionDenied, errors.New("you no longer have access to this sandbox"))
+// errNoAccess closes a terminal whose caller may not use the sandbox.
+var errNoAccess = connect.NewError(connect.CodePermissionDenied, errors.New("you don't have access to this sandbox, ask an admin for access"))
 
 // watchAccess asks allowed again every interval, as Latchkey does for an open
 // stream, and returns why access ended: a deny, or two failures in a row.
@@ -183,7 +183,7 @@ func watchAccess(ctx context.Context, every time.Duration, allowed func(context.
 		case ctx.Err() != nil:
 			return nil
 		case err == nil && !ok:
-			return errAccessLost
+			return errNoAccess
 		case err != nil && failed:
 			return err
 		}
