@@ -8,11 +8,12 @@ import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 import { FontFamily } from "@galaxy-io/dls/theme/enums";
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
+import EmptyGraphicGhostBar from "@/components/EmptyGraphicGhostBar";
 import {
-  SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT,
   SANDBOX_TERMINAL_EMPTY_BLINK_DURATION,
   SANDBOX_TERMINAL_EMPTY_CURSOR_HEIGHT,
   SANDBOX_TERMINAL_EMPTY_CURSOR_WIDTH,
+  SANDBOX_TERMINAL_EMPTY_DOT_SIZE,
   SANDBOX_TERMINAL_EMPTY_LINES,
   SANDBOX_TERMINAL_EMPTY_WIDTH,
 } from "@/components/sandboxes/constants";
@@ -43,22 +44,12 @@ const SandboxTerminalEmptyGraphicTitleBar = styled.div`
 `;
 
 const SandboxTerminalEmptyGraphicDot = styled.div`
-  width: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
-  height: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
+  width: ${SANDBOX_TERMINAL_EMPTY_DOT_SIZE}px;
+  height: ${SANDBOX_TERMINAL_EMPTY_DOT_SIZE}px;
 
   background-color: ${t.color.background.tertiary};
 
   border-radius: ${t.radius.pill};
-`;
-
-const SandboxTerminalEmptyGraphicBar = styled.div<{ $width: number }>`
-  width: ${({ $width }) => $width}px;
-  max-width: 100%;
-  height: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
-
-  background-color: ${t.color.background.secondary};
-
-  border-radius: ${t.radius.sm};
 `;
 
 const SandboxTerminalEmptyGraphicCursor = styled.div`
@@ -98,7 +89,7 @@ const SandboxTerminalEmptyGraphic: FC = () => (
               $
             </Text>
           )}
-          <SandboxTerminalEmptyGraphicBar $width={line.width} />
+          <EmptyGraphicGhostBar $width={line.width} />
           {line.isPrompt && <SandboxTerminalEmptyGraphicCursor />}
         </Flex>
       ))}

@@ -2,7 +2,7 @@ import { styled } from "@linaria/react";
 
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
-const EMPTY_GRAPHIC_GHOST_BAR_HEIGHT = 8;
+import { EMPTY_GRAPHIC_GHOST_BAR_HEIGHT } from "@/components/constants";
 
 const EmptyGraphicGhostBar = styled.div<{ $width: number }>`
   width: ${({ $width }) => $width}px;

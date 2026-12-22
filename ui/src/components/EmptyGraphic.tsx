@@ -2,8 +2,7 @@ import type { FC, PropsWithChildren } from "react";
 
 import { styled } from "@linaria/react";
 
-const EMPTY_GRAPHIC_WIDTH = 560;
-const EMPTY_GRAPHIC_HEIGHT = 200;
+import { EMPTY_GRAPHIC_HEIGHT, EMPTY_GRAPHIC_WIDTH } from "@/components/constants";
 
 const EmptyGraphicFrame = styled.div`
   width: ${EMPTY_GRAPHIC_WIDTH}px;

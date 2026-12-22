@@ -1,7 +1,8 @@
 import { type FC, useMemo } from "react";
 
-import { FunctionIcon, HardDrivesIcon } from "@phosphor-icons/react";
+import { FunctionIcon, HardDrivesIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
@@ -64,6 +65,10 @@ const HostFunctionsPage: FC = () => {
 
   const visibleRows = filterHostsInstanceRows(rows, activity);
 
+  const handleClear = () => {
+    handleActivityChange(HOST_DEFAULT_ACTIVITY_FILTER);
+  };
+
   const handleRowClick = ({ instance }: HostsInstanceRow) => {
     void navigate({ to: AlchemyPath.FUNCTION, params: { id: instance.functionId } });
   };
@@ -97,7 +102,7 @@ const HostFunctionsPage: FC = () => {
                   size={EmptyLayoutSize.SMALL}
                   icon={HardDrivesIcon}
                   header="No cached images"
-                  description="Images cache on a function's first start"
+                  description="Images are cached on first use"
                 />
               }
             />
@@ -126,12 +131,27 @@ const HostFunctionsPage: FC = () => {
         getRowId={(row) => row.instance.id}
         onRowClick={handleRowClick}
         emptyState={
-          <EmptyLayout
-            size={EmptyLayoutSize.SMALL}
-            icon={FunctionIcon}
-            header="No instances"
-            description="Instances appear when a function runs here"
-          />
+          rows.length ? (
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={MagnifyingGlassIcon}
+              header="No instances match"
+              actions={
+                <Button
+                  label="Clear filters"
+                  variant={ButtonVariant.SECONDARY}
+                  onClick={handleClear}
+                />
+              }
+            />
+          ) : (
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={FunctionIcon}
+              header="No instances"
+              description="Instances appear when a function runs here"
+            />
+          )
         }
       />
     </ScrollFill>

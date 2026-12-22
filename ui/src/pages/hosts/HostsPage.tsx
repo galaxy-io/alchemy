@@ -2,7 +2,7 @@ import type { FC } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
 
-import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
+import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
@@ -59,6 +59,7 @@ const HostsPage: FC = () => {
                 <Button
                   label={ALCHEMY_SANDBOX_CREATE_TITLE}
                   icon={PlusIcon}
+                  variant={ButtonVariant.SECONDARY}
                   size={ButtonSize.LARGE}
                   onClick={() => openFlow(Flow.CREATE_SANDBOX)}
                 />

@@ -93,6 +93,7 @@ const EventsPage: FC = () => {
           }}
           emptyState={
             <EventsEmptyState
+              timeframe={timeframe}
               hasFilters={Boolean(
                 q || kinds.length || functions.length || hosts.length || statuses.length,
               )}

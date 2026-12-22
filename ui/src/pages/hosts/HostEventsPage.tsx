@@ -58,6 +58,7 @@ const HostEventsPage: FC = () => {
           }}
           emptyState={
             <EventsEmptyState
+              timeframe={timeframe}
               hasFilters={Boolean(
                 q || visibleKinds.length || workload !== EVENTS_DEFAULT_WORKLOAD_FILTER,
               )}

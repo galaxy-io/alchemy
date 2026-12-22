@@ -11,7 +11,7 @@ import ScrollFill from "@/components/scroll/ScrollFill";
 const SCROLL_TAKEOVER_CSS = css`
   flex: 1 0 auto;
 
-  &:not(:has(tbody > tr:only-child > td[colspan])) {
+  &:not(:has([data-scroll-takeover-empty])) {
     flex: none;
     height: calc(100cqh + ${HAIRLINE_WIDTH});
   }
