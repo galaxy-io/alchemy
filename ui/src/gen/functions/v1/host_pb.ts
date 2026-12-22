@@ -127,7 +127,7 @@ export const ListInstancesResponseSchema: GenMessage<ListInstancesResponse> = /*
 /**
  * HostImage is one cached root filesystem. A host knows its digest, and the
  * server fills in kind, image and used_by from the caller's own functions
- * and sandboxes.
+ * and sandboxes, those the caller may read.
  *
  * @generated from message functions.v1.HostImage
  */

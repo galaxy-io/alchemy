@@ -17,6 +17,7 @@ import (
 	"gocloud.dev/blob"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/galaxy-io/latchkey"
 	"github.com/galaxy-io/modules/secret"
 
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
@@ -163,6 +164,7 @@ type Service struct {
 	tracker   *invocationTracker // invocations this server holds
 	queue     *bus.InvokeQueue
 	metrics   *telemetry.Set
+	latchkey  *latchkey.Interceptor // checks every request Mount serves
 
 	// background scopes builds and subscriptions to the service's life.
 	background context.Context
@@ -193,8 +195,9 @@ type compiledVersion struct {
 // artifactBucket, either of which may be nil, and keeping tenant secrets in
 // secrets, which may be nil too. It sets up the bus's streams, starts
 // listening to hosts and other servers, and starts writing invocation
-// records. It records metrics to metrics, which may be nil.
-func New(ctx context.Context, cfg Config, store *postgres.Store, b *bus.Bus, logBucket, artifactBucket *blob.Bucket, secrets secret.Secrets, metrics *telemetry.Set, log *slog.Logger) (*Service, error) {
+// records. It records metrics to metrics, which may be nil, and checks access
+// with ic.
+func New(ctx context.Context, cfg Config, store *postgres.Store, b *bus.Bus, logBucket, artifactBucket *blob.Bucket, secrets secret.Secrets, metrics *telemetry.Set, ic *latchkey.Interceptor, log *slog.Logger) (*Service, error) {
 	bg, stop := context.WithCancel(context.Background())
 	s := &Service{
 		cfg:        cfg,
@@ -206,6 +209,7 @@ func New(ctx context.Context, cfg Config, store *postgres.Store, b *bus.Bus, log
 		log:        log,
 		tracker:    newTracker(),
 		metrics:    metrics,
+		latchkey:   ic,
 		background: bg,
 		stop:       stop,
 		versions:   make(map[string]*compiledVersion),

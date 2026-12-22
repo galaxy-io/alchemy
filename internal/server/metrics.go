@@ -87,6 +87,9 @@ func (m *MetricsService) QueryTimeseries(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
+	if err := m.svc.requireMetricsRead(ctx, req.Msg.GetMetrics()); err != nil {
+		return nil, err
+	}
 	since, until, err := window(req.Msg.GetSinceMs(), req.Msg.GetUntilMs())
 	if err != nil {
 		return nil, err
@@ -119,6 +122,9 @@ func (m *MetricsService) QueryTimeseries(ctx context.Context, req *connect.Reque
 func (m *MetricsService) QueryAggregate(ctx context.Context, req *connect.Request[metricsv1.QueryAggregateRequest]) (*connect.Response[metricsv1.QueryAggregateResponse], error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := m.svc.requireMetricsRead(ctx, req.Msg.GetMetrics()); err != nil {
 		return nil, err
 	}
 	since, until, err := window(req.Msg.GetSinceMs(), req.Msg.GetUntilMs())

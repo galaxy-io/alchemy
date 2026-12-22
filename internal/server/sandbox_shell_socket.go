@@ -15,6 +15,9 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/galaxy-io/latchkey"
+	latchkeyv1 "github.com/galaxy-io/latchkey/api/latchkey/v1"
+
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
 	sandboxesv1 "github.com/galaxy-io/alchemy/api/sandboxes/v1"
@@ -36,7 +39,9 @@ const (
 
 // ShellSocket runs a login shell in a running sandbox over one WebSocket.
 // Binary messages are what is typed and printed. Text messages are JSON: a
-// ResizeShellRequest from the browser, and an OpenShellResponse to it.
+// ResizeShellRequest from the browser, and an OpenShellResponse to it. The
+// route is checked only as it opens, so the socket closes itself once the
+// caller may no longer use the sandbox.
 func (a *SandboxesService) ShellSocket(w http.ResponseWriter, r *http.Request) {
 	// Accept refuses pages of another origin, and answers the request itself.
 	conn, err := websocket.Accept(w, r, nil)
@@ -48,7 +53,19 @@ func (a *SandboxesService) ShellSocket(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	if err := a.relayShell(ctx, cancel, conn, r.PathValue("id"), r.URL.Query()); err != nil {
+	id := r.PathValue("id")
+	go func() {
+		err := watchAccess(ctx, a.recheck, func(ctx context.Context) (bool, error) {
+			allowed, err := a.svc.latchkey.Allowed(ctx, []latchkey.Check{{Kind: sandboxKind, Action: latchkeyv1.Action_ACTION_USE, ResourceID: id}})
+			return err == nil && allowed[0], err
+		})
+		if err != nil {
+			a.svc.log.Info("closed a shell on losing access", "sandbox_id", id, "err", err)
+			_ = conn.Close(websocket.StatusPolicyViolation, closeReason(err))
+			cancel()
+		}
+	}()
+	if err := a.relayShell(ctx, cancel, conn, id, r.URL.Query()); err != nil {
 		_ = conn.Close(websocket.StatusInternalError, closeReason(err))
 		return
 	}

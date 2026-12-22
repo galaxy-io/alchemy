@@ -299,7 +299,7 @@ func (s *Service) GetHost(ctx context.Context, req *connect.Request[functionsv1.
 }
 
 // nameImages returns copies of hosts with their cached images named after
-// the tenant's own functions and sandboxes.
+// the tenant's own functions and sandboxes, those the caller may read.
 func (s *Service) nameImages(ctx context.Context, hosts []*functionsv1.Host) ([]*functionsv1.Host, error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
@@ -319,6 +319,9 @@ func (s *Service) nameImages(ctx context.Context, hosts []*functionsv1.Host) ([]
 	rows, err := s.store.ListImageReferences(ctx, sqlcgen.ListImageReferencesParams{TenantID: tenant, Digests: digests})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if rows, err = s.readableReferences(ctx, rows); err != nil {
+		return nil, err
 	}
 	byDigest := make(map[string][]*sqlcgen.ListImageReferencesRow, len(digests))
 	for _, row := range rows {

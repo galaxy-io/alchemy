@@ -20,22 +20,16 @@ import (
 	"syscall"
 	"time"
 
-	"connectrpc.com/connect"
 	"gocloud.dev/blob"
 
-	"github.com/galaxy-io/modules/identity/auth/v1/authv1connect"
 	"github.com/galaxy-io/modules/secret"
 
-	"github.com/galaxy-io/alchemy/api/functions/v1/functionsv1connect"
-	"github.com/galaxy-io/alchemy/api/metrics/v1/metricsv1connect"
-	"github.com/galaxy-io/alchemy/api/sandboxes/v1/sandboxesv1connect"
 	"github.com/galaxy-io/alchemy/cmd/internal/bus"
 	"github.com/galaxy-io/alchemy/cmd/internal/identity"
 	"github.com/galaxy-io/alchemy/cmd/internal/logger"
 	"github.com/galaxy-io/alchemy/cmd/internal/otel"
 	"github.com/galaxy-io/alchemy/cmd/internal/secrets"
 	"github.com/galaxy-io/alchemy/datastore/postgres"
-	limits "github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/logs"
 	"github.com/galaxy-io/alchemy/internal/server"
 	"github.com/galaxy-io/alchemy/internal/version"
@@ -134,9 +128,15 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	}
 	defer closeSecrets()
 
+	// Latchkey comes first: its mode decides where roles live, which the
+	// identity provider needs before it converges its bootstrap tenant.
+	access, err := latchkeyFromEnv()
+	if err != nil {
+		return err
+	}
 	// A nil authenticator leaves the API unauthenticated, in the default
 	// tenant, and the UI renders without a session.
-	auth, err := identity.FromEnv(ctx)
+	auth, err := identity.FromEnv(ctx, access.Roles)
 	if err != nil {
 		return err
 	}
@@ -150,11 +150,20 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	}
 	defer flushMetrics()
 
-	svc, err := server.New(ctx, cfg, store, b, bucket, artifacts, provider, metrics, log)
+	checks, err := access.Start(ctx)
+	if err != nil {
+		return err
+	}
+	svc, err := server.New(ctx, cfg, store, b, bucket, artifacts, provider, metrics, checks, log)
 	if err != nil {
 		return err
 	}
 	defer svc.Close()
+	mux := http.NewServeMux()
+	if err := svc.Mount(mux, server.AuthHandler(auth), server.NewAuthInterceptor(auth, store)); err != nil {
+		return err
+	}
+	mountPublic(mux, access.Ready, ui.Config{ProductURLs: productURLs})
 
 	// Unencrypted HTTP/2 lets gRPC clients connect without TLS.
 	protocols := new(http.Protocols)
@@ -162,7 +171,7 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	protocols.SetUnencryptedHTTP2(true)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           securityHeaders(routes(svc, server.AuthHandler(auth), server.NewAuthInterceptor(auth, store), ui.Config{ProductURLs: productURLs})),
+		Handler:           securityHeaders(mux),
 		Protocols:         protocols,
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
@@ -188,28 +197,20 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 	return nil
 }
 
-// routes serves the API, Invoke and GetInvocation over plain HTTP, and sandbox terminals over
-// WebSockets, behind one interceptor that authenticates them all, and the UI rendered with uiConfig.
-func routes(svc *server.Service, auth authv1connect.AuthServiceHandler, interceptor *server.AuthInterceptor, uiConfig ui.Config) *http.ServeMux {
-	// The read limit applies before the interceptors run, gzip included.
-	opts := []connect.HandlerOption{
-		connect.WithInterceptors(interceptor, server.ErrorInterceptor{}),
-		connect.WithReadMaxBytes(limits.MaxRequestBytes),
-	}
-	mux := http.NewServeMux()
-	mux.Handle(functionsv1connect.NewFunctionsServiceHandler(svc, opts...))
-	mux.Handle(metricsv1connect.NewMetricsServiceHandler(svc.NewMetricsService(), opts...))
-	sandboxes := svc.NewSandboxesService()
-	mux.Handle(sandboxesv1connect.NewSandboxesServiceHandler(sandboxes, opts...))
-	mux.Handle(authv1connect.NewAuthServiceHandler(auth, opts...))
-	mux.Handle("POST /functions/{function}/invoke", interceptor.Handler(functionsv1connect.FunctionsServiceInvokeProcedure, http.HandlerFunc(svc.InvokeHTTP)))
-	mux.Handle("GET /invocations/{id}", interceptor.Handler(functionsv1connect.FunctionsServiceGetInvocationProcedure, http.HandlerFunc(svc.GetInvocationHTTP)))
-	mux.Handle("GET /sandboxes/{id}/shell", interceptor.Handler(sandboxesv1connect.SandboxesServiceOpenShellProcedure, http.HandlerFunc(sandboxes.ShellSocket)))
+// mountPublic serves what needs no caller: the version, the probes and the UI
+// rendered with uiConfig. ready says whether the server can answer yet.
+func mountPublic(mux *http.ServeMux, ready func(context.Context) error, uiConfig ui.Config) {
 	mux.Handle("/version", version.Handler())
-	// Load balancers check this on the public port.
+	// Load balancers check these on the public port.
 	mux.HandleFunc("GET /healthz", healthz)
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		if err := ready(r.Context()); err != nil {
+			http.Error(w, "waiting for Latchkey", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.Handle("/", ui.Handler(uiConfig))
-	return mux
 }
 
 const readHeaderTimeout = 10 * time.Second

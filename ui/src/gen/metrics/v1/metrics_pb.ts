@@ -596,6 +596,9 @@ export const MetricGranularitySchema: GenEnum<MetricGranularity> = /*@__PURE__*/
  */
 export const MetricsService: GenService<{
   /**
+   * A query for sandbox or host metrics also needs read on that kind, which
+   * the annotations cannot say, since it depends on the metrics named.
+   *
    * @generated from rpc metrics.v1.MetricsService.QueryTimeseries
    */
   queryTimeseries: {

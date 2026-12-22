@@ -26,7 +26,8 @@ const (
 	hostEventsQueue = "servers"
 )
 
-// ListEvents pages through stored events and invocations, newest first.
+// ListEvents pages through stored events and invocations, newest first,
+// without those of a kind the caller may not read.
 func (s *Service) ListEvents(ctx context.Context, req *connect.Request[functionsv1.ListEventsRequest]) (*connect.Response[functionsv1.ListEventsResponse], error) {
 	tenant, err := tenantFromContext(ctx)
 	if err != nil {
@@ -44,8 +45,15 @@ func (s *Service) ListEvents(ctx context.Context, req *connect.Request[functions
 		}
 		statuses = append(statuses, string(row))
 	}
-	kinds := make([]int32, 0, len(req.Msg.GetKinds()))
-	for _, kind := range req.Msg.GetKinds() {
+	readable, ok, err := s.readableEvents(ctx, req.Msg.GetKinds())
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return connect.NewResponse(&functionsv1.ListEventsResponse{Pagination: pg.response(0, 0)}), nil
+	}
+	kinds := make([]int32, 0, len(readable))
+	for _, kind := range readable {
 		kinds = append(kinds, int32(kind))
 	}
 	invocation := int32(functionsv1.EventKind_EVENT_KIND_INVOCATION)
