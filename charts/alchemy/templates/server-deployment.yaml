@@ -58,7 +58,7 @@ spec:
             failureThreshold: 24
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
@@ -82,8 +82,24 @@ spec:
                 name: {{ include "alchemy.server.fullname" . }}
             - secretRef:
                 name: {{ include "alchemy.secretName" . }}
+          {{- if ne .Values.latchkey.mode "off" }}
+          volumeMounts:
+            - name: latchkey-token
+              mountPath: /var/run/secrets/latchkey
+              readOnly: true
+          {{- end }}
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
+      {{- if ne .Values.latchkey.mode "off" }}
+      volumes:
+        - name: latchkey-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.latchkey.tokenAudience | quote }}
+                  expirationSeconds: 3600
+                  path: token
+      {{- end }}
       {{- with .Values.server.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

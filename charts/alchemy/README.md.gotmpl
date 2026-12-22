@@ -244,6 +244,16 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
   {{- end }}
 {{- end }}
 
+## Access control parameters
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+{{- range .Values }}
+  {{- if hasPrefix "latchkey." .Key }}
+| {{ .Key }} | {{ .Type }} | {{ if .Default }}{{ .Default }}{{ else }}{{ .AutoDefault }}{{ end }} | {{ if .Description }}{{ .Description }}{{ else }}{{ .AutoDescription }}{{ end }} |
+  {{- end }}
+{{- end }}
+
 ## Vendored PostgreSQL parameters
 
 | Key | Type | Default | Description |

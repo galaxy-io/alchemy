@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/galaxy-io/latchkey"
 	"github.com/galaxy-io/modules/identity"
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
@@ -28,6 +30,7 @@ const (
 	testExitCode  = 7
 	testStall     = "stall"
 	testShellWait = 5 * time.Second
+	testRecheck   = 5 * time.Millisecond
 )
 
 var errShellTest = errors.New("sandbox is stopped")
@@ -85,9 +88,25 @@ func (h *echoHost) ResizeShell(_ context.Context, req *connect.Request[hostv1.Re
 	return connect.NewResponse(&hostv1.ResizeShellResponse{}), nil
 }
 
-// shellServer serves ShellSocket for a sandbox on host.
+// shellServer serves ShellSocket for a sandbox on host, with access unchecked.
 func shellServer(t *testing.T, host *echoHost) string {
 	t.Helper()
+	reg, err := NewLatchkeyRegistration("0.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	off, err := reg.Interceptor(latchkey.ModeOff, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return shellServerAs(t, host, &Service{latchkey: off}, identity.Caller{})
+}
+
+// shellServerAs serves ShellSocket to caller, with svc's access checked again
+// every few milliseconds.
+func shellServerAs(t *testing.T, host *echoHost, svc *Service, caller identity.Caller) string {
+	t.Helper()
+	svc.log = slog.New(slog.DiscardHandler)
 	host.typed = make(chan []byte, 1)
 	host.opened = make(chan *supervisorv1.OpenShellRequest, 1)
 	host.resized = make(chan *supervisorv1.ResizeShellRequest, 1)
@@ -103,12 +122,13 @@ func shellServer(t *testing.T, host *echoHost) string {
 	hostSrv.Start()
 	t.Cleanup(hostSrv.Close)
 
-	sandboxes := &SandboxesService{streams: hostStreams(), routes: map[shellRouteKey]shellRoute{
+	caller.Tenant = testTenant
+	sandboxes := &SandboxesService{svc: svc, recheck: testRecheck, streams: hostStreams(), routes: map[shellRouteKey]shellRoute{
 		{tenant: testTenant, sandbox: testSandbox}: {addr: hostSrv.Listener.Addr().String(), expires: time.Now().Add(time.Minute)},
 	}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sandboxes/{id}/shell", func(w http.ResponseWriter, r *http.Request) {
-		sandboxes.ShellSocket(w, r.WithContext(identity.WithTenant(r.Context(), testTenant)))
+		sandboxes.ShellSocket(w, r.WithContext(identity.WithCaller(r.Context(), caller)))
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -269,5 +289,35 @@ func TestShellSocketRefusesOtherOrigins(t *testing.T) {
 	}
 	if resp == nil || resp.StatusCode != http.StatusForbidden {
 		t.Errorf("response = %v, want 403", resp)
+	}
+}
+
+// The route is checked only as the terminal opens, so an open one must close
+// once its caller loses the sandbox.
+func TestShellSocketClosesWhenAccessIsRevoked(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), testShellWait)
+	defer cancel()
+	svc, engine, _ := enforced(t)
+	engine.Grant(t, "acme", "user:alice", sandboxKind, useAction, testSandbox)
+	host := &echoHost{}
+	conn := dialShell(ctx, t, shellServerAs(t, host, svc, identity.Caller{UserID: "alice", TenantExternalID: "acme"}))
+	readShellEvent(ctx, t, conn)
+
+	time.Sleep(5 * testRecheck)
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("ls")); err != nil {
+		t.Fatal(err)
+	}
+	if _, data, err := conn.Read(ctx); err != nil || string(data) != "ls" {
+		t.Fatalf("with access: %q, %v", data, err)
+	}
+
+	engine.Revoke(t, "acme", "user:alice", sandboxKind, useAction, testSandbox)
+	if _, _, err := conn.Read(ctx); websocket.CloseStatus(err) != websocket.StatusPolicyViolation {
+		t.Errorf("closed with %v, want a policy violation", err)
+	}
+	select {
+	case <-host.closed:
+	case <-ctx.Done():
+		t.Fatal("the session outlived its caller's access")
 	}
 }

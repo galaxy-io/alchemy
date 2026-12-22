@@ -141,8 +141,8 @@ These are the codes the server returns.
 | `failed_precondition` | The request is valid but the deployment or state refuses it |
 | `aborted` | An `idempotency_key` is held by a call whose outcome is unknown or still settling |
 | `unauthenticated` | Missing or rejected credentials, or a token that carries no tenant |
-| `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED` |
-| `unavailable` | No host answered, or NATS could not be reached |
+| `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED`, or [Latchkey](/pages/deployment/access-control) refused the caller |
+| `unavailable` | No host answered, or NATS or Latchkey could not be reached |
 | `deadline_exceeded` | `Invoke` got no result before the call's deadline |
 | `canceled` | The caller went away before `Invoke` had a result |
 | `unimplemented` | `INVOCATION_PROTOCOL_RUNTIME_API`, or an `AuthService` RPC the provider does not serve |

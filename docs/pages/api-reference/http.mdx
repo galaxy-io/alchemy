@@ -6,14 +6,15 @@ description: "The plain HTTP routes the server serves beside ConnectRPC: invoke,
 
 Beside the [ConnectRPC services](/pages/api-reference/introduction),
 the server's listener (`ADDR`, default `:8780`) serves a few plain HTTP routes.
-They are registered in `cmd/server/main.go` and implemented in
-`internal/server`.
+The API routes are registered in `internal/server/mount.go`, the probes and the
+web UI in `cmd/server/main.go`.
 
 | Route | Auth | Purpose |
 |---|---|---|
 | `POST /functions/{function}/invoke` | Yes | Invoke a function with the raw input as the body |
 | `GET /invocations/{id}` | Yes | Read one invocation, where an async invoke's `Location` points |
 | `GET /healthz` | No | Liveness, on both listeners |
+| `GET /readyz` | No | Readiness, on the public listener |
 | `GET /scaling` | No | Host demand for KEDA, on `INTERNAL_ADDR` only |
 | `/` (anything else) | No | The web UI |
 
@@ -127,7 +128,7 @@ The status follows the Connect protocol's mapping for the code.
 | 400 | `invalid_argument` | Bad `version` query, bad `Alchemy-Retries`, a key over 255 bytes, an input that violates the contract, an unreadable body |
 | 400 | `failed_precondition` | No ready version, a pinned version that is not `READY`, or `Idempotency-Key` on a sync call with no logs bucket |
 | 401 | `unauthenticated` | Missing or rejected credentials, or a token with no tenant |
-| 403 | `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED` |
+| 403 | `permission_denied` | The `proxy` provider got a tenant other than `AUTH_PROXY_TENANT`, or a workload not in `AUTH_PROXY_SERVICES_ALLOWED`, or [Latchkey](/pages/deployment/access-control) refused the caller |
 | 404 | `not_found` | Unknown function or pinned version |
 | 409 | `aborted` | The key is held by a call whose outcome is unknown, or whose output was not kept |
 | 413 | `invalid_argument` | The body is over 64 MiB |
@@ -135,10 +136,11 @@ The status follows the Connect protocol's mapping for the code.
 | 429 | `resource_exhausted` | A host refused the invocation for lack of capacity |
 | 499 | `canceled` | The caller went away |
 | 500 | `internal` | A database or storage failure |
-| 503 | `unavailable` | The platform could not run it, or NATS was unreachable |
+| 503 | `unavailable` | The platform could not run it, or NATS or Latchkey was unreachable |
 | 504 | `deadline_exceeded` | No result came within `INVOKE_DEADLINE` |
 
-The checks run in this order. Authentication, the `version` query, the
+The checks run in this order. Authentication, access when
+[Latchkey](/pages/deployment/access-control) is on, the `version` query, the
 function and version lookup, `Alchemy-Retries`, `Content-Type`, then the body.
 
 ## GET /invocations/\{id\}
@@ -158,6 +160,12 @@ curl https://alchemy.example.com/invocations/<invocation-id> \
 Answers 204 with no body while the process serves HTTP. It checks no
 dependency. It is not authenticated. Both `ADDR` and `INTERNAL_ADDR` serve it, so
 load balancers can check the public port.
+
+## GET /readyz
+
+Answers 204 with no body once the server can take requests. With
+`LATCHKEY_MODE=remote` it answers 503 until [Latchkey](/pages/deployment/access-control)
+has accepted the server's kinds. It is not authenticated, and only `ADDR` serves it.
 
 ## GET /scaling
 

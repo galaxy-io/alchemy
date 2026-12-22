@@ -110,7 +110,7 @@ The server runs as a non-root user with a read-only root filesystem and no capab
 
 Every server applies database migrations before it listens, one at a time under a PostgreSQL lock. There is no separate migration Job. The startup probe allows two minutes for a slow first install.
 
-The server answers `/healthz` with `204` once it listens. The startup, readiness and liveness probes all use it.
+The server answers `/healthz` with `204` once it listens, which the startup and liveness probes use. The readiness probe uses `/readyz`, which answers `503` until Latchkey has accepted the server's kinds when [access control](/pages/deployment/access-control) enforces.
 
 To expose the API and UI, enable the Ingress and set its hosts, class and TLS:
 

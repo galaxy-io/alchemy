@@ -16,17 +16,13 @@ service MetricsService {
     actions: [ACTION_READ]
   };
 
+  // A query needs read on the kind its metrics measure: invocations, sandboxes
+  // or hosts. The handler checks it, since it depends on the metrics named.
   rpc QueryTimeseries(QueryTimeseriesRequest) returns (QueryTimeseriesResponse) {
-    option (latchkey.v1.requires) = {
-      kind: "invocation"
-      action: ACTION_READ
-    };
+    option (latchkey.v1.authenticated) = true;
   }
   rpc QueryAggregate(QueryAggregateRequest) returns (QueryAggregateResponse) {
-    option (latchkey.v1.requires) = {
-      kind: "invocation"
-      action: ACTION_READ
-    };
+    option (latchkey.v1.authenticated) = true;
   }
   // GetQueue is what is in flight right now, from the queue rather than
   // the invocations table: invocations waiting to start, and running.

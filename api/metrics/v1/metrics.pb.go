@@ -961,14 +961,10 @@ const file_metrics_v1_metrics_proto_rawDesc = "" +
 	"\x1eMETRIC_GRANULARITY_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19METRIC_GRANULARITY_MINUTE\x10\x01\x12\x1b\n" +
 	"\x17METRIC_GRANULARITY_HOUR\x10\x02\x12\x1a\n" +
-	"\x16METRIC_GRANULARITY_DAY\x10\x032\xf3\x02\n" +
-	"\x0eMetricsService\x12n\n" +
-	"\x0fQueryTimeseries\x12\".metrics.v1.QueryTimeseriesRequest\x1a#.metrics.v1.QueryTimeseriesResponse\"\x12\x92\xb5\x18\x0e\n" +
-	"\n" +
-	"invocation\x10\x01\x12k\n" +
-	"\x0eQueryAggregate\x12!.metrics.v1.QueryAggregateRequest\x1a\".metrics.v1.QueryAggregateResponse\"\x12\x92\xb5\x18\x0e\n" +
-	"\n" +
-	"invocation\x10\x01\x12Y\n" +
+	"\x16METRIC_GRANULARITY_DAY\x10\x032\xd7\x02\n" +
+	"\x0eMetricsService\x12`\n" +
+	"\x0fQueryTimeseries\x12\".metrics.v1.QueryTimeseriesRequest\x1a#.metrics.v1.QueryTimeseriesResponse\"\x04\xa0\xb5\x18\x01\x12]\n" +
+	"\x0eQueryAggregate\x12!.metrics.v1.QueryAggregateRequest\x1a\".metrics.v1.QueryAggregateResponse\"\x04\xa0\xb5\x18\x01\x12Y\n" +
 	"\bGetQueue\x12\x1b.metrics.v1.GetQueueRequest\x1a\x1c.metrics.v1.GetQueueResponse\"\x12\x92\xb5\x18\x0e\n" +
 	"\n" +
 	"invocation\x10\x01\x1a)\x8a\xb5\x18%\n" +
