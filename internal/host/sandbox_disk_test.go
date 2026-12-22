@@ -109,6 +109,9 @@ func TestClaimDisk(t *testing.T) {
 		if err := h.claimDisk(wants("big", 100)); !errors.Is(err, errNoDisk) {
 			t.Fatalf("got %v, want errNoDisk", err)
 		}
+		if got, want := f.ids(), []string{"saved", "unsaved", "backing-up"}; !slices.Equal(got, want) {
+			t.Fatalf("kept %v, want %v: a refused claim dropped a disk", got, want)
+		}
 		if sandboxError(errNoDisk).GetCode() != codeNoDisk {
 			t.Fatal("a full disk budget is not told apart from other refusals")
 		}

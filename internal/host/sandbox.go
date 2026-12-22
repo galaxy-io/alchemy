@@ -505,11 +505,22 @@ func (h *Host) claimDisk(spec *hostv1.SandboxSpec) error {
 	need, budget := int64(spec.GetDiskMib())*bytesPerMiB, h.cfg.DiskMiB*bytesPerMiB
 	committed := use.cacheBytes + use.sandboxBytes
 	slices.SortFunc(use.disks, func(a, b driver.SandboxDisk) int { return a.UsedAt.Compare(b.UsedAt) })
+	droppable := func(d driver.SandboxDisk) bool { return d.Saved && !h.usesDisk(d.ID) }
+	free := budget - committed
+	for _, d := range use.disks {
+		if droppable(d) {
+			free += d.SizeBytes
+		}
+	}
+	// Dropping every disk it may still leaves too little, so none is dropped.
+	if free < need {
+		return fmt.Errorf("%w (%d MiB wanted, %d of %d MiB committed)", errNoDisk, need/bytesPerMiB, committed/bytesPerMiB, h.cfg.DiskMiB)
+	}
 	for _, d := range use.disks {
 		if committed+need <= budget {
 			break
 		}
-		if !d.Saved || h.usesDisk(d.ID) {
+		if !droppable(d) {
 			continue
 		}
 		if err := h.sandboxer.RemoveDisk(d.ID); err != nil {
