@@ -5,6 +5,9 @@ import { createRootRoute, Outlet } from "@tanstack/react-router";
 
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
+import { identity } from "@/host/identity/routes";
+import RootErrorComponent from "@/host/RootErrorComponent";
+
 const RootComponentWrapper = styled.div`
   display: flex;
   flex-direction: column;
@@ -27,5 +30,7 @@ const RootComponent: FC = () => {
 };
 
 export const Route = createRootRoute({
+  beforeLoad: identity.loadConfig,
+  errorComponent: RootErrorComponent,
   component: RootComponent,
 });

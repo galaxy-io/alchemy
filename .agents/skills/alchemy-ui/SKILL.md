@@ -89,7 +89,7 @@ The invoke modal (`flow=INVOKE_FUNCTION` with `functionId` and `functionVersion`
 
 | Topic | Rule |
 |---|---|
-| Auth | None. `_app` is just `AppLayout`, the sidebar has no footer, theme lives in the command palette |
+| Auth | Standalone only, from `@galaxy-io/identity-ui`, a dev dependency that library code never imports. `host/identity/` holds its config and `createIdentityRoutes`. The root loads the auth config, `_app` requires a session, `/login`, `/register`, `/invite/$token` and `/settings/{team,service-accounts}` spread its route options, and `AppLayoutAccountMenu` is `AlchemyLayout`'s `sidebarFooter`. Its screens and copy change in that package, never here. With auth off or behind a proxy there is no login and no account menu. The theme is also in the command palette |
 | The `Function` message | Always imported as `type Function as AlchemyFunction`, and variables are `alchemyFunction`, never `fn`, so the global `Function` is never shadowed |
 | Sorting | No sorting RPC. `listSearchParamsSchema` is `{ q }` |
 | Versions | `createGetFunctionInput` always sets `includeVersions`, and `GetFunction` polls while a version is `BUILDING` |
@@ -105,9 +105,9 @@ The invoke modal (`flow=INVOKE_FUNCTION` with `functionId` and `functionVersion`
 
 ```
 src
-├── host/        main · App · router · routes/ · api/ (transport, queryClient) · layouts/app/ (command palette)
+├── host/        main · App · RootErrorComponent (server unreachable) · router · routes/ · api/ (transport, queryClient) · identity/ (config, routes) · layouts/app/ (command palette, account menu)
 ├── module/      AlchemyLayout · paths · routes · schemas · hooks · commands · nav · types · constants · error/pending components
-├── layouts/main MainLayout (DLS AppFrame) · MainLayoutSidebar
+├── layouts/main MainLayout (DLS AppFrame) · MainLayoutSidebar · MainLayoutSidebarProvider (whether it is collapsed)
 ├── pages/       functions/ (components/{card,header,contract,create,invoke}, observability/, overview/, workbench/, contract/, versions/, settings/) · events/ · invocations/ (components/drawer) · sandboxes/ (components/{create,header,lifecycle,panel,terminal}, hooks/) · hosts/ (components/{card,header,table})
 ├── components/  RouterLink · MonoText · SectionHeader · NavHeading · EmptyGraphic(GhostBar) (the frame and bars of ghost graphics) · scroll/ (ScrollFill, ScrollTakeover, ScrollTakeoverEmpty) · metrics/ (MetricCard, group by) · events/ (labels, filters, table/ with `EventsTableVariant`) · ListSearch · KeyValueList(Row) · RelativeTime (ticks each minute through the DLS `useNow`, "less than a minute ago" under a minute, the full date in a tooltip) · StatusLabel · IconTile · Stat · functions/FunctionName · sandboxes/ (status label, delete dialog, table/, hooks/useSandboxActions, shared with host detail) · invocations/ (status, start kind, phase bar, outcome, logs, empty state, filters, timeframe, table/ with `InvocationsTableVariant`, hooks/ useInvocationsFilters · useInvocationMetrics · useInvocationsTimeframeSince)
 ├── api/         utils · queries/{functions,function_versions,invocations,sandboxes,hosts,instances,metrics,constants}

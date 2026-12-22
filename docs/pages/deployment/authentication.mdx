@@ -172,7 +172,11 @@ Tenant admins create service accounts with `CreateServiceAccount` and rotate the
 
   <Accordion title="The web app">
 
-The web app that ships in the server has no sign-in page yet. With authentication on, its requests carry only a session cookie that some other page set, so it works behind a `proxy` gateway and not yet on its own with Keycloak or Zitadel.
+With Keycloak or Zitadel, the web app asks people to sign in with their email and password before it opens. Someone new either creates an organization and becomes its first admin, or joins through an invite link from an admin. A bootstrap admin closes sign-up, so invite links are then the only way in.
+
+Admins manage people on the **Team** page and service accounts on the **Service accounts** page. See [Web app](/pages/usage/web#sign-in).
+
+With authentication off or behind a `proxy` gateway, the web app shows no sign-in page and no account menu.
 
   </Accordion>
 

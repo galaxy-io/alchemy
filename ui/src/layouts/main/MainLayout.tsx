@@ -5,6 +5,7 @@ import AppFrame from "@galaxy-io/dls/layout/AppFrame";
 
 import { MAIN_LAYOUT_SIDEBAR_COLLAPSED_STORAGE_KEY } from "@/layouts/main/constants";
 import MainLayoutSidebar from "@/layouts/main/MainLayoutSidebar";
+import MainLayoutSidebarProvider from "@/layouts/main/MainLayoutSidebarProvider";
 
 interface MainLayoutProps {
   sidebarFooter?: ReactNode;
@@ -17,13 +18,15 @@ const MainLayout: FC<PropsWithChildren<MainLayoutProps>> = ({ sidebarFooter, chi
   );
 
   return (
-    <AppFrame
-      sidebar={<MainLayoutSidebar footer={sidebarFooter} isCollapsed={isSidebarCollapsed} />}
-      isCollapsed={isSidebarCollapsed}
-      onCollapsedChange={setIsSidebarCollapsed}
-    >
-      {children}
-    </AppFrame>
+    <MainLayoutSidebarProvider isCollapsed={isSidebarCollapsed}>
+      <AppFrame
+        sidebar={<MainLayoutSidebar footer={sidebarFooter} />}
+        isCollapsed={isSidebarCollapsed}
+        onCollapsedChange={setIsSidebarCollapsed}
+      >
+        {children}
+      </AppFrame>
+    </MainLayoutSidebarProvider>
   );
 };
 

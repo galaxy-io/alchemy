@@ -231,6 +231,9 @@ importers:
       '@galaxy-io/dls':
         specifier: ^2.20.2
         version: 2.20.2(4c813d4c0f7d722b923a8296d3e8287d)
+      '@galaxy-io/identity-ui':
+        specifier: ^0.3.0
+        version: 0.3.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect-query@2.3.1(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))(@tanstack/query-core@5.104.2)(@tanstack/react-query@5.104.2(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))(@galaxy-io/dls@2.20.2(4c813d4c0f7d722b923a8296d3e8287d))(@tanstack/react-query@5.104.2(react@18.3.1))(@tanstack/react-router@1.170.44(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-table@8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-virtual@3.14.17(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@lezer/highlight':
         specifier: ^1.2.3
         version: 1.2.5
@@ -817,6 +820,21 @@ packages:
         optional: true
       three:
         optional: true
+
+  '@galaxy-io/identity-ui@0.3.0':
+    resolution: {integrity: sha512-lMLg9JHasg9dsdG5cnygBI12mCocKj62q6YLMryTv4dhkyMedYwn/IE6xb8itE7fG15kudU2rJW4IKiUxnWLIA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.9.0
+      '@connectrpc/connect': ^2.1.0
+      '@connectrpc/connect-query': ^2.1.1
+      '@galaxy-io/dls': ^2.20.0
+      '@tanstack/react-query': ^5.90.12
+      '@tanstack/react-router': ^1.141.2
+      '@tanstack/react-table': ^8.21.3
+      '@tanstack/react-virtual': ^3.14.6
+      react: ^18.3.1
+      react-dom: ^18.3.1
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2726,6 +2744,26 @@ snapshots:
       - '@emotion/is-prop-valid'
       - '@types/react'
       - '@types/react-dom'
+      - supports-color
+
+  '@galaxy-io/identity-ui@0.3.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect-query@2.3.1(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))(@tanstack/query-core@5.104.2)(@tanstack/react-query@5.104.2(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))(@galaxy-io/dls@2.20.2(4c813d4c0f7d722b923a8296d3e8287d))(@tanstack/react-query@5.104.2(react@18.3.1))(@tanstack/react-router@1.170.44(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-table@8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-virtual@3.14.17(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@bufbuild/protobuf': 2.16.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.16.0)
+      '@connectrpc/connect-query': 2.3.1(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))(@tanstack/query-core@5.104.2)(@tanstack/react-query@5.104.2(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@galaxy-io/dls': 2.20.2(4c813d4c0f7d722b923a8296d3e8287d)
+      '@linaria/core': 7.0.0
+      '@linaria/react': 7.0.1(react@18.3.1)
+      '@phosphor-icons/react': 2.1.10(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-query': 5.104.2(react@18.3.1)
+      '@tanstack/react-router': 1.170.44(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-table': 8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-virtual': 3.14.17(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+      ts-pattern: 5.9.0
+      zod: 4.6.7
+    transitivePeerDependencies:
       - supports-color
 
   '@jridgewell/gen-mapping@0.3.13':
