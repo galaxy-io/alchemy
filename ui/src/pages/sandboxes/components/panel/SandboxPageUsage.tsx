@@ -32,6 +32,7 @@ import { METRICS_REFETCH_INTERVAL } from "@/api/queries/constants";
 import { createSandboxMetricsInput, useQueryTimeseriesQuery } from "@/api/queries/metrics";
 import { useSandboxPendingActions } from "@/api/queries/sandboxes";
 
+import { getErrorMessage } from "@/utils/errors";
 import { formatCount, formatRatio } from "@/utils/format";
 
 const SANDBOX_USAGE_RATIO_DOMAIN = { min: 0, max: 1 };
@@ -95,7 +96,7 @@ const SandboxPageUsage: FC<SandboxPageUsageProps> = ({ sandbox }) => {
           size={EmptyLayoutSize.SMALL}
           icon={ChartLineIcon}
           header="Usage unavailable"
-          description={error.rawMessage}
+          description={getErrorMessage(error, "Failed to load usage")}
         />
       );
     }

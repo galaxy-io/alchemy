@@ -57,12 +57,6 @@ func (s *Service) Mount(mux *http.ServeMux, auth authv1connect.AuthServiceHandle
 			kind: invocationKind, action: latchkeyv1.Action_ACTION_READ,
 			serve: s.GetInvocationHTTP,
 		},
-		{
-			pattern: "GET /sandboxes/{id}/shell", procedure: sandboxesv1connect.SandboxesServiceOpenShellProcedure,
-			kind: sandboxKind, action: latchkeyv1.Action_ACTION_USE,
-			id:    func(r *http.Request) string { return r.PathValue("id") },
-			serve: sandboxes.ShellSocket,
-		},
 	} {
 		checked, err := s.latchkey.HTTP(&latchkeyv1.Requirement{Kind: route.kind, Action: route.action}, route.id, route.serve)
 		if err != nil {
@@ -70,5 +64,7 @@ func (s *Service) Mount(mux *http.ServeMux, auth authv1connect.AuthServiceHandle
 		}
 		mux.Handle(route.pattern, interceptor.Handler(route.procedure, checked))
 	}
+	// The shell checks its caller itself, so that it can say why it refuses.
+	mux.Handle("GET /sandboxes/{id}/shell", interceptor.Handler(sandboxesv1connect.SandboxesServiceOpenShellProcedure, http.HandlerFunc(sandboxes.ShellSocket)))
 	return nil
 }

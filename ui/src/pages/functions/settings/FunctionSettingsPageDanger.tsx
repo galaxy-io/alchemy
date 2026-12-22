@@ -20,6 +20,8 @@ import { AlchemyPath } from "@/module/paths";
 
 import { useDeleteFunctionMutation } from "@/api/queries/functions";
 
+import { mapAccessDeniedError } from "@/utils/errors";
+
 interface FunctionSettingsPageDangerProps {
   alchemyFunction: AlchemyFunction;
 }
@@ -33,7 +35,7 @@ const FunctionSettingsPageDanger: FC<FunctionSettingsPageDangerProps> = ({ alche
     onConfirm: (deleted, { onSuccess, onError }) =>
       deleteFunction(create(DeleteFunctionRequestSchema, { id: deleted.id }), {
         onSuccess,
-        onError,
+        onError: (error) => onError(mapAccessDeniedError(error)),
       }),
     onConfirmed: () => {
       void navigate({ to: AlchemyPath.FUNCTIONS, replace: true });
