@@ -24,9 +24,17 @@ const (
 	pullWait = 5 * time.Second
 	// pullBackoff is how long a puller waits after the queue failed it.
 	pullBackoff = time.Second
-	// parkPoll is how often a puller checks whether a sandbox holds its
-	// slot, or the host has room again.
+	// parkPoll is how often a host with no room to pull checks for it again,
+	// when nothing told it sooner.
 	parkPoll = time.Second
+	// roomPoll is how often an invocation the host holds checks for room.
+	roomPoll = 50 * time.Millisecond
+	// handbacksBeforeHold is how many hosts hand an invocation on for lack
+	// of room before one keeps it and stops pulling until it fits.
+	handbacksBeforeHold = 3
+	// holdFor is the longest a host holds an invocation: the default
+	// maximum timeout, so what ran when the hold began has ended.
+	holdFor = 5 * time.Minute
 	// keepAlive is how often a host tells the queue it still holds an
 	// invocation and renews its lease, well within the queue's ack wait.
 	keepAlive = 10 * time.Second
@@ -61,81 +69,60 @@ func (h *Host) openQueue(ctx context.Context) (*bus.InvokeQueue, error) {
 }
 
 // pull takes invocations from the queue until ctx ends, which is when the
-// host starts shutting down. Each of the host's slots runs one puller,
-// parked while a sandbox holds the slot, so the host never holds more
-// invocations than it can run. What a puller took runs on the host's
-// background context, so shutdown lets it finish.
-func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue, seat int) {
+// host starts shutting down. It keeps one fetch waiting for each invocation
+// the host has room for, in memory, vCPUs and instances, so the host never
+// holds more than it can run.
+func (h *Host) pull(ctx context.Context, q *bus.InvokeQueue) {
 	for ctx.Err() == nil {
-		if h.parked(seat) {
-			select {
-			case <-ctx.Done():
-			case <-time.After(parkPoll):
-			}
+		if h.claimFetch() {
+			h.tasks.Go(func() { h.fetch(ctx, q) })
 			continue
 		}
-		if !h.roomToPull() {
-			select {
-			case <-ctx.Done():
-			case <-time.After(parkPoll):
-			}
-			continue
-		}
-		p, err := q.Next(ctx, pullWait)
-		switch {
-		case ctx.Err() != nil:
-			if p != nil {
-				_ = p.Retry(0)
-			}
-			return
-		case err != nil:
-			h.log.Warn("pull invocation", "err", err)
-			select {
-			case <-ctx.Done():
-			case <-time.After(pullBackoff):
-			}
-			continue
-		case p == nil:
-			continue
-		}
-		if !h.enter() {
-			_ = p.Retry(0)
-			return
-		}
-		h.take(h.background, q, p, seat)
-		h.handlers.Done()
-	}
-}
-
-// parked reports whether a sandbox holds the slot puller seat would fill.
-func (h *Host) parked(seat int) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return seat < len(h.sandboxes)
-}
-
-// takeSlot takes a slot for the invocation puller seat holds. It reports
-// false once ctx ends or a sandbox has taken that puller's slot.
-func (h *Host) takeSlot(ctx context.Context, seat int) bool {
-	for {
 		select {
-		case h.slots <- struct{}{}:
-			return true
 		case <-ctx.Done():
-			return false
+		case <-h.room:
 		case <-time.After(parkPoll):
-			if h.parked(seat) {
-				return false
-			}
 		}
 	}
 }
 
-// take runs one pulled invocation to the end: it is dropped past its
-// deadline, and otherwise takes a slot, has its artifact built when this
+// fetch waits for one invocation and runs it to the end. What it took runs
+// on the host's background context, so shutdown lets it finish.
+func (h *Host) fetch(ctx context.Context, q *bus.InvokeQueue) {
+	defer h.roomChanged()
+	p, err := q.Next(ctx, pullWait)
+	if err != nil && ctx.Err() == nil {
+		h.log.Warn("pull invocation", "err", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(pullBackoff):
+		}
+	}
+	if p == nil || ctx.Err() != nil || !h.enter() {
+		h.unclaimFetch()
+		if p != nil {
+			_ = p.Retry(0)
+		}
+		return
+	}
+	defer h.handlers.Done()
+	h.take(h.background, q, p)
+}
+
+// roomChanged has pull look for room again now.
+func (h *Host) roomChanged() {
+	select {
+	case h.room <- struct{}{}:
+	default:
+	}
+}
+
+// take runs one pulled invocation to the end, starting with its fetch's
+// claim: it is dropped past its deadline, goes back to the queue when the
+// host has no room for it, and otherwise has its artifact built when this
 // host lacks it, waits in the queue again while its function is at
 // max_concurrency, and runs. Each attempt ends in settle.
-func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat int) {
+func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 	req := p.Request
 	inv := req.GetInvocation()
 	log := h.log.With("invocation_id", inv.GetId(), "artifact_id", req.GetArtifact().GetId())
@@ -149,6 +136,7 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat
 	}
 	if d := req.GetDeadlineMs(); d > 0 && time.Now().UnixMilli() > d {
 		log.Info("dropping invocation past its deadline")
+		h.unclaimFetch()
 		if !req.GetAsync() {
 			// Its caller has stopped waiting, and recorded how it ended. A
 			// server leaves the counting of what reached the queue to a host.
@@ -175,11 +163,21 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled, seat
 	stop := h.keepAlive(ctx, p, &lease, log)
 	defer stop()
 
-	if !h.takeSlot(ctx, seat) {
-		_ = p.Retry(0)
+	// Room and a slot are claimed before the build, so none is spent on an
+	// invocation this host cannot run.
+	need, fits := h.claim(inv.GetId(), req.GetArtifact())
+	if !fits && p.Deliveries() > handbacksBeforeHold {
+		fits = h.hold(ctx, inv.GetId(), need, req.GetDeadlineMs(), log)
+	}
+	if !fits {
+		h.metrics.InvocationHandedBack(ctx, telemetry.HandbackNoRoom)
+		_ = p.Retry(retryDelay)
 		return
 	}
-	defer func() { <-h.slots }()
+	defer func() {
+		h.unclaim(inv.GetId())
+		<-h.slots
+	}()
 
 	var resp *hostv1.InvokeResponse
 	var rec *functionsv1.Invocation

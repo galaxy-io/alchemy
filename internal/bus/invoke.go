@@ -241,6 +241,16 @@ func (p *Pulled) Redelivered() bool {
 	return err != nil || meta.NumDelivered > 1
 }
 
+// Deliveries is how many times the invocation was handed out, this time
+// included.
+func (p *Pulled) Deliveries() uint64 {
+	meta, err := p.msg.Metadata()
+	if err != nil {
+		return 1
+	}
+	return meta.NumDelivered
+}
+
 // Working tells the stream this host still holds the invocation, so it is
 // not handed to another host after AckWait.
 func (p *Pulled) Working() error { return p.msg.InProgress() }
