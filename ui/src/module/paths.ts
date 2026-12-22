@@ -31,6 +31,7 @@ export const createAlchemyHref = (path: AlchemyPath, params: Record<string, stri
 
 const ALCHEMY_FLOW_SEARCH_RESET: { [K in keyof Required<AlchemyFlowSeed>]: undefined } = {
   functionId: undefined,
+  functionVersion: undefined,
   functionName: undefined,
   functionDescription: undefined,
   runtime: undefined,

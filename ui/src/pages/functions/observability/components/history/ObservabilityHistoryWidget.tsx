@@ -10,6 +10,7 @@ import { INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP } from "@/components/invocations/co
 import InvocationsTable from "@/components/invocations/table/InvocationsTable";
 import RouterLink from "@/components/RouterLink";
 import SectionHeader from "@/components/SectionHeader";
+import ScrollTakeoverEmpty from "@/components/scroll/ScrollTakeoverEmpty";
 
 import { createHistoryWindowInput } from "@/pages/functions/observability/components/history/utils";
 import { useObservabilityBucketStart } from "@/pages/functions/observability/hooks/useObservabilityBucketStart";
@@ -92,11 +93,13 @@ const ObservabilityHistoryWidget: FC = () => {
           if (hasNextPage) void fetchNextPage();
         }}
         emptyState={
-          <EmptyLayout
-            size={EmptyLayoutSize.SMALL}
-            icon={ListMagnifyingGlassIcon}
-            header="No invocations in the selected timeframe"
-          />
+          <ScrollTakeoverEmpty>
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={ListMagnifyingGlassIcon}
+              header="No invocations in the selected timeframe"
+            />
+          </ScrollTakeoverEmpty>
         }
       />
     </>

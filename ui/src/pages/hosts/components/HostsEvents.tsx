@@ -1,15 +1,17 @@
 import type { FC } from "react";
 
-import { ArrowRightIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
-import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
+import { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import ErrorLayout, { ErrorLayoutSize } from "@galaxy-io/dls/layout/ErrorLayout";
 
+import EventsEmptyState from "@/components/events/EventsEmptyState";
 import EventsTable from "@/components/events/table/EventsTable";
 import { EventsTableVariant } from "@/components/events/types";
 import { useInvocationsTimeframeSince } from "@/components/invocations/hooks/useInvocationsTimeframeSince";
 import SectionHeader from "@/components/SectionHeader";
+import ScrollTakeoverEmpty from "@/components/scroll/ScrollTakeoverEmpty";
 
 import { HOSTS_EVENT_KINDS, HOSTS_EVENTS_PREVIEW_COUNT } from "@/pages/hosts/constants";
 
@@ -60,15 +62,13 @@ const HostsEvents: FC = () => {
           if (allEvents && hasNextPage) void fetchNextPage();
         }}
         emptyState={
-          isError ? (
-            <ErrorLayout size={ErrorLayoutSize.SMALL} header="Failed to load events" />
-          ) : (
-            <EmptyLayout
-              size={EmptyLayoutSize.SMALL}
-              icon={ListMagnifyingGlassIcon}
-              header="No events in this window"
-            />
-          )
+          <ScrollTakeoverEmpty>
+            {isError ? (
+              <ErrorLayout size={ErrorLayoutSize.SMALL} header="Failed to load events" />
+            ) : (
+              <EventsEmptyState size={EmptyLayoutSize.SMALL} timeframe={timeframe} />
+            )}
+          </ScrollTakeoverEmpty>
         }
       />
     </>

@@ -8,16 +8,17 @@ import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 import { FontFamily } from "@galaxy-io/dls/theme/enums";
 import { t } from "@galaxy-io/dls/theme/tokens/t";
 
+import EmptyGraphicGhostBar from "@/components/EmptyGraphicGhostBar";
 import {
-  SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT,
   SANDBOX_TERMINAL_EMPTY_BLINK_DURATION,
   SANDBOX_TERMINAL_EMPTY_CURSOR_HEIGHT,
   SANDBOX_TERMINAL_EMPTY_CURSOR_WIDTH,
+  SANDBOX_TERMINAL_EMPTY_DOT_SIZE,
   SANDBOX_TERMINAL_EMPTY_LINES,
   SANDBOX_TERMINAL_EMPTY_WIDTH,
-} from "@/pages/sandboxes/constants";
+} from "@/components/sandboxes/constants";
 
-const SandboxPageTerminalEmptyGraphicWindow = styled.div`
+const SandboxTerminalEmptyGraphicWindow = styled.div`
   width: ${SANDBOX_TERMINAL_EMPTY_WIDTH}px;
   max-width: 100%;
 
@@ -33,7 +34,7 @@ const SandboxPageTerminalEmptyGraphicWindow = styled.div`
   -webkit-mask-image: linear-gradient(180deg, black 60%, transparent 100%);
 `;
 
-const SandboxPageTerminalEmptyGraphicTitleBar = styled.div`
+const SandboxTerminalEmptyGraphicTitleBar = styled.div`
   display: flex;
   align-items: center;
   gap: ${t.space[4]};
@@ -42,26 +43,16 @@ const SandboxPageTerminalEmptyGraphicTitleBar = styled.div`
   border-bottom: ${HAIRLINE_WIDTH} solid ${t.color.border.primary};
 `;
 
-const SandboxPageTerminalEmptyGraphicDot = styled.div`
-  width: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
-  height: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
+const SandboxTerminalEmptyGraphicDot = styled.div`
+  width: ${SANDBOX_TERMINAL_EMPTY_DOT_SIZE}px;
+  height: ${SANDBOX_TERMINAL_EMPTY_DOT_SIZE}px;
 
   background-color: ${t.color.background.tertiary};
 
   border-radius: ${t.radius.pill};
 `;
 
-const SandboxPageTerminalEmptyGraphicBar = styled.div<{ $width: number }>`
-  width: ${({ $width }) => $width}px;
-  max-width: 100%;
-  height: ${SANDBOX_TERMINAL_EMPTY_BAR_HEIGHT}px;
-
-  background-color: ${t.color.background.secondary};
-
-  border-radius: ${t.radius.sm};
-`;
-
-const SandboxPageTerminalEmptyGraphicCursor = styled.div`
+const SandboxTerminalEmptyGraphicCursor = styled.div`
   width: ${SANDBOX_TERMINAL_EMPTY_CURSOR_WIDTH}px;
   height: ${SANDBOX_TERMINAL_EMPTY_CURSOR_HEIGHT}px;
 
@@ -83,13 +74,13 @@ const SandboxPageTerminalEmptyGraphicCursor = styled.div`
   ${REDUCED_MOTION}
 `;
 
-const SandboxPageTerminalEmptyGraphic: FC = () => (
-  <SandboxPageTerminalEmptyGraphicWindow aria-hidden>
-    <SandboxPageTerminalEmptyGraphicTitleBar>
-      <SandboxPageTerminalEmptyGraphicDot />
-      <SandboxPageTerminalEmptyGraphicDot />
-      <SandboxPageTerminalEmptyGraphicDot />
-    </SandboxPageTerminalEmptyGraphicTitleBar>
+const SandboxTerminalEmptyGraphic: FC = () => (
+  <SandboxTerminalEmptyGraphicWindow aria-hidden>
+    <SandboxTerminalEmptyGraphicTitleBar>
+      <SandboxTerminalEmptyGraphicDot />
+      <SandboxTerminalEmptyGraphicDot />
+      <SandboxTerminalEmptyGraphicDot />
+    </SandboxTerminalEmptyGraphicTitleBar>
     <Flex direction={FlexDirection.COLUMN} gap={8} padding={12}>
       {SANDBOX_TERMINAL_EMPTY_LINES.map((line) => (
         <Flex key={line.id} alignItems={AlignItems.CENTER} gap={8}>
@@ -98,12 +89,12 @@ const SandboxPageTerminalEmptyGraphic: FC = () => (
               $
             </Text>
           )}
-          <SandboxPageTerminalEmptyGraphicBar $width={line.width} />
-          {line.isPrompt && <SandboxPageTerminalEmptyGraphicCursor />}
+          <EmptyGraphicGhostBar $width={line.width} />
+          {line.isPrompt && <SandboxTerminalEmptyGraphicCursor />}
         </Flex>
       ))}
     </Flex>
-  </SandboxPageTerminalEmptyGraphicWindow>
+  </SandboxTerminalEmptyGraphicWindow>
 );
 
-export default SandboxPageTerminalEmptyGraphic;
+export default SandboxTerminalEmptyGraphic;

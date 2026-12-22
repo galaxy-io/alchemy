@@ -23,6 +23,8 @@ export const INVOCATIONS_DAY_MS = 24 * INVOCATIONS_HOUR_MS;
 export const INVOCATIONS_DEFAULT_TIMEFRAME: InvocationsTimeframe =
   InvocationsTimeframe.TWENTY_FOUR_HOURS;
 
+export const INVOCATIONS_LONGEST_TIMEFRAME: InvocationsTimeframe = InvocationsTimeframe.SEVEN_DAYS;
+
 export const INVOCATIONS_TIMEFRAMES = Object.values(InvocationsTimeframe);
 
 export const INVOCATIONS_TIMEFRAME_TO_CONFIG_MAP: Record<

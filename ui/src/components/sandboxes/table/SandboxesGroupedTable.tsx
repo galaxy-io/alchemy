@@ -1,9 +1,6 @@
-import type { FC, RefObject } from "react";
-
-import { TerminalIcon } from "@phosphor-icons/react";
+import type { FC, ReactNode, RefObject } from "react";
 
 import { useEndReached } from "@galaxy-io/dls/hooks/useEndReached";
-import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
 
 import type { Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
@@ -17,14 +14,14 @@ import { isSandboxActive } from "@/components/sandboxes/utils";
 interface SandboxesGroupedTableProps {
   sandboxes: Sandbox[];
   variant: SandboxesTableVariant;
-  emptyHeader: string;
+  emptyState: ReactNode;
   onEndReached?: () => void;
 }
 
 const SandboxesGroupedTable: FC<SandboxesGroupedTableProps> = ({
   sandboxes,
   variant,
-  emptyHeader,
+  emptyState,
   onEndReached,
 }) => {
   const endRef = useEndReached({
@@ -34,7 +31,11 @@ const SandboxesGroupedTable: FC<SandboxesGroupedTableProps> = ({
   });
 
   if (!sandboxes.length) {
-    return <EmptyLayout size={EmptyLayoutSize.SMALL} icon={TerminalIcon} header={emptyHeader} />;
+    return (
+      <Flex grow={1} padding={[24, 16]} fillWidth>
+        {emptyState}
+      </Flex>
+    );
   }
 
   const groups = [

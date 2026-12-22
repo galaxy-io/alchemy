@@ -23,7 +23,6 @@ import {
   OBSERVABILITY_DEFAULT_LATENCY_GROUP,
   OBSERVABILITY_DEFAULT_TRAFFIC_FILL,
 } from "@/pages/functions/observability/constants";
-import { FUNCTION_WORKBENCH_DEFAULT_FILE } from "@/pages/functions/workbench/constants";
 import {
   HOST_DEFAULT_ACTIVITY_FILTER,
   HOST_DEFAULT_MEMORY_GROUP,
@@ -325,9 +324,7 @@ export const useFunctionWorkbenchSearch = () =>
   useSearch({
     strict: false,
     structuralSharing: true,
-    select: (search) => ({
-      file: functionWorkbenchSearchSchema.parse(search).file ?? FUNCTION_WORKBENCH_DEFAULT_FILE,
-    }),
+    select: (search) => functionWorkbenchSearchSchema.parse(search),
   });
 
 export const useFunctionParams = () =>

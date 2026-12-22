@@ -1,14 +1,14 @@
 import { type FC, useMemo, useState } from "react";
 
 import { create } from "@bufbuild/protobuf";
-import { HammerIcon, PlayIcon } from "@phosphor-icons/react";
+import { CodeIcon, HammerIcon } from "@phosphor-icons/react";
 
-import Button, { ButtonSize } from "@galaxy-io/dls/buttons/Button";
-import { IconWeight } from "@galaxy-io/dls/icons/Icon";
+import Button, { ButtonSize, ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Divider from "@galaxy-io/dls/layout/Divider";
+import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
+import ErrorLayout from "@galaxy-io/dls/layout/ErrorLayout";
 import Flex, { AlignItems, FlexDirection, JustifyContent } from "@galaxy-io/dls/layout/Flex";
-import ResizablePanels, { ResizablePanel } from "@galaxy-io/dls/layout/ResizablePanels";
-import { Orientation } from "@galaxy-io/dls/theme/enums";
+import PendingLayout from "@galaxy-io/dls/layout/PendingLayout";
 import { ToastVariant } from "@galaxy-io/dls/toast/Toast";
 import { useToast } from "@galaxy-io/dls/toast/useToast";
 
@@ -16,35 +16,14 @@ import {
   type Function as AlchemyFunction,
   CreateFunctionVersionRequestSchema,
   type FunctionVersion,
-  FunctionVersionStatus,
 } from "@/gen/functions/v1/functions_pb";
-import { InvokeRequestSchema } from "@/gen/functions/v1/invocations_pb";
 
-import { createFunctionSourceSpec, decodeFunctionSourceFile } from "@/pages/functions/utils";
-import {
-  FUNCTION_WORKBENCH_FILE_TO_PATH_MAP,
-  FUNCTION_WORKBENCH_FILES_DEFAULT_WIDTH,
-  FUNCTION_WORKBENCH_FILES_MAX_WIDTH,
-  FUNCTION_WORKBENCH_FILES_MIN_WIDTH,
-  FUNCTION_WORKBENCH_RESULT_DEFAULT_WIDTH,
-  FUNCTION_WORKBENCH_RESULT_MAX_WIDTH,
-  FUNCTION_WORKBENCH_RESULT_MIN_WIDTH,
-  FUNCTION_WORKBENCH_STORAGE_KEY,
-} from "@/pages/functions/workbench/constants";
-import FunctionWorkbenchEditor from "@/pages/functions/workbench/FunctionWorkbenchEditor";
-import FunctionWorkbenchFiles from "@/pages/functions/workbench/FunctionWorkbenchFiles";
-import FunctionWorkbenchResult from "@/pages/functions/workbench/FunctionWorkbenchResult";
-import FunctionWorkbenchTitle from "@/pages/functions/workbench/FunctionWorkbenchTitle";
-import type { FunctionWorkbenchState } from "@/pages/functions/workbench/types";
-import {
-  createFunctionWorkbenchDefaultInput,
-  createFunctionWorkbenchTreeItems,
-  encodeFunctionWorkbenchInput,
-  getFunctionWorkbenchArrowSchema,
-  getFunctionWorkbenchInputError,
-  getFunctionWorkbenchSourcePath,
-  isFunctionWorkbenchFile,
-} from "@/pages/functions/workbench/utils";
+import { useFunctionVersionRuntime } from "@/components/functions/hooks/useFunctionVersionRuntime";
+
+import FunctionSourceEditor from "@/pages/functions/components/FunctionSourceEditor";
+import FunctionSourceTabs from "@/pages/functions/components/FunctionSourceTabs";
+import type { FunctionSourceFile } from "@/pages/functions/types";
+import { createFunctionSourceSpec, decodeFunctionSourceFiles } from "@/pages/functions/utils";
 
 import { useAlchemySearchUpdate, useFunctionWorkbenchSearch } from "@/module/hooks";
 import type { FunctionSearch, FunctionWorkbenchSearch } from "@/module/schemas";
@@ -54,11 +33,9 @@ import {
   useCreateFunctionVersionMutation,
   useGetFunctionVersionQuery,
 } from "@/api/queries/function_versions";
-import { useInvokeMutation } from "@/api/queries/invocations";
 
 import { getErrorMessage } from "@/utils/errors";
 import { formatVersion } from "@/utils/format";
-import { formatJson, parseJson } from "@/utils/json";
 
 interface FunctionWorkbenchProps {
   functionId: AlchemyFunction["id"];
@@ -68,53 +45,27 @@ interface FunctionWorkbenchProps {
 const FunctionWorkbench: FC<FunctionWorkbenchProps> = ({ functionId, version }) => {
   const { toast } = useToast();
   const updateSearch = useAlchemySearchUpdate<FunctionWorkbenchSearch & FunctionSearch>();
-  const { file } = useFunctionWorkbenchSearch();
-  const { mutate: invoke, isPending: isRunning } = useInvokeMutation();
+  const { file: selectedPath } = useFunctionWorkbenchSearch();
+  const runtime = useFunctionVersionRuntime(version);
   const { mutate: createVersion, isPending: isBuilding } = useCreateFunctionVersionMutation();
   const hasSource = !!version?.spec?.source;
-  const { data: sourceData } = useGetFunctionVersionQuery({
+  const { data, isError } = useGetFunctionVersionQuery({
     input: createGetFunctionVersionInput(functionId, version?.version ?? 0n),
     options: { enabled: hasSource },
   });
-  const sourceFiles =
-    sourceData?.version?.spec?.source?.files ?? version?.spec?.source?.files ?? [];
-  const originals = Object.fromEntries(
-    sourceFiles.map(({ path, content }) => [path, decodeFunctionSourceFile(content)]),
-  );
+  const [edits, setEdits] = useState<Record<FunctionSourceFile["path"], string>>({});
 
-  const contract = version?.spec?.contract;
-  const arrowSchema = useMemo(() => getFunctionWorkbenchArrowSchema(contract), [contract]);
-  const [state, setState] = useState<FunctionWorkbenchState>(() => ({
-    text: formatJson(createFunctionWorkbenchDefaultInput(contract, arrowSchema)),
-    sources: {},
-    response: undefined,
-  }));
-  const items = useMemo(() => createFunctionWorkbenchTreeItems(sourceFiles), [sourceFiles]);
-  const sourcePath = getFunctionWorkbenchSourcePath(file);
-  const source =
-    sourcePath === undefined ? undefined : (state.sources[sourcePath] ?? originals[sourcePath]);
-  const isDirty = Object.entries(state.sources).some(([path, text]) => text !== originals[path]);
-  const canBuild = hasSource && !!sourceData && isDirty && !isBuilding;
-  const title = isFunctionWorkbenchFile(file)
-    ? FUNCTION_WORKBENCH_FILE_TO_PATH_MAP[file]
-    : sourcePath;
-
-  const parsed = parseJson(state.text);
-  const inputError = parsed.error ?? getFunctionWorkbenchInputError(parsed.value, arrowSchema);
-  const isReady = version?.status === FunctionVersionStatus.READY;
-  const canRun = !inputError && isReady && !isRunning;
-
-  const handleFileChange = (next: string) => {
-    void updateSearch((prev) => ({ ...prev, file: next }), { replace: true });
-  };
+  const spec = data?.version?.spec;
+  const originals = useMemo(() => decodeFunctionSourceFiles(spec?.source?.files ?? []), [spec]);
+  const files = originals.map(({ path, content }) => ({ path, content: edits[path] ?? content }));
+  const file =
+    files.find(({ path }) => path === selectedPath) ??
+    files.find(({ path }) => path === runtime?.handlerPath) ??
+    files[0];
+  const isDirty = files.some(({ content }, index) => content !== originals[index]?.content);
 
   const handleBuild = () => {
-    const spec = sourceData?.version?.spec;
-    if (!canBuild || !spec) return;
-    const files = sourceFiles.map(({ path }) => ({
-      path,
-      content: state.sources[path] ?? originals[path] ?? "",
-    }));
+    if (!spec) return;
     createVersion(
       create(CreateFunctionVersionRequestSchema, {
         functionId,
@@ -139,32 +90,23 @@ const FunctionWorkbench: FC<FunctionWorkbenchProps> = ({ functionId, version }) 
     );
   };
 
-  const handleRun = () => {
-    if (!canRun || parsed.value === undefined || !version) return;
-    let input: Uint8Array;
-    try {
-      input = encodeFunctionWorkbenchInput(parsed.value, arrowSchema);
-    } catch (error) {
-      toast({
-        header: "Run failed",
-        description: getErrorMessage(error, "The rows do not match the input schema"),
-        variant: ToastVariant.ERROR,
-      });
-      return;
-    }
-    invoke(create(InvokeRequestSchema, { functionId, version: version.version, input }), {
-      onSuccess: (response) => {
-        setState((prev) => ({ ...prev, response }));
-      },
-      onError: (error) => {
-        toast({
-          header: "Run failed",
-          description: getErrorMessage(error, "Failed to invoke function"),
-          variant: ToastVariant.ERROR,
-        });
-      },
-    });
-  };
+  if (isError) {
+    return <ErrorLayout header="Failed to load code" />;
+  }
+
+  if (hasSource && !data) {
+    return <PendingLayout />;
+  }
+
+  if (!file) {
+    return (
+      <EmptyLayout
+        icon={CodeIcon}
+        header="No code to edit"
+        description="This version runs a prebuilt image"
+      />
+    );
+  }
 
   return (
     <Flex direction={FlexDirection.COLUMN} height="100%" minHeight={0}>
@@ -176,79 +118,30 @@ const FunctionWorkbench: FC<FunctionWorkbenchProps> = ({ functionId, version }) 
         shrink={0}
       >
         <Flex grow={1} minWidth={0}>
-          {title !== undefined && <FunctionWorkbenchTitle file={file} path={title} />}
-        </Flex>
-        <Flex gap={8} shrink={0}>
-          {hasSource && (
-            <Button
-              label="Build"
-              icon={HammerIcon}
-              size={ButtonSize.SMALL}
-              isDisabled={!canBuild}
-              isLoading={isBuilding}
-              tooltip={isDirty ? undefined : "Edit a file to build a new version"}
-              onClick={handleBuild}
-            />
-          )}
-          <Button
-            label="Run"
-            icon={PlayIcon}
-            iconWeight={IconWeight.FILL}
-            size={ButtonSize.SMALL}
-            isDisabled={!canRun}
-            isLoading={isRunning}
-            tooltip={isReady ? undefined : "Only a ready version can run"}
-            hotKeys={["mod", "enter"]}
-            shouldBindHotKey
-            onClick={handleRun}
+          <FunctionSourceTabs
+            files={files}
+            value={file.path}
+            onChange={(path) =>
+              void updateSearch((prev) => ({ ...prev, file: path }), { replace: true })
+            }
           />
         </Flex>
+        <Button
+          label="Build"
+          icon={HammerIcon}
+          size={ButtonSize.SMALL}
+          variant={ButtonVariant.SECONDARY}
+          isDisabled={!isDirty}
+          isLoading={isBuilding}
+          tooltip={isDirty ? undefined : "Edit the code to build a new version"}
+          onClick={handleBuild}
+        />
       </Flex>
       <Divider />
-      <Flex grow={1} minHeight={0}>
-        <ResizablePanels
-          orientation={Orientation.HORIZONTAL}
-          storageKey={FUNCTION_WORKBENCH_STORAGE_KEY}
-          hasDividers
-        >
-          <ResizablePanel
-            id="files"
-            defaultValue={FUNCTION_WORKBENCH_FILES_DEFAULT_WIDTH}
-            min={FUNCTION_WORKBENCH_FILES_MIN_WIDTH}
-            max={FUNCTION_WORKBENCH_FILES_MAX_WIDTH}
-            ariaLabel="Files"
-          >
-            <FunctionWorkbenchFiles items={items} file={file} onChange={handleFileChange} />
-          </ResizablePanel>
-          <ResizablePanel id="editor">
-            <FunctionWorkbenchEditor
-              file={file}
-              version={version}
-              input={state.text}
-              inputError={inputError}
-              source={source}
-              onInputChange={(text) => setState((prev) => ({ ...prev, text }))}
-              onSourceChange={(path, text) =>
-                setState((prev) => ({ ...prev, sources: { ...prev.sources, [path]: text } }))
-              }
-              onRun={handleRun}
-            />
-          </ResizablePanel>
-          <ResizablePanel
-            id="result"
-            defaultValue={FUNCTION_WORKBENCH_RESULT_DEFAULT_WIDTH}
-            min={FUNCTION_WORKBENCH_RESULT_MIN_WIDTH}
-            max={FUNCTION_WORKBENCH_RESULT_MAX_WIDTH}
-            ariaLabel="Result"
-          >
-            <FunctionWorkbenchResult
-              response={state.response}
-              contract={contract}
-              isRunning={isRunning}
-            />
-          </ResizablePanel>
-        </ResizablePanels>
-      </Flex>
+      <FunctionSourceEditor
+        file={file}
+        onChange={(content) => setEdits((prev) => ({ ...prev, [file.path]: content }))}
+      />
     </Flex>
   );
 };

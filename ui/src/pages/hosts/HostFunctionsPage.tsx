@@ -1,18 +1,19 @@
 import { type FC, useMemo } from "react";
 
-import { FunctionIcon, HardDrivesIcon } from "@phosphor-icons/react";
+import { FunctionIcon, HardDrivesIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
-import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import InfiniteTable from "@galaxy-io/dls/table/InfiniteTable";
 import Widget from "@galaxy-io/dls/widget/Widget";
 
 import type { HostImage } from "@/gen/functions/v1/host_pb";
 
 import SectionHeader from "@/components/SectionHeader";
+import ScrollFill from "@/components/scroll/ScrollFill";
 import { TABLE_END_BORDER_CSS } from "@/components/table/constants";
 
 import {
@@ -64,43 +65,51 @@ const HostFunctionsPage: FC = () => {
 
   const visibleRows = filterHostsInstanceRows(rows, activity);
 
+  const handleClear = () => {
+    handleActivityChange(HOST_DEFAULT_ACTIVITY_FILTER);
+  };
+
   const handleRowClick = ({ instance }: HostsInstanceRow) => {
     void navigate({ to: AlchemyPath.FUNCTION, params: { id: instance.functionId } });
   };
 
   return (
-    <ScrollArea>
-      <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
-        <HostFunctionsMetrics host={host} rows={rows} />
-        <Widget
-          header="Cached images"
-          isCollapsible
-          defaultIsOpen={false}
-          isFlush
-          gap={0}
-          actions={
-            <Chip
-              label={formatCount(host.images.length)}
-              variant={ChipVariant.TERTIARY}
-              size={ChipSize.SMALL}
-            />
-          }
-        >
-          <InfiniteTable<HostImage>
-            ariaLabel="Cached images"
-            columns={HOST_IMAGES_TABLE_COLUMNS}
-            data={host.images}
-            getRowId={(image) => image.digest}
-            emptyState={
-              <EmptyLayout
-                size={EmptyLayoutSize.SMALL}
-                icon={HardDrivesIcon}
-                header="No cached images"
+    <ScrollFill
+      lead={
+        <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
+          <HostFunctionsMetrics host={host} rows={rows} />
+          <Widget
+            header="Cached images"
+            isCollapsible
+            defaultIsOpen={false}
+            isFlush
+            gap={0}
+            actions={
+              <Chip
+                label={formatCount(host.images.length)}
+                variant={ChipVariant.TERTIARY}
+                size={ChipSize.SMALL}
               />
             }
-          />
-        </Widget>
-      </Flex>
+          >
+            <InfiniteTable<HostImage>
+              ariaLabel="Cached images"
+              columns={HOST_IMAGES_TABLE_COLUMNS}
+              data={host.images}
+              getRowId={(image) => image.digest}
+              emptyState={
+                <EmptyLayout
+                  size={EmptyLayoutSize.SMALL}
+                  icon={HardDrivesIcon}
+                  header="No cached images"
+                  description="Images are cached on first use"
+                />
+              }
+            />
+          </Widget>
+        </Flex>
+      }
+    >
       <SectionHeader
         label="Function instances"
         count={visibleRows.length}
@@ -122,10 +131,30 @@ const HostFunctionsPage: FC = () => {
         getRowId={(row) => row.instance.id}
         onRowClick={handleRowClick}
         emptyState={
-          <EmptyLayout size={EmptyLayoutSize.SMALL} icon={FunctionIcon} header="No instances" />
+          rows.length ? (
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={MagnifyingGlassIcon}
+              header="No instances match"
+              actions={
+                <Button
+                  label="Clear filters"
+                  variant={ButtonVariant.SECONDARY}
+                  onClick={handleClear}
+                />
+              }
+            />
+          ) : (
+            <EmptyLayout
+              size={EmptyLayoutSize.SMALL}
+              icon={FunctionIcon}
+              header="No instances"
+              description="Instances appear when a function runs here"
+            />
+          )
         }
       />
-    </ScrollArea>
+    </ScrollFill>
   );
 };
 

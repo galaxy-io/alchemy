@@ -55,3 +55,21 @@ export type HostsEmptyCopy = {
   header: string;
   description: string;
 };
+
+export enum HostsEmptyGraphicState {
+  BLANK = "BLANK",
+  STOPPED = "STOPPED",
+  STARTING = "STARTING",
+}
+
+export interface HostsEmptyCard {
+  name: string;
+  labelWidth: number;
+  statusWidth: number;
+}
+
+export interface HostsEmptyCardRow {
+  id: string;
+  labelWidth: number;
+  valueWidth: number;
+}

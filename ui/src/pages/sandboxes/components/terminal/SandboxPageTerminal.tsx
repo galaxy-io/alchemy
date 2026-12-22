@@ -5,9 +5,9 @@ import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
 import { type Sandbox, SandboxStatus } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import { SANDBOX_STARTABLE_STATUSES } from "@/components/sandboxes/constants";
+import SandboxTerminalEmptyGraphic from "@/components/sandboxes/SandboxTerminalEmptyGraphic";
 
 import SandboxStartButton from "@/pages/sandboxes/components/SandboxStartButton";
-import SandboxPageTerminalEmptyGraphic from "@/pages/sandboxes/components/terminal/SandboxPageTerminalEmptyGraphic";
 import SandboxPageTerminalSession from "@/pages/sandboxes/components/terminal/SandboxPageTerminalSession";
 
 import { useSandboxPendingActions } from "@/api/queries/sandboxes";
@@ -25,7 +25,7 @@ const SandboxPageTerminal: FC<SandboxPageTerminalProps> = ({ sandbox }) => {
 
   return (
     <EmptyLayout
-      graphic={<SandboxPageTerminalEmptyGraphic />}
+      graphic={<SandboxTerminalEmptyGraphic />}
       header={
         isStarting || sandbox.status === SandboxStatus.STARTING
           ? "Sandbox is starting…"

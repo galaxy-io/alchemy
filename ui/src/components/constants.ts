@@ -1,0 +1,3 @@
+export const EMPTY_GRAPHIC_WIDTH = 560;
+export const EMPTY_GRAPHIC_HEIGHT = 200;
+export const EMPTY_GRAPHIC_GHOST_BAR_HEIGHT = 8;

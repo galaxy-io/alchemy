@@ -12,7 +12,7 @@ import { Radius } from "@galaxy-io/dls/theme/enums";
 import { ToastVariant } from "@galaxy-io/dls/toast/Toast";
 import { useToast } from "@galaxy-io/dls/toast/useToast";
 
-import { CreateSandboxRequestSchema } from "@/gen/sandboxes/v1/sandboxes_pb";
+import { CreateSandboxRequestSchema, type Sandbox } from "@/gen/sandboxes/v1/sandboxes_pb";
 
 import {
   CREATE_SANDBOX_MODAL_DEFAULT_STATE,
@@ -46,9 +46,14 @@ import { formatMemory } from "@/utils/format";
 interface CreateSandboxModalContentProps {
   isOpen: boolean;
   onClose: () => void;
+  onCreated: (id: Sandbox["id"]) => void;
 }
 
-const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({ isOpen, onClose }) => {
+const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({
+  isOpen,
+  onClose,
+  onCreated,
+}) => {
   const { toast } = useToast();
   const { mutate: createSandbox, isPending: isCreating } = useCreateSandboxMutation();
 
@@ -69,9 +74,10 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({ isOpen,
         idleTimeoutMs: CREATE_SANDBOX_MODAL_IDLE_TO_TIMEOUT_MS_MAP[state.idle],
       }),
       {
-        onSuccess: () => {
+        onSuccess: ({ sandbox }) => {
+          if (!sandbox) return;
           toast({ header: "Sandbox starting", variant: ToastVariant.SUCCESS });
-          onClose();
+          onCreated(sandbox.id);
         },
         onError: (error) => {
           toast({

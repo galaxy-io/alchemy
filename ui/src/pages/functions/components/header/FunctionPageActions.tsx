@@ -5,12 +5,14 @@ import { PlayIcon, PlusIcon } from "@phosphor-icons/react";
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import { IconWeight } from "@galaxy-io/dls/icons/Icon";
 
-import type { Function as AlchemyFunction } from "@/gen/functions/v1/functions_pb";
+import {
+  type Function as AlchemyFunction,
+  FunctionVersionStatus,
+} from "@/gen/functions/v1/functions_pb";
 
-import { getFunctionCurrentVersion } from "@/components/functions/utils";
+import { useFunctionVersion } from "@/pages/functions/hooks/useFunctionVersion";
 
-import { useAlchemyFlowOpen, useAlchemyNavigate } from "@/module/hooks";
-import { AlchemyPath } from "@/module/paths";
+import { useAlchemyFlowOpen } from "@/module/hooks";
 import { Flow } from "@/module/types";
 
 interface FunctionPageActionsProps {
@@ -18,8 +20,9 @@ interface FunctionPageActionsProps {
 }
 
 const FunctionPageActions: FC<FunctionPageActionsProps> = ({ alchemyFunction }) => {
-  const navigate = useAlchemyNavigate();
   const openFlow = useAlchemyFlowOpen();
+  const version = useFunctionVersion();
+  const isReady = version?.status === FunctionVersionStatus.READY;
 
   return (
     <>
@@ -33,9 +36,13 @@ const FunctionPageActions: FC<FunctionPageActionsProps> = ({ alchemyFunction }) 
         label="Invoke"
         icon={PlayIcon}
         iconWeight={IconWeight.FILL}
-        isDisabled={!getFunctionCurrentVersion(alchemyFunction)}
+        isDisabled={!isReady}
+        tooltip={isReady ? undefined : "Only a ready version can be invoked"}
         onClick={() =>
-          void navigate({ to: AlchemyPath.FUNCTION_WORKBENCH, params: { id: alchemyFunction.id } })
+          openFlow(Flow.INVOKE_FUNCTION, {
+            functionId: alchemyFunction.id,
+            functionVersion: version?.version,
+          })
         }
       />
     </>
