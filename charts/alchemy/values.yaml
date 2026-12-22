@@ -487,7 +487,8 @@ host:
   # disk at its full size (`DISK_BUDGET_MIB`). 0 is no limit. Short of room, a
   # host drops the backed up disks of stopped sandboxes, which their next start
   # restores. Keep it below `host.data.sizeLimit` and the disk the node has
-  # for each host pod, with room left for microVM jails.
+  # for each host pod, with room left for microVM jails and for
+  # an image a start builds, which counts only from the next start on.
   diskBudgetMiB: 0
   # -- How long a finished instance stays booted for the next invocation
   # (`WARM_INSTANCE_TTL`). `0s` starts every invocation afresh.

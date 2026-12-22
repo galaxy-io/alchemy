@@ -257,8 +257,8 @@ func (a *SandboxesService) DeleteSandbox(ctx context.Context, req *connect.Reque
 		a.svc.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED, row, "Deleted with its disk")
 		a.svc.removeBackups(row.TenantID, row.ID)
 	}
-	if row.Host == "" && host != "" {
-		// A start placed it after it was read, so that host still has it.
+	if host != "" && host != row.Host {
+		// A start placed or moved it after it was read, so that host still has it.
 		if err := a.svc.removeSandbox(ctx, &sqlcgen.Sandbox{ID: row.ID, Host: host}); err != nil {
 			return nil, err
 		}

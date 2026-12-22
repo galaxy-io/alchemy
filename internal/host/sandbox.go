@@ -54,14 +54,26 @@ type liveSandbox struct {
 func sandboxError(err error) *hostv1.Error {
 	code := "internal"
 	switch {
+	case errors.Is(err, errNoDisk):
+		code = codeNoDisk
 	case errors.Is(err, errShuttingDown), errors.Is(err, errCommitted), errors.Is(err, errNoSlot), errors.Is(err, errSandboxExited):
 		code = "unavailable"
 	case errors.Is(err, errOverBudget), errors.Is(err, errNoSandboxes):
 		code = "failed_precondition"
-	case errors.Is(err, errNoDisk):
-		code = codeNoDisk
 	}
 	return &hostv1.Error{Code: code, Message: err.Error()}
+}
+
+// diskless turns a refusal of spec into one that lets a server move the
+// sandbox, when this host dropped its disk and so has no claim on it.
+func (h *Host) diskless(spec *hostv1.SandboxSpec, err error) error {
+	if spec.GetDigest() == "" || h.cfg.DiskMiB == 0 {
+		return err
+	}
+	if _, serr := os.Stat(h.sandboxer.DiskPath(spec.GetId())); !errors.Is(serr, os.ErrNotExist) {
+		return err
+	}
+	return fmt.Errorf("%w: %w", errNoDisk, err)
 }
 
 func (h *Host) handleSandboxStart(ctx context.Context, data []byte) proto.Message {
@@ -145,12 +157,12 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	case h.slots <- struct{}{}:
 	default:
 		h.mu.Unlock()
-		return "", errNoSlot
+		return "", h.diskless(spec, errNoSlot)
 	}
 	if err := h.makeRoomLocked(ctx, needs(spec.GetMemoryMib(), spec.GetVcpus())); err != nil {
 		<-h.slots
 		h.mu.Unlock()
-		return "", err
+		return "", h.diskless(spec, err)
 	}
 	live := &liveSandbox{spec: spec, ready: make(chan struct{})}
 	h.sandboxes[spec.GetId()] = live
@@ -518,6 +530,9 @@ func (h *Host) claimDisk(spec *hostv1.SandboxSpec) error {
 
 // unclaimDisk ends id's hold, whose disk is by now made or never will be.
 func (h *Host) unclaimDisk(id string) {
+	// Taken so no claim reads between the disk's making and this.
+	h.diskMu.Lock()
+	defer h.diskMu.Unlock()
 	h.mu.Lock()
 	delete(h.diskClaims, id)
 	h.mu.Unlock()

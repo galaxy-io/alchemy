@@ -114,3 +114,16 @@ func TestClaimDisk(t *testing.T) {
 		}
 	})
 }
+
+func (f *fakeDisks) DiskPath(id string) string { return "/nonexistent/" + id }
+
+func TestDisklessRefusalLetsTheSandboxMove(t *testing.T) {
+	h := diskHost(100, &fakeDisks{})
+	ran := &hostv1.SandboxSpec{Id: "gone", Digest: "sha256:abc"}
+	if code := sandboxError(h.diskless(ran, errNoSlot)).GetCode(); code != codeNoDisk {
+		t.Fatalf("a full host without the disk answered %q, want %q", code, codeNoDisk)
+	}
+	if code := sandboxError(h.diskless(&hostv1.SandboxSpec{Id: "new"}, errNoSlot)).GetCode(); code != "unavailable" {
+		t.Fatalf("a full host answered %q for a new sandbox, want unavailable", code)
+	}
+}
