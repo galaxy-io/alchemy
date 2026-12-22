@@ -88,7 +88,7 @@ Three settings bound what a host commits.
 | `host.memoryBudgetMiB` | `MEMORY_BUDGET_MIB` | `0` | Guest memory in MiB a host may commit across its instances and sandboxes. `0` takes the pod's memory limit, or the node's memory without one, less 10% and at least 512 MiB for the host |
 | `host.vcpuBudget` | `VCPU_BUDGET` | `0` | Guest vCPUs a host may commit across its instances and sandboxes. `0` takes 4 per core the pod may use |
 
-A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left. An invocation that several hosts have handed back is kept by the next host, which takes no new invocations until it has room for it, so a large function is not starved by small ones.
+A host stops its oldest warm instances to make room for a new one, and hands the invocation back to the queue when only busy instances are left. An invocation that several hosts have handed back for lack of room is kept by the next host, which sets a slot and that much memory and vCPUs aside until it fits, so a large function is not starved by small ones.
 
 An invocation larger than the whole budget goes back too, for a larger host to take. A host stops taking invocations while it has no room for the smallest function there can be, 64 MiB and 1 vCPU.
 

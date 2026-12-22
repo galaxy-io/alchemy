@@ -1092,7 +1092,7 @@ func (h *Host) busyLocked() resources {
 func (h *Host) claimFetch() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if len(h.slots)+h.fetching >= cap(h.slots) {
+	if len(h.slots)+h.fetching+heldSlots(h.held) >= cap(h.slots) {
 		return false
 	}
 	if !h.busyLocked().plus(h.held).plus(minimumAllocation.times(h.fetching + 1)).within(h.budget()) {
@@ -1120,9 +1120,17 @@ func (h *Host) claim(id string, a *hostv1.Artifact) (resources, bool) {
 	return need, h.claimLocked(id, need, h.held)
 }
 
-// claimLocked takes a slot and need for id when both are free beside held.
+// heldSlots is the slots kept for the invocation that holds held: one, or none without a hold.
+func heldSlots(held resources) int {
+	if held == (resources{}) {
+		return 0
+	}
+	return 1
+}
+
+// claimLocked takes a slot and need for id when both are free beside held and its slot.
 func (h *Host) claimLocked(id string, need, held resources) bool {
-	if !h.busyLocked().plus(held).plus(need).within(h.budget()) {
+	if !h.busyLocked().plus(held).plus(need).within(h.budget()) || len(h.slots)+heldSlots(held) >= cap(h.slots) {
 		return false
 	}
 	select {
@@ -1149,8 +1157,8 @@ func (h *Host) unclaimLocked(id string) {
 }
 
 // hold keeps an invocation that does not fit until it does, and claims its
-// slot and room. While it waits no fetch starts, so smaller invocations
-// stop taking the room that frees up. It reports false, with nothing
+// slot and room. While it waits both are kept from fetches and from other
+// invocations, so smaller ones stop taking what frees up. It reports false, with nothing
 // claimed, when the host already holds one, when what runs could never
 // leave need free, or once holdFor or the deadline passes or the host
 // shuts down.
@@ -1172,8 +1180,10 @@ func (h *Host) hold(ctx context.Context, id string, need resources, deadlineMs i
 	defer ticker.Stop()
 	for {
 		h.mu.Lock()
-		fits := h.claimLocked(id, need, resources{})
-		if fits || time.Now().After(until) || ctx.Err() != nil || !h.holdableLocked(need) {
+		// Checked before the claim, so an invocation past its deadline never runs.
+		over := time.Now().After(until) || ctx.Err() != nil || !h.holdableLocked(need)
+		fits := !over && h.claimLocked(id, need, resources{})
+		if fits || over {
 			h.held = resources{}
 			h.mu.Unlock()
 			return fits

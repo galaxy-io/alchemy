@@ -241,16 +241,6 @@ func (p *Pulled) Redelivered() bool {
 	return err != nil || meta.NumDelivered > 1
 }
 
-// Deliveries is how many times the invocation was handed out, this time
-// included.
-func (p *Pulled) Deliveries() uint64 {
-	meta, err := p.msg.Metadata()
-	if err != nil {
-		return 1
-	}
-	return meta.NumDelivered
-}
-
 // Working tells the stream this host still holds the invocation, so it is
 // not handed to another host after AckWait.
 func (p *Pulled) Working() error { return p.msg.InProgress() }
@@ -486,10 +476,22 @@ func (q *InvokeQueue) Failures(ctx context.Context, invocationID string) (int, e
 }
 
 // Failed counts one more failed attempt of the invocation and returns how
-// many have failed. It is a compare and swap, so a host that holds the
-// invocation after another let it go never counts over it.
+// many have failed.
 func (q *InvokeQueue) Failed(ctx context.Context, invocationID string) (int, error) {
-	key := attemptsKey(invocationID)
+	return q.count(ctx, attemptsKey(invocationID))
+}
+
+func atCapacityKey(invocationID string) string { return "capacity." + invocationID }
+
+// AtCapacity counts one more host that was at capacity for the invocation
+// and returns how many have been.
+func (q *InvokeQueue) AtCapacity(ctx context.Context, invocationID string) (int, error) {
+	return q.count(ctx, atCapacityKey(invocationID))
+}
+
+// count adds one to key and returns the sum. It is a compare and swap, so a
+// host that holds the invocation after another let it go never counts over it.
+func (q *InvokeQueue) count(ctx context.Context, key string) (int, error) {
 	for {
 		entry, err := q.attempts.Get(ctx, key)
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
@@ -516,11 +518,13 @@ func (q *InvokeQueue) Failed(ctx context.Context, invocationID string) (int, err
 	}
 }
 
-// ForgetFailures drops the count of a finished invocation's failed
-// attempts.
+// ForgetFailures drops a finished invocation's counts of failed attempts
+// and of hosts at capacity.
 func (q *InvokeQueue) ForgetFailures(ctx context.Context, invocationID string) error {
-	if err := q.attempts.Purge(ctx, attemptsKey(invocationID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
-		return fmt.Errorf("bus: forget attempts: %w", err)
+	for _, key := range []string{attemptsKey(invocationID), atCapacityKey(invocationID)} {
+		if err := q.attempts.Purge(ctx, key); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+			return fmt.Errorf("bus: forget attempts: %w", err)
+		}
 	}
 	return nil
 }

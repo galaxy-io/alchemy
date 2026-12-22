@@ -166,8 +166,17 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 	// Room and a slot are claimed before the build, so none is spent on an
 	// invocation this host cannot run.
 	need, fits := h.claim(inv.GetId(), req.GetArtifact())
-	if !fits && p.Deliveries() > handbacksBeforeHold {
-		fits = h.hold(ctx, inv.GetId(), need, req.GetDeadlineMs(), log)
+	if !fits {
+		turned, err := q.AtCapacity(ctx, inv.GetId())
+		if err != nil {
+			log.Warn("count hosts at capacity", "err", err)
+		}
+		if turned > handbacksBeforeHold && h.hold(ctx, inv.GetId(), need, req.GetDeadlineMs(), log) {
+			fits = true
+			// The function's settings may have changed while it was held.
+			cfg = h.functionConfig(ctx, q, inv, log)
+			resize(req, cfg)
+		}
 	}
 	if !fits {
 		h.metrics.InvocationHandedBack(ctx, telemetry.HandbackNoRoom)
@@ -214,6 +223,7 @@ func (h *Host) take(ctx context.Context, q *bus.InvokeQueue, p *bus.Pulled) {
 		if retry && resp.GetError().GetCode() == "resource_exhausted" {
 			log.Info("handing invocation back to the queue", "reason", resp.GetError().GetMessage())
 			h.metrics.InvocationHandedBack(ctx, telemetry.HandbackNoRoom)
+			_, _ = q.AtCapacity(ctx, inv.GetId())
 			_ = p.Retry(retryDelay)
 			return
 		}

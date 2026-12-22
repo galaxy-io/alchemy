@@ -398,3 +398,31 @@ func TestHoldGivesUp(t *testing.T) {
 		})
 	}
 }
+
+func TestHoldKeepsASlot(t *testing.T) {
+	h := capacityHost(2, 8, 1024)
+	h.slots <- struct{}{}
+	h.instances["1"] = &liveInstance{key: "1", artifact: sized("small", 1, 64)}
+	h.held = needs(128, 2)
+	if h.claimFetch() {
+		t.Fatal("a fetch starts for the slot kept for the held invocation")
+	}
+	if h.pulled("small", sized("small", 1, 64)) {
+		t.Fatal("a small invocation takes the slot kept for the held invocation")
+	}
+	h.held = resources{}
+	if !h.pulled("small", sized("small", 1, 64)) {
+		t.Fatal("the slot stays kept after the hold")
+	}
+}
+
+func TestHoldPastDeadlineClaimsNothing(t *testing.T) {
+	h := capacityHost(8, 4, 1024)
+	past := time.Now().Add(-time.Second).UnixMilli()
+	if h.hold(t.Context(), "large", needs(512, 4), past, slog.New(slog.DiscardHandler)) {
+		t.Fatal("an invocation past its deadline claimed room that was free")
+	}
+	if len(h.claims) != 0 || len(h.slots) != 0 {
+		t.Fatal("the hold left room claimed")
+	}
+}
