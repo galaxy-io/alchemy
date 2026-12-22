@@ -1,0 +1,93 @@
+---
+title: "Run OpenCode in a sandbox"
+sidebarTitle: "OpenCode"
+description: "Install the OpenCode coding agent in an Alchemy sandbox, point it at a repository and let it edit, build and test inside a microVM you can throw away."
+---
+
+[OpenCode](https://opencode.ai) is an open source coding agent that runs in a terminal. In a sandbox it gets a real machine to work on, and nothing it runs can touch your laptop or your network.
+
+<Steps titleSize="h3">
+  <Step title="Create a sandbox with outbound access">
+    OpenCode downloads its binary and calls a model provider, so the sandbox needs the internet. Give it room to build your project.
+
+    <Tabs>
+      <Tab title="CLI">
+        ```sh Terminal
+        alchemy sandbox create --name opencode --egress --vcpus 2 --memory-mib 2048 --disk-mib 10240
+        ```
+      </Tab>
+      <Tab title="Web app">
+        Open **Sandboxes** and choose **New sandbox**. Name it `opencode`, raise the vCPUs, memory and disk, set **Outbound access** to **Internet**, then choose **Create**.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Install OpenCode">
+    The default image has `curl` and `git`, which is all the installer needs.
+
+    ```sh Terminal
+    alchemy sandbox exec opencode -- bash -c "curl -fsSL https://opencode.ai/install | bash"
+    ```
+
+    The binary lands in `/root/.opencode/bin` and the installer adds that folder to the `PATH` in `/root/.bashrc`. The sandbox keeps its disk, so you install once.
+
+    <img className="shot" src="/images/screenshots/sandbox-opencode.png" alt="A sandbox terminal after the OpenCode installer has finished" />
+  </Step>
+
+  <Step title="Put a repository in it">
+    ```sh Terminal
+    alchemy sandbox exec opencode -- git clone https://github.com/your-org/your-repo /root/repo
+    ```
+  </Step>
+
+  <Step title="Start OpenCode">
+    Open a shell in the repository and run it. The first start takes longer while OpenCode sets up its local database.
+
+    ```sh Terminal
+    alchemy sandbox shell opencode --workdir /root/repo
+    ```
+
+    ```sh In the sandbox
+    opencode
+    ```
+
+    OpenCode includes free models, so it works before you add a key. To use your own provider, run `opencode auth login` in the sandbox and follow the prompts.
+  </Step>
+
+  <Step title="Stop it when you are done">
+    A stopped sandbox has no microVM. OpenCode, your sign-in and the repository are still on the disk when you start it again. A sandbox also [stops by itself](/pages/sandboxes/state#idle-stop) once it has been idle for 15 minutes.
+
+    ```sh Terminal
+    alchemy sandbox stop opencode
+    alchemy sandbox start opencode
+    ```
+  </Step>
+</Steps>
+
+## Run one prompt without a terminal
+
+`opencode run` takes a prompt, does the work and exits, which suits a script or a CI job. Call the binary by its full path, since `exec` does not read `.bashrc`.
+
+```sh Terminal
+alchemy sandbox exec opencode --workdir /root/repo --timeout 10m -- \
+  /root/.opencode/bin/opencode run "Run the tests and fix the first failure"
+```
+
+## Keep it safe
+
+- Use one sandbox for each repository or task, and delete it when the work is merged.
+- Give the agent a token scoped to the one repository it works on, not your own.
+- Set a timeout on every `exec`, since an agent can start something that never ends.
+
+The same advice in more depth is in [Give a coding agent a sandbox](/pages/sandboxes/agents).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Commands and shells" href="/pages/sandboxes/commands">
+    Input, environment, timeouts and exit codes.
+  </Card>
+  <Card title="Use your own image" href="/pages/sandboxes/custom-image">
+    Bake OpenCode and your toolchain into the image.
+  </Card>
+</CardGroup>

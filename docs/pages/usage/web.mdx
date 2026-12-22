@@ -7,29 +7,48 @@ description: "Create functions, ship versions, run them in the workbench, work i
 The web app ships inside the Alchemy server and opens at its root, port `8780` by default. Everything it does goes through the [API](/pages/api-reference/introduction).
 
 <CardGroup cols={3}>
+  <Card title="Hosts" href="#hosts">
+    The machines running your code right now.
+  </Card>
   <Card title="Functions" href="#functions">
     Write code, ship versions and run them in the workbench.
   </Card>
   <Card title="Workbench" href="#workbench">
     Run a version from the browser and read its log.
   </Card>
-  <Card title="Sandboxes" href="#sandboxes">
-    Start a microVM and work in its terminal.
-  </Card>
-  <Card title="Invocations" href="#invocations">
+  <Card title="Events" href="#events">
     Find a call and read its outcome and log.
   </Card>
-  <Card title="Observability" href="#observability">
-    Traffic, latency and cold starts over time.
+  <Card title="Overview" href="#overview">
+    Traffic, latency and failures over time.
   </Card>
-  <Card title="Hosts" href="#hosts">
-    The machines running your code right now.
+  <Card title="Sandboxes" href="#sandboxes">
+    Start a microVM and work in its terminal.
   </Card>
 </CardGroup>
 
 Every view keeps its state in the URL, so a link to a filtered list, a version or an open invocation reopens exactly that.
 
+## Hosts
+
+**Hosts** is the page the app opens on. Three charts show vCPU, memory and running workloads across the fleet. Below them, each live host has a card with a map of its slots, its vCPU and memory in use, its uptime and its root filesystem cache. The table at the bottom lists recent events on any host.
+
+<img className="shot" src="/images/screenshots/hosts.png" alt="The Hosts page with fleet charts, a card for each of three hosts and recent events" />
+
+Select a host to open its page.
+
+| Tab | What it shows |
+| --- | --- |
+| Overview | The host's vCPU, memory, root filesystem cache and slots over time, and the workloads on it now |
+| Functions | The functions that have run on this host |
+| Sandboxes | The sandboxes placed on this host |
+| Events | What happened on this host, such as a sandbox starting or memory running high |
+
+<img className="shot" src="/images/screenshots/host-overview.png" alt="A host page on the Overview tab with its usage charts and one running sandbox" />
+
 ## Functions
+
+The sidebar groups three pages under **Functions**. **Overview** is the dashboard, **Functions** is the list and **Events** is the history.
 
 **Functions** lists every function as a card with its current version, calls in the last 24 hours, success rate, mean duration and last ten statuses.
 
@@ -99,7 +118,7 @@ The workbench runs a ready version from the browser.
 
 Expand a row to see the image digest, contract, files, command, timeout and root filesystem size. A row's menu opens the version in the workbench, shows its contract or retries a failed build.
 
-<img className="shot" src="/images/screenshots/fn-versions.png" alt="The Versions tab with version 2 expanded" />
+<img className="shot" src="/images/screenshots/fn-versions.png" alt="The Versions tab with two versions of a function" />
 
 ### Settings
 
@@ -112,9 +131,13 @@ Expand a row to see the image digest, contract, files, command, timeout and root
 
 ## Sandboxes
 
-**Sandboxes** lists every [sandbox](/pages/concepts/sandboxes) with its status, image and resources. **New sandbox** starts a new one.
+The sidebar groups two pages under **Sandboxes**. **Overview** charts how many are running and the vCPU, memory and disk they reserve, with active sandboxes listed above inactive ones.
 
-<img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page with two running sandboxes and one stopped" />
+<img className="shot" src="/images/screenshots/sandboxes-overview.png" alt="The Sandboxes overview with usage charts and sandboxes grouped into active and inactive" />
+
+**Sandboxes** lists every [sandbox](/pages/concepts/sandboxes) with its status, image, resources and host. **New sandbox** starts a new one.
+
+<img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page with three running sandboxes and one stopped" />
 
 A sandbox's page has a terminal and a panel beside it.
 
@@ -126,7 +149,7 @@ A sandbox's page has a terminal and a panel beside it.
   </div>
   <div>
     <div className="gx-point-label">Details</div>
-    <p>Image, resources, disk, outbound access, host and environment.</p>
+    <p>ID, image, host, outbound access, idle timeout and resources.</p>
   </div>
   <div>
     <div className="gx-point-label">Usage and uptime</div>
@@ -141,20 +164,20 @@ A sandbox's page has a terminal and a panel beside it.
 
 <Visibility for="agents">
   - **Terminal**: A shell in the sandbox. Reconnect when a session ends.
-  - **Details**: Image, resources, disk, outbound access, host and environment.
+  - **Details**: ID, image, host, outbound access, idle timeout and resources.
   - **Usage and uptime**: What the sandbox is using now, when it was created and started, and how long it has run.
   - **Start, stop and delete**: Stopping keeps the disk. Deleting removes it and can't be undone.
 </Visibility>
 
 <img className="shot" src="/images/screenshots/sandbox-shell.png" alt="A sandbox page with a shell session and the details panel" />
 
-## Invocations
+## Events
 
-**Invocations** lists every call, newest first. Filter by status and by the last hour, 24 hours or 7 days.
+**Events** lists every call and every change to a function, newest first. Filter by event, function, host and status, and by the last hour, 24 hours or 7 days.
 
-<img className="shot" src="/images/screenshots/invocations-all.png" alt="The Invocations page with every call across functions, its status, start and duration" />
+<img className="shot" src="/images/screenshots/invocations-all.png" alt="The Events page filtered to invocations, with each call's function, version, host and duration" />
 
-<img className="shot" src="/images/screenshots/invocations-failed.png" alt="The Invocations page filtered to failed calls" />
+<img className="shot" src="/images/screenshots/invocations-failed.png" alt="The Events page filtered to failed calls" />
 
 Select a row to open the call.
 
@@ -166,7 +189,7 @@ Select a row to open the call.
   </div>
   <div>
     <div className="gx-point-label">Facts</div>
-    <p>Function, version, sync or async, attempts, start kind, instance and creation time.</p>
+    <p>Function, version, sync or async, attempts, start kind, host, instance and creation time.</p>
   </div>
   <div>
     <div className="gx-point-label">Logs</div>
@@ -177,7 +200,7 @@ Select a row to open the call.
 
 <Visibility for="agents">
   - **Outcome**: The result, the failure reason and any contract violations, with a bar showing where the time went.
-  - **Facts**: Function, version, sync or async, attempts, start kind, instance and creation time.
+  - **Facts**: Function, version, sync or async, attempts, start kind, host, instance and creation time.
   - **Logs**: What the function wrote to stderr. A call that retried has a log for each attempt.
 </Visibility>
 
@@ -185,27 +208,20 @@ Select a row to open the call.
 
 A call is Queued, Starting, Running, Succeeded, Failed, Errored, Canceled or Rejected. [Invocations](/pages/concepts/invocations) says what each means.
 
-## Observability
+## Overview
 
-**Observability** is the dashboard, and the page the app opens on.
+**Overview** is the dashboard for every function. Pick a timeframe and a host to narrow it.
 
 | Panel | What it shows |
 | --- | --- |
-| Numbers | Calls running now, a count per final status, average duration, average wait for a microVM and the share of warm starts |
-| Invocations | Calls by status over the timeframe |
-| Latency | Mean latency by start kind, cold boot or snapshot restore |
-| Heatmap | Traffic by weekday and hour, by volume or by cold boots |
-| History | Every call in the timeframe |
+| Invocations | Calls over the timeframe, grouped by status |
+| Latency | Median and 95th percentile latency, grouped by start kind |
+| Traffic | A grid of weekdays and hours, shaded by failures, volume or cold starts |
+| Invocations table | The most recent calls, with a link to all of them in Events |
 
-<img className="shot" src="/images/screenshots/observability.png" alt="The Observability dashboard with counts, invocations by status, latency and the traffic grid" />
+<img className="shot" src="/images/screenshots/observability.png" alt="The Functions overview with invocations by status, latency, the traffic grid and recent calls" />
 
-Select a bar or a status in the chart to filter History to it. The page refreshes on the interval you pick.
-
-## Hosts
-
-**Hosts** shows a card for each live host, with a map of its slots, its capacity and what it runs on. A busy slot opens the call it is running. Below the cards, a table lists every microVM with its function, version, start kind, resources and age.
-
-<img className="shot" src="/images/screenshots/hosts.png" alt="The Hosts page with a card for each host and the instances table" />
+Select a bar or a status in the chart to filter the table to it.
 
 ## Command palette
 
