@@ -195,7 +195,7 @@ Set `artifacts.bucket` (`ARTIFACTS_BUCKET`) on the server and hosts. Both need t
 
 A build can extract layers over a function's image. Tar archives kept in this bucket, each checked against its digest. They are how a function built from source reaches its root filesystem. The server writes the function's files as one archive, and the hosts that build the version read it. Without a bucket, functions are built from images only.
 
-Hosts also back up sandbox disks to this bucket, under `sandboxes/`, after every stop. A host without write, list and delete access stops sandboxes as before, but its backups fail and it logs `sandbox disk backup failed`. Without a bucket, a sandbox's disk exists only on its host.
+Hosts also back up sandbox disks to this bucket, under `sandboxes/`, after every stop. A host without write, list and delete access stops sandboxes as before, but its backups fail and it logs `sandbox disk backup failed`. A host that can write and list but not delete still backs up, and the blocks its newer backups replace stay in the bucket. Without a bucket, a sandbox's disk exists only on its host.
 
 <Warning>
 Give the artifacts bucket no expiry rule. A version uses its layers for as long as it exists. Keep it separate from the function logs bucket, whose lifecycle rules do expire objects.

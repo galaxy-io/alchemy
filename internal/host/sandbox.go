@@ -104,7 +104,9 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	if _, err := h.stopSandbox(ctx, req.GetId(), 0); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
-	h.endBackup(req.GetId())
+	if _, err := h.endBackup(ctx, req.GetId()); err != nil {
+		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
+	}
 	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
@@ -148,7 +150,13 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	h.sandboxes[spec.GetId()] = live
 	h.mu.Unlock()
 
-	in, digest, err := h.bootSandbox(ctx, spec)
+	// The microVM is about to write the disk.
+	cut, err := h.endBackup(ctx, spec.GetId())
+	var in driver.SandboxInstance
+	var digest string
+	if err == nil {
+		in, digest, err = h.bootSandbox(ctx, spec)
+	}
 	h.mu.Lock()
 	live.instance, live.digest, live.err = in, digest, err
 	if err != nil {
@@ -160,6 +168,9 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	close(live.ready)
 	if err == nil {
 		go h.watchSandbox(spec.GetId(), live)
+	} else if cut {
+		// The start ended the backup, so the disk is backed up again.
+		h.backUp(spec)
 	}
 	return digest, err
 }
@@ -214,8 +225,6 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 	if err != nil {
 		return nil, "", err
 	}
-	// The microVM is about to write the disk.
-	h.endBackup(spec.GetId())
 	// Held as a build holds it, so eviction leaves the image's drive alone.
 	h.drives.RLock()
 	defer h.drives.RUnlock()
@@ -362,14 +371,21 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 	})
 }
 
-// endBackup cancels id's backup, if one runs, and waits for it to end.
-func (h *Host) endBackup(id string) {
+// endBackup cancels id's backup and waits for it to end. It reports
+// whether one ran, and fails when ctx ends first.
+func (h *Host) endBackup(ctx context.Context, id string) (bool, error) {
 	h.mu.Lock()
 	b := h.backups[id]
 	h.mu.Unlock()
-	if b != nil {
-		b.cancel()
-		<-b.done
+	if b == nil {
+		return false, nil
+	}
+	b.cancel()
+	select {
+	case <-b.done:
+		return true, nil
+	case <-ctx.Done():
+		return true, fmt.Errorf("end the disk backup: %w", ctx.Err())
 	}
 }
 
