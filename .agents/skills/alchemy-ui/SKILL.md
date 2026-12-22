@@ -90,7 +90,7 @@ The invoke modal (`flow=INVOKE_FUNCTION` with `functionId` and `functionVersion`
 | Topic | Rule |
 |---|---|
 | Auth | Standalone only, from `@galaxy-io/identity-ui`, a dev dependency that library code never imports. `host/identity/` holds its config and `createIdentityRoutes`. The root loads the auth config, `_app` requires a session, `/login`, `/register`, `/invite/$token` and `/settings/{team,service-accounts}` spread its route options, and `AppLayoutAccountMenu` is `AlchemyLayout`'s `sidebarFooter`. Its screens and copy change in that package, never here. With auth off or behind a proxy there is no login and no account menu. The theme is also in the command palette |
-| Refused calls | Actions are never hidden by role. A `PermissionDenied` reads as `ACCESS_DENIED_MESSAGE`, through `getErrorMessage` in toasts and `mapAccessDeniedError` for an error handed to `useConfirm`. A browser hides why a WebSocket was refused, so `runSandboxShell` asks the shell path over plain HTTP |
+| Refused calls | Actions are never hidden by role. A `PermissionDenied` reads as `ACCESS_DENIED_MESSAGE`, through `getErrorMessage` in toasts and `mapAccessDeniedError` for an error handed to `useConfirm`. The shell WebSocket closes with the server's reason |
 | The `Function` message | Always imported as `type Function as AlchemyFunction`, and variables are `alchemyFunction`, never `fn`, so the global `Function` is never shadowed |
 | Sorting | No sorting RPC. `listSearchParamsSchema` is `{ q }` |
 | Versions | `createGetFunctionInput` always sets `includeVersions`, and `GetFunction` polls while a version is `BUILDING` |

@@ -17,6 +17,7 @@ import (
 
 	"github.com/galaxy-io/latchkey"
 	latchkeyv1 "github.com/galaxy-io/latchkey/api/latchkey/v1"
+	"github.com/galaxy-io/modules/identity"
 
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
@@ -39,9 +40,10 @@ const (
 
 // ShellSocket runs a login shell in a running sandbox over one WebSocket.
 // Binary messages are what is typed and printed. Text messages are JSON: a
-// ResizeShellRequest from the browser, and an OpenShellResponse to it. The
-// route is checked only as it opens, so the socket closes itself once the
-// caller may no longer use the sandbox.
+// ResizeShellRequest from the browser, and an OpenShellResponse to it. A
+// browser hides why a WebSocket was refused, so a caller who may not use the
+// sandbox is let in and told why as the socket closes, at once or on losing
+// access later.
 func (a *SandboxesService) ShellSocket(w http.ResponseWriter, r *http.Request) {
 	// Accept refuses pages of another origin, and answers the request itself.
 	conn, err := websocket.Accept(w, r, nil)
@@ -54,14 +56,26 @@ func (a *SandboxesService) ShellSocket(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	id := r.PathValue("id")
+	mayUse := func(ctx context.Context) (bool, error) {
+		allowed, err := a.svc.latchkey.Allowed(ctx, []latchkey.Check{{Kind: sandboxKind, Action: latchkeyv1.Action_ACTION_USE, ResourceID: id}})
+		return err == nil && allowed[0], err
+	}
+	refuse := func(err error) {
+		caller, _ := identity.CallerFrom(ctx)
+		a.svc.log.Info("refused a shell", "sandbox_id", id, "tenant", caller.TenantExternalID, "user", caller.UserID, "service", caller.Service, "err", err)
+		_ = conn.Close(websocket.StatusPolicyViolation, closeReason(err))
+	}
+	allowed, err := mayUse(ctx)
+	if err == nil && !allowed {
+		err = errNoAccess
+	}
+	if err != nil {
+		refuse(err)
+		return
+	}
 	go func() {
-		err := watchAccess(ctx, a.recheck, func(ctx context.Context) (bool, error) {
-			allowed, err := a.svc.latchkey.Allowed(ctx, []latchkey.Check{{Kind: sandboxKind, Action: latchkeyv1.Action_ACTION_USE, ResourceID: id}})
-			return err == nil && allowed[0], err
-		})
-		if err != nil {
-			a.svc.log.Info("closed a shell on losing access", "sandbox_id", id, "err", err)
-			_ = conn.Close(websocket.StatusPolicyViolation, closeReason(err))
+		if err := watchAccess(ctx, a.recheck, mayUse); err != nil {
+			refuse(err)
 			cancel()
 		}
 	}()
