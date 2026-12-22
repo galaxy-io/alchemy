@@ -17,7 +17,7 @@ import {
   useStopSandboxMutation,
 } from "@/api/queries/sandboxes";
 
-import { getErrorMessage } from "@/utils/errors";
+import { getErrorMessage, mapAccessDeniedError } from "@/utils/errors";
 
 interface UseSandboxActionsInput {
   onDeleted?: (sandbox: Sandbox) => void;
@@ -56,7 +56,7 @@ export const useSandboxActions = ({ onDeleted }: UseSandboxActionsInput = {}) =>
     onConfirm: (deleted, { onSuccess, onError }) =>
       deleteSandbox(create(DeleteSandboxRequestSchema, { id: deleted.id }), {
         onSuccess,
-        onError,
+        onError: (error) => onError(mapAccessDeniedError(error)),
       }),
     onConfirmed: onDeleted,
   });
