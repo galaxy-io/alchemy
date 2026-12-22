@@ -13,6 +13,7 @@ import {
   type HostsEmptyCard,
   type HostsEmptyCardRow,
   type HostsEmptyCopy,
+  HostsEmptyGraphicState,
   HostsHealth,
   HostsSlotKind,
   HostsUptimeState,
@@ -148,10 +149,17 @@ export const HOSTS_DEMAND_TO_EMPTY_COPY_MAP: Record<HostDemand, HostsEmptyCopy> 
   },
 };
 
+export const HOSTS_DEMAND_TO_EMPTY_GRAPHIC_STATE_MAP: Record<HostDemand, HostsEmptyGraphicState> = {
+  [HostDemand.UNSPECIFIED]: HostsEmptyGraphicState.BLANK,
+  [HostDemand.IDLE]: HostsEmptyGraphicState.STOPPED,
+  [HostDemand.WAITING]: HostsEmptyGraphicState.STARTING,
+};
+
 export const HOSTS_EMPTY_ACTIONS_DIVIDER_HEIGHT = 56;
 export const HOSTS_EMPTY_CARD_COLUMNS = "repeat(3, minmax(0, 1fr))";
 export const HOSTS_EMPTY_CARD_HEADER_HEIGHT = 36;
 export const HOSTS_EMPTY_STARTING_CARD_WIDTH = 240;
+export const HOSTS_EMPTY_STARTING_CARD_LABEL_WIDTH = 52;
 export const HOSTS_EMPTY_PULSING_SLOTS = 6;
 export const HOSTS_EMPTY_PULSE_DURATION_MS = 1600;
 export const HOSTS_EMPTY_PULSE_STEP_MS = 100;
@@ -173,5 +181,3 @@ export const HOSTS_EMPTY_CARDS: HostsEmptyCard[] = [
   { name: "host-2", labelWidth: 44, statusWidth: 36 },
   { name: "host-3", labelWidth: 60, statusWidth: 36 },
 ];
-
-export const HOSTS_EMPTY_STARTING_CARD_LABEL_WIDTH = 52;

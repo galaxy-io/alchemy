@@ -1,6 +1,11 @@
 import { type FC, useMemo } from "react";
 
-import { ArrowsClockwiseIcon, PlusIcon, TerminalIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TerminalIcon,
+} from "@phosphor-icons/react";
 
 import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Box from "@galaxy-io/dls/layout/Box";
@@ -86,7 +91,7 @@ const SandboxesOverviewPage: FC = () => {
           emptyState={
             <EmptyLayout
               size={EmptyLayoutSize.SMALL}
-              icon={TerminalIcon}
+              icon={q ? MagnifyingGlassIcon : TerminalIcon}
               header={q ? "No sandboxes match your search" : "No sandboxes yet"}
             />
           }
