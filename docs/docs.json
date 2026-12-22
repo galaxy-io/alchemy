@@ -264,6 +264,7 @@
                   "pages/deployment/configuration",
                   "pages/deployment/storage",
                   "pages/deployment/authentication",
+                  "pages/deployment/access-control",
                   "pages/deployment/autoscaling",
                   "pages/deployment/metrics"
                 ]
