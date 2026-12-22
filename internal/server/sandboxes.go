@@ -17,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/galaxy-io/latchkey"
+
 	functionsv1 "github.com/galaxy-io/alchemy/api/functions/v1"
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
@@ -68,6 +70,9 @@ type SandboxesService struct {
 	// a terminal does not read the store for every key.
 	routesMu sync.Mutex
 	routes   map[shellRouteKey]shellRoute
+
+	// recheck is how often an open terminal's access is checked again.
+	recheck time.Duration
 }
 
 // NewSandboxesService returns the sandboxes handler, scoped to each
@@ -79,6 +84,7 @@ func (s *Service) NewSandboxesService() *SandboxesService {
 		svc:     s,
 		streams: hostStreams(),
 		routes:  make(map[shellRouteKey]shellRoute),
+		recheck: latchkey.DefaultRecheckInterval,
 	}
 }
 

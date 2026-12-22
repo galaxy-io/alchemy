@@ -1292,7 +1292,8 @@ client.invocation.list(
 <dl>
 <dd>
 
-Events; invocations together with what changed around them.
+Events, and invocations together with what changed around them. Sandbox and
+ host events are left out for a caller who may not read those kinds.
 </dd>
 </dl>
 </dd>
@@ -1854,6 +1855,21 @@ client.metrics.query_aggregate(
 <details><summary><code>client.metrics.<a href="src/alchemy/metrics/client.py">query_timeseries</a>(...) -> MetricsV1QueryTimeseriesResponse</code></summary>
 <dl>
 <dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+A query needs read on the kind its metrics measure: invocations, sandboxes
+ or hosts. The handler checks it, since it depends on the metrics named.
+</dd>
+</dl>
+</dd>
+</dl>
 
 #### 🔌 Usage
 

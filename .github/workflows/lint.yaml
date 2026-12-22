@@ -126,6 +126,7 @@ jobs:
           helm template alchemy charts/alchemy --set auth.enabled=true --set auth.type=zitadel --set auth.zitadel.issuer=https://z --set auth.zitadel.pat=p > /dev/null
           helm template alchemy charts/alchemy --set auth.enabled=true --set auth.type=proxy --set auth.proxy.issuer=https://edge --set auth.proxy.jwksUrl=https://edge/jwks.json > /dev/null
           helm template alchemy charts/alchemy --set auth.enabled=true --set auth.type=proxy --set auth.proxy.issuer=https://edge --set auth.proxy.jwksUrl=https://edge/jwks.json --set auth.proxy.tenant=t --set auth.proxy.services.issuer=https://oidc --set auth.proxy.services.jwksUrl=https://oidc/keys --set "auth.proxy.services.allowed={system:serviceaccount:t:a,system:serviceaccount:t:b}" > /dev/null
+          helm template alchemy charts/alchemy --set auth.enabled=true --set auth.keycloak.issuer=https://kc/realms/alchemy --set auth.keycloak.clientSecret=s --set latchkey.mode=remote --set latchkey.addr=http://latchkey:8080 > /dev/null
           helm template alchemy charts/alchemy --set secrets.type=gcp-secret-manager --set secrets.gcp.projectId=p --set secrets.gcp.region=r > /dev/null
           helm template alchemy charts/alchemy --set postgresql.enabled=true --set postgresql.auth.password=p --set nats.enabled=true > /dev/null
           helm template alchemy charts/alchemy --set eventBus.nats.auth.enabled=true --set eventBus.nats.auth.server.password=sp --set eventBus.nats.auth.host.password=hp > /dev/null

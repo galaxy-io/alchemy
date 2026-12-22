@@ -44,7 +44,8 @@ class EventClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1ListEventsResponse:
         """
-        Events; invocations together with what changed around them.
+        Events, and invocations together with what changed around them. Sandbox and
+         host events are left out for a caller who may not read those kinds.
 
         Parameters
         ----------
@@ -130,7 +131,8 @@ class AsyncEventClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> FunctionsV1ListEventsResponse:
         """
-        Events; invocations together with what changed around them.
+        Events, and invocations together with what changed around them. Sandbox and
+         host events are left out for a caller who may not read those kinds.
 
         Parameters
         ----------

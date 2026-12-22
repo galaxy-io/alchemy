@@ -135,6 +135,16 @@ The external providers use their SDK's default credential chain, such as the ser
 
 See [Authentication](/pages/deployment/authentication) for how the modes work.
 
+### Access control
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `LATCHKEY_MODE`<br /><span className="gx-cell-note">Chart `latchkey.mode`</span> | `off` | `off`, `shadow` or `remote`. `shadow` and `remote` need `AUTH_PROVIDER` |
+| `LATCHKEY_ADDR`<br /><span className="gx-cell-note">Chart `latchkey.addr`</span> | unset | Latchkey service address, such as `http://latchkey:8080`. Required for `shadow` and `remote` |
+| `LATCHKEY_TOKEN_FILE`<br /><span className="gx-cell-note">Chart mounts it</span> | unset | File holding the token the server calls Latchkey with, read on every call. Required for `shadow` and `remote`. The chart projects a service account token with audience `latchkey.tokenAudience` |
+
+See [Access control](/pages/deployment/access-control) for what each mode does.
+
 ## Host
 
 | Variable | Default | Description |

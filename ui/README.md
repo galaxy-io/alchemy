@@ -12,7 +12,16 @@ just dev     # host + server (:8780) + this UI (:5174)
 
 Or run the pieces individually: `just host`, `just server` and `just ui`.
 
-The dev server proxies `/functions.v1.FunctionsService` and `/metrics.v1.MetricsService` to `http://localhost:8780` (the port the justfile server recipe binds), so the app is same-origin in dev and prod alike. Set `API_PROXY_TARGET` to proxy to another local server, or `VITE_API_URL` to point the app at a remote Alchemy instance.
+The dev server proxies the server's RPC services, `AuthService` included, to `http://localhost:8780` (the port the justfile server recipe binds), so the app is same-origin in dev and prod alike. Set `API_PROXY_TARGET` to proxy to another local server, or `VITE_API_URL` to point the app at a remote Alchemy instance.
+
+Authentication is off by default, and the app opens without a login. To work on signed-in screens, start an identity provider and the server with it. `keycloak` works the same way.
+
+```bash
+just infra zitadel
+just server zitadel
+```
+
+The login, team and service account screens come from [@galaxy-io/identity-ui](https://www.npmjs.com/package/@galaxy-io/identity-ui).
 
 ## Build & embed
 

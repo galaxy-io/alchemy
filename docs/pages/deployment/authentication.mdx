@@ -13,7 +13,7 @@ Authentication is off by default. With it off, the API is open and every request
 | Zitadel | `zitadel` | Alchemy, against a Zitadel instance | `Authorization: Bearer <token>` or the session cookie |
 | Proxy | `proxy` | A gateway in front of Alchemy | An assertion the gateway signs, or a workload token |
 
-Every Functions and Metrics RPC and `POST /functions/<id>/invoke` require credentials once a provider is set. `/healthz`, `/scaling` and the UI's static files do not.
+Every Functions and Metrics RPC and `POST /functions/<id>/invoke` require credentials once a provider is set. `/healthz`, `/readyz`, `/scaling` and the UI's static files do not.
 
 ## How callers map to tenants
 
@@ -23,7 +23,7 @@ The first time the server sees a tenant, it creates a tenant row for it, and the
 
 A caller is a person or a service account. A service account acts on its own behalf and gets no user row.
 
-The providers also carry roles, admin, creator and viewer, which govern AuthService itself. Members and service accounts. Alchemy does not check them on its own RPCs yet. Any authenticated caller in a tenant can use every Functions and Metrics RPC.
+The providers also carry roles, admin, creator and viewer, which govern members and service accounts in AuthService. They do not limit functions and sandboxes, which any authenticated caller in a tenant can use. To decide who may read, change and run them, turn on [access control](/pages/deployment/access-control).
 
 Alchemy is meant to run one tenant per deployment. See [Overview](/pages/deployment/overview#one-tenant-per-cluster).
 
@@ -172,7 +172,11 @@ Tenant admins create service accounts with `CreateServiceAccount` and rotate the
 
   <Accordion title="The web app">
 
-The web app that ships in the server has no sign-in page yet. With authentication on, its requests carry only a session cookie that some other page set, so it works behind a `proxy` gateway and not yet on its own with Keycloak or Zitadel.
+With Keycloak or Zitadel, the web app asks people to sign in with their email and password before it opens. Someone new either creates an organization and becomes its first admin, or joins through an invite link from an admin. A bootstrap admin closes sign-up, so invite links are then the only way in.
+
+Admins manage people on the **Team** page and service accounts on the **Service accounts** page. See [Web app](/pages/usage/web#sign-in).
+
+With authentication off or behind a `proxy` gateway, the web app shows no sign-in page and no account menu.
 
   </Accordion>
 

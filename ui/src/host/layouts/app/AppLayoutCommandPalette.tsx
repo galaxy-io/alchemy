@@ -6,9 +6,11 @@ import { useDisclosure } from "@galaxy-io/dls/hooks/useDisclosure";
 import CommandPalette, { type CommandPaletteItem } from "@galaxy-io/dls/navigation/CommandPalette";
 import { GalaxyTheme } from "@galaxy-io/dls/theme/enums";
 import { useGalaxyTheme } from "@galaxy-io/dls/theme/useGalaxyTheme";
+import { useIdentityCommandItems } from "@galaxy-io/identity-ui/commands";
 
 import { useAlchemyCommandItems } from "@/module/commands";
 
+import { IDENTITY_SETTINGS_BASE } from "@/host/identity/constants";
 import {
   APP_LAYOUT_COMMAND_PALETTE_GROUP_PREFERENCES,
   APP_LAYOUT_COMMAND_PALETTE_PLACEHOLDER,
@@ -19,11 +21,13 @@ const AppLayoutCommandPalette: FC = () => {
   const palette = useDisclosure();
   const { activeTheme, setTheme } = useGalaxyTheme();
   const alchemyItems = useAlchemyCommandItems();
+  const identityItems = useIdentityCommandItems({ base: IDENTITY_SETTINGS_BASE });
   const isDark = activeTheme === GalaxyTheme.DARK;
 
   const items = useMemo<CommandPaletteItem[]>(
     () => [
       ...alchemyItems,
+      ...identityItems,
       {
         id: "toggle-theme",
         label: isDark ? "Switch to light theme" : "Switch to dark theme",
@@ -33,7 +37,7 @@ const AppLayoutCommandPalette: FC = () => {
         onSelect: () => setTheme(isDark ? GalaxyTheme.LIGHT : GalaxyTheme.DARK),
       },
     ],
-    [alchemyItems, isDark, setTheme],
+    [alchemyItems, identityItems, isDark, setTheme],
   );
 
   return (

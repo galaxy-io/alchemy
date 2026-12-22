@@ -182,7 +182,8 @@ export const FunctionsService: GenService<{
     output: typeof ListInvocationsResponseSchema;
   },
   /**
-   * Events; invocations together with what changed around them.
+   * Events, and invocations together with what changed around them. Sandbox and
+   * host events are left out for a caller who may not read those kinds.
    *
    * @generated from rpc functions.v1.FunctionsService.ListEvents
    */

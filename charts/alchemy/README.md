@@ -323,6 +323,14 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | auth.zitadel.issuer | string | required when `auth.type=zitadel` | Zitadel base URL (`AUTH_ISSUER`). Must equal the issuer Zitadel advertises. |
 | auth.zitadel.pat | string | `""` | Machine-user personal access token with instance rights, kept in the chart-created Secret as `AUTH_PAT`. With `existingSecret`, supply it there. |
 
+## Access control parameters
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| latchkey.addr | string | required unless `latchkey.mode` is `off` | Latchkey service address (`LATCHKEY_ADDR`). |
+| latchkey.mode | string | `"off"` | Who decides access (`LATCHKEY_MODE`): `off`, `shadow` or `remote`. `shadow` and `remote` need `auth.enabled`. `off` checks nothing beyond the tenant. |
+| latchkey.tokenAudience | string | `"latchkey"` | Audience of the projected service account token the server calls Latchkey with. |
+
 ## Vendored PostgreSQL parameters
 
 | Key | Type | Default | Description |

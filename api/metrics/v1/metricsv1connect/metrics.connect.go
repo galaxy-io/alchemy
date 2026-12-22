@@ -45,6 +45,8 @@ const (
 
 // MetricsServiceClient is a client for the metrics.v1.MetricsService service.
 type MetricsServiceClient interface {
+	// A query needs read on the kind its metrics measure: invocations, sandboxes
+	// or hosts. The handler checks it, since it depends on the metrics named.
 	QueryTimeseries(context.Context, *connect.Request[v1.QueryTimeseriesRequest]) (*connect.Response[v1.QueryTimeseriesResponse], error)
 	QueryAggregate(context.Context, *connect.Request[v1.QueryAggregateRequest]) (*connect.Response[v1.QueryAggregateResponse], error)
 	// GetQueue is what is in flight right now, from the queue rather than
@@ -108,6 +110,8 @@ func (c *metricsServiceClient) GetQueue(ctx context.Context, req *connect.Reques
 
 // MetricsServiceHandler is an implementation of the metrics.v1.MetricsService service.
 type MetricsServiceHandler interface {
+	// A query needs read on the kind its metrics measure: invocations, sandboxes
+	// or hosts. The handler checks it, since it depends on the metrics named.
 	QueryTimeseries(context.Context, *connect.Request[v1.QueryTimeseriesRequest]) (*connect.Response[v1.QueryTimeseriesResponse], error)
 	QueryAggregate(context.Context, *connect.Request[v1.QueryAggregateRequest]) (*connect.Response[v1.QueryAggregateResponse], error)
 	// GetQueue is what is in flight right now, from the queue rather than

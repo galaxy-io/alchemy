@@ -639,7 +639,7 @@
           "functions.v1.FunctionsService"
         ],
         "summary": "ListEvents",
-        "description": "Events; invocations together with what changed around them.",
+        "description": "Events, and invocations together with what changed around them. Sandbox and\n host events are left out for a caller who may not read those kinds.",
         "operationId": "functions.v1.FunctionsService.ListEvents",
         "parameters": [
           {
@@ -1327,6 +1327,7 @@
           "metrics.v1.MetricsService"
         ],
         "summary": "QueryTimeseries",
+        "description": "A query needs read on the kind its metrics measure: invocations, sandboxes\n or hosts. The handler checks it, since it depends on the metrics named.",
         "operationId": "metrics.v1.MetricsService.QueryTimeseries",
         "parameters": [
           {
@@ -2950,7 +2951,7 @@
         },
         "title": "HostImage",
         "additionalProperties": false,
-        "description": "HostImage is one cached root filesystem. A host knows its digest, and the\n server fills in kind, image and used_by from the caller's own functions\n and sandboxes."
+        "description": "HostImage is one cached root filesystem. A host knows its digest, and the\n server fills in kind, image and used_by from the caller's own functions\n and sandboxes, those the caller may read."
       },
       "functions.v1.HostImageKind": {
         "type": "string",

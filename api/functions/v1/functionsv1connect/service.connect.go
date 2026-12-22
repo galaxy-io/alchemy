@@ -136,7 +136,8 @@ type FunctionsServiceClient interface {
 	// Invocations; the persisted record of every Invoke, newest first.
 	GetInvocation(context.Context, *connect.Request[v1.GetInvocationRequest]) (*connect.Response[v1.GetInvocationResponse], error)
 	ListInvocations(context.Context, *connect.Request[v1.ListInvocationsRequest]) (*connect.Response[v1.ListInvocationsResponse], error)
-	// Events; invocations together with what changed around them.
+	// Events, and invocations together with what changed around them. Sandbox and
+	// host events are left out for a caller who may not read those kinds.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
 	// Logs; an invocation's stderr, live while it runs and kept after.
 	GetInvocationLogs(context.Context, *connect.Request[v1.GetInvocationLogsRequest]) (*connect.ServerStreamForClient[v1.GetInvocationLogsResponse], error)
@@ -457,7 +458,8 @@ type FunctionsServiceHandler interface {
 	// Invocations; the persisted record of every Invoke, newest first.
 	GetInvocation(context.Context, *connect.Request[v1.GetInvocationRequest]) (*connect.Response[v1.GetInvocationResponse], error)
 	ListInvocations(context.Context, *connect.Request[v1.ListInvocationsRequest]) (*connect.Response[v1.ListInvocationsResponse], error)
-	// Events; invocations together with what changed around them.
+	// Events, and invocations together with what changed around them. Sandbox and
+	// host events are left out for a caller who may not read those kinds.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
 	// Logs; an invocation's stderr, live while it runs and kept after.
 	GetInvocationLogs(context.Context, *connect.Request[v1.GetInvocationLogsRequest], *connect.ServerStream[v1.GetInvocationLogsResponse]) error

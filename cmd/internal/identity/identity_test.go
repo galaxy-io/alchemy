@@ -142,7 +142,7 @@ func gateway(t *testing.T) func(audience, tenant, rpc string) string {
 // that signs with its own key, so the variables reach the verifier as meant.
 func TestProxyVerifiesAssertions(t *testing.T) {
 	sign := gateway(t)
-	auth, err := FromEnv(t.Context())
+	auth, err := FromEnv(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestProxyServices(t *testing.T) {
 	t.Setenv("AUTH_PROXY_SERVICES_ISSUER", issuer)
 	t.Setenv("AUTH_PROXY_SERVICES_JWKS_URL", keys)
 	t.Setenv("AUTH_PROXY_SERVICES_ALLOWED", "system:serviceaccount:tenant-1:filament-worker")
-	auth, err := FromEnv(t.Context())
+	auth, err := FromEnv(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

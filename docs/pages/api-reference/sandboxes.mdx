@@ -93,4 +93,4 @@ The first event names the session. Pass that `session_id` to `WriteShell` to typ
 | Binary | What is typed | What the terminal prints |
 | Text (JSON) | A resize, `{"rows": 40, "cols": 120}` | `{"started": {...}}` first, then `{"result": {...}}` when the shell exits |
 
-Wait for `started` before you send anything. The server closes the socket with code 1000 after the shell exits. If the session fails, the close reason says why.
+Wait for `started` before you send anything. The server closes the socket with code 1000 after the shell exits. If the session fails, or you may not use the sandbox, the close reason says why.
