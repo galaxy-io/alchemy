@@ -31,7 +31,11 @@ const SandboxesGroupedTable: FC<SandboxesGroupedTableProps> = ({
   });
 
   if (!sandboxes.length) {
-    return emptyState;
+    return (
+      <Flex grow={1} padding={[24, 16]} fillWidth>
+        {emptyState}
+      </Flex>
+    );
   }
 
   const groups = [

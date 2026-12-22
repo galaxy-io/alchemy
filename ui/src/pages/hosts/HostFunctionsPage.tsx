@@ -6,13 +6,13 @@ import Chip, { ChipSize, ChipVariant } from "@galaxy-io/dls/chips/Chip";
 import ToggleInput, { ToggleInputSize } from "@galaxy-io/dls/inputs/ToggleInput";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import Flex, { FlexDirection } from "@galaxy-io/dls/layout/Flex";
-import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 import InfiniteTable from "@galaxy-io/dls/table/InfiniteTable";
 import Widget from "@galaxy-io/dls/widget/Widget";
 
 import type { HostImage } from "@/gen/functions/v1/host_pb";
 
 import SectionHeader from "@/components/SectionHeader";
+import ScrollFill from "@/components/scroll/ScrollFill";
 import { TABLE_END_BORDER_CSS } from "@/components/table/constants";
 
 import {
@@ -69,39 +69,42 @@ const HostFunctionsPage: FC = () => {
   };
 
   return (
-    <ScrollArea>
-      <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
-        <HostFunctionsMetrics host={host} rows={rows} />
-        <Widget
-          header="Cached images"
-          isCollapsible
-          defaultIsOpen={false}
-          isFlush
-          gap={0}
-          actions={
-            <Chip
-              label={formatCount(host.images.length)}
-              variant={ChipVariant.TERTIARY}
-              size={ChipSize.SMALL}
-            />
-          }
-        >
-          <InfiniteTable<HostImage>
-            ariaLabel="Cached images"
-            columns={HOST_IMAGES_TABLE_COLUMNS}
-            data={host.images}
-            getRowId={(image) => image.digest}
-            emptyState={
-              <EmptyLayout
-                size={EmptyLayoutSize.SMALL}
-                icon={HardDrivesIcon}
-                header="No cached images"
-                description="Images cache on a function's first start"
+    <ScrollFill
+      lead={
+        <Flex direction={FlexDirection.COLUMN} gap={16} padding={16}>
+          <HostFunctionsMetrics host={host} rows={rows} />
+          <Widget
+            header="Cached images"
+            isCollapsible
+            defaultIsOpen={false}
+            isFlush
+            gap={0}
+            actions={
+              <Chip
+                label={formatCount(host.images.length)}
+                variant={ChipVariant.TERTIARY}
+                size={ChipSize.SMALL}
               />
             }
-          />
-        </Widget>
-      </Flex>
+          >
+            <InfiniteTable<HostImage>
+              ariaLabel="Cached images"
+              columns={HOST_IMAGES_TABLE_COLUMNS}
+              data={host.images}
+              getRowId={(image) => image.digest}
+              emptyState={
+                <EmptyLayout
+                  size={EmptyLayoutSize.SMALL}
+                  icon={HardDrivesIcon}
+                  header="No cached images"
+                  description="Images cache on a function's first start"
+                />
+              }
+            />
+          </Widget>
+        </Flex>
+      }
+    >
       <SectionHeader
         label="Function instances"
         count={visibleRows.length}
@@ -131,7 +134,7 @@ const HostFunctionsPage: FC = () => {
           />
         }
       />
-    </ScrollArea>
+    </ScrollFill>
   );
 };
 

@@ -6,7 +6,6 @@ import Button, { ButtonVariant } from "@galaxy-io/dls/buttons/Button";
 import Box from "@galaxy-io/dls/layout/Box";
 import EmptyLayout, { EmptyLayoutSize } from "@galaxy-io/dls/layout/EmptyLayout";
 import PageLayout from "@galaxy-io/dls/layout/PageLayout";
-import ScrollArea from "@galaxy-io/dls/layout/ScrollArea";
 
 import { INVOCATIONS_DEFAULT_TIMEFRAME } from "@/components/invocations/constants";
 import InvocationsTimeframeToggle from "@/components/invocations/InvocationsTimeframeToggle";
@@ -15,6 +14,7 @@ import NavHeading from "@/components/NavHeading";
 import SectionHeader from "@/components/SectionHeader";
 import SandboxesGroupedTable from "@/components/sandboxes/table/SandboxesGroupedTable";
 import { SandboxesTableVariant } from "@/components/sandboxes/table/types";
+import ScrollFill from "@/components/scroll/ScrollFill";
 
 import { SANDBOXES_OVERVIEW_SEARCH_WIDTH } from "@/pages/sandboxes/components/overview/constants";
 import SandboxesOverviewMetrics from "@/pages/sandboxes/components/overview/SandboxesOverviewMetrics";
@@ -70,8 +70,7 @@ const SandboxesOverviewPage: FC = () => {
         </>
       }
     >
-      <ScrollArea>
-        <SandboxesOverviewMetrics />
+      <ScrollFill lead={<SandboxesOverviewMetrics />}>
         <SectionHeader
           label="Sandboxes"
           count={data.pages[0]?.pagination?.total ?? sandboxes.length}
@@ -93,7 +92,7 @@ const SandboxesOverviewPage: FC = () => {
           }
           onEndReached={hasNextPage && !isFetchingNextPage ? () => void fetchNextPage() : undefined}
         />
-      </ScrollArea>
+      </ScrollFill>
     </PageLayout>
   );
 };
