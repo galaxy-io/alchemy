@@ -2,16 +2,40 @@ syntax = "proto3";
 
 package metrics.v1;
 
+import "latchkey/v1/options.proto";
+
 // MetricsService is a generic, read-only aggregation surface over
 // invocations and sandbox samples: two query primitives (bucketed timeseries, windowed aggregate)
 // parameterized by metric and dimension enums. New metrics and dimensions
 // are enum additions; the RPC surface never changes.
 service MetricsService {
-  rpc QueryTimeseries(QueryTimeseriesRequest) returns (QueryTimeseriesResponse);
-  rpc QueryAggregate(QueryAggregateRequest) returns (QueryAggregateResponse);
+  option (latchkey.v1.kind) = {
+    name: "invocation"
+    display_name: "Invocation"
+    parent_kind: "function"
+    actions: [ACTION_READ]
+  };
+
+  rpc QueryTimeseries(QueryTimeseriesRequest) returns (QueryTimeseriesResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
+  rpc QueryAggregate(QueryAggregateRequest) returns (QueryAggregateResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
   // GetQueue is what is in flight right now, from the queue rather than
   // the invocations table: invocations waiting to start, and running.
-  rpc GetQueue(GetQueueRequest) returns (GetQueueResponse);
+  rpc GetQueue(GetQueueRequest) returns (GetQueueResponse) {
+    option (latchkey.v1.requires) = {
+      kind: "invocation"
+      action: ACTION_READ
+    };
+  }
 }
 
 // Metric is an aggregatable measure over invocations or over sandbox
