@@ -129,6 +129,7 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({
         />
         <Flex hasBorder radius={Radius.LG} padding={12}>
           <SliderInput
+            hasValueTooltip
             label="vCPUs"
             min={CREATE_SANDBOX_MODAL_VCPUS_MIN}
             max={CREATE_SANDBOX_MODAL_VCPUS_MAX}
@@ -141,6 +142,7 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({
         </Flex>
         <Flex hasBorder radius={Radius.LG} padding={12}>
           <SliderInput
+            hasValueTooltip
             label="Memory"
             min={CREATE_SANDBOX_MODAL_MEMORY_MIB_MIN}
             max={CREATE_SANDBOX_MODAL_MEMORY_MIB_MAX}
@@ -154,6 +156,7 @@ const CreateSandboxModalContent: FC<CreateSandboxModalContentProps> = ({
         </Flex>
         <Flex hasBorder radius={Radius.LG} padding={12}>
           <SliderInput
+            hasValueTooltip
             label="Disk"
             min={CREATE_SANDBOX_MODAL_DISK_GIB_MIN}
             max={CREATE_SANDBOX_MODAL_DISK_GIB_MAX}
