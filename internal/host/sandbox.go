@@ -19,6 +19,7 @@ import (
 	hostv1 "github.com/galaxy-io/alchemy/api/host/v1"
 	"github.com/galaxy-io/alchemy/api/host/v1/hostv1connect"
 	supervisorv1 "github.com/galaxy-io/alchemy/api/supervisor/v1"
+	"github.com/galaxy-io/alchemy/internal/backup"
 	"github.com/galaxy-io/alchemy/internal/bus"
 	"github.com/galaxy-io/alchemy/internal/driver"
 )
@@ -83,7 +84,7 @@ func (h *Host) handleSandboxStop(ctx context.Context, data []byte) proto.Message
 	}
 	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
 	defer cancel()
-	stopped, err := h.stopSandbox(ctx, req.GetId(), time.Duration(req.GetIfIdleMs())*time.Millisecond)
+	stopped, err := h.stopAndBackUp(ctx, req.GetId(), time.Duration(req.GetIfIdleMs())*time.Millisecond)
 	if err != nil {
 		return &hostv1.StopSandboxResponse{Error: sandboxError(err)}
 	}
@@ -103,9 +104,11 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	if _, err := h.stopSandbox(ctx, req.GetId(), 0); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
+	h.endBackup(req.GetId())
 	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
+	h.removeBackup(req.GetTenantId(), req.GetId())
 	return &hostv1.RemoveSandboxResponse{}
 }
 
@@ -211,6 +214,8 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (drive
 	if err != nil {
 		return nil, "", err
 	}
+	// The microVM is about to write the disk.
+	h.endBackup(spec.GetId())
 	// Held as a build holds it, so eviction leaves the image's drive alone.
 	h.drives.RLock()
 	defer h.drives.RUnlock()
@@ -295,8 +300,94 @@ func (h *Host) stopSandbox(ctx context.Context, id string, ifIdle time.Duration)
 	return true, nil
 }
 
-// stopSandboxes stops every sandbox, so each disk is flushed before the
-// host exits.
+// backupTimeout bounds one disk backup, inside the chart's termination grace.
+const backupTimeout = 8 * time.Minute
+
+// diskBackup is one backup in flight.
+type diskBackup struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+// stopAndBackUp stops id as stopSandbox does, then backs up its disk.
+func (h *Host) stopAndBackUp(ctx context.Context, id string, ifIdle time.Duration) (bool, error) {
+	h.mu.Lock()
+	live := h.sandboxes[id]
+	h.mu.Unlock()
+	stopped, err := h.stopSandbox(ctx, id, ifIdle)
+	if stopped && live != nil && live.err == nil {
+		h.backUp(live.spec)
+	}
+	return stopped, err
+}
+
+// backUp copies a stopped sandbox's disk to the artifacts bucket in the background.
+func (h *Host) backUp(spec *hostv1.SandboxSpec) {
+	if h.layers == nil {
+		return
+	}
+	id := spec.GetId()
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), backupTimeout)
+	b := &diskBackup{cancel: cancel, done: make(chan struct{})}
+	h.mu.Lock()
+	if h.backups[id] != nil {
+		h.mu.Unlock()
+		cancel()
+		return
+	}
+	h.backups[id] = b
+	h.mu.Unlock()
+	h.tasks.Go(func() {
+		defer close(b.done)
+		defer func() {
+			cancel()
+			h.mu.Lock()
+			delete(h.backups, id)
+			h.mu.Unlock()
+		}()
+		start := time.Now()
+		stats, err := backup.Save(ctx, h.layers, backup.Prefix(spec.GetTenantId(), id), h.sandboxer.DiskPath(id))
+		if err != nil {
+			h.log.Warn("sandbox disk backup failed", "sandbox_id", id, "err", err)
+			return
+		}
+		took := time.Since(start)
+		h.log.Info("sandbox disk backed up", "sandbox_id", id, "blocks", stats.Blocks, "uploaded", stats.Uploaded, "took", took.Round(time.Millisecond))
+		h.emit(&functionsv1.Event{
+			Kind: functionsv1.EventKind_EVENT_KIND_SANDBOX_BACKED_UP, TenantId: spec.GetTenantId(), SandboxId: id,
+			DurationUs: took.Microseconds(),
+			Detail:     fmt.Sprintf("Disk backed up, %d MiB changed", stats.UploadedBytes/bytesPerMiB),
+		})
+	})
+}
+
+// endBackup cancels id's backup, if one runs, and waits for it to end.
+func (h *Host) endBackup(id string) {
+	h.mu.Lock()
+	b := h.backups[id]
+	h.mu.Unlock()
+	if b != nil {
+		b.cancel()
+		<-b.done
+	}
+}
+
+// removeBackup deletes a removed sandbox's backup in the background.
+func (h *Host) removeBackup(tenantID, id string) {
+	if h.layers == nil {
+		return
+	}
+	h.tasks.Go(func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(h.background), backupTimeout)
+		defer cancel()
+		if err := backup.Remove(ctx, h.layers, backup.Prefix(tenantID, id)); err != nil {
+			h.log.Warn("remove sandbox disk backup", "sandbox_id", id, "err", err)
+		}
+	})
+}
+
+// stopSandboxes stops every sandbox, so each disk is flushed and backed up
+// before the host exits.
 func (h *Host) stopSandboxes() {
 	h.mu.Lock()
 	ids := slices.Collect(maps.Keys(h.sandboxes))
@@ -305,7 +396,7 @@ func (h *Host) stopSandboxes() {
 	defer cancel()
 	var wg sync.WaitGroup
 	for _, id := range ids {
-		wg.Go(func() { _, _ = h.stopSandbox(ctx, id, 0) })
+		wg.Go(func() { _, _ = h.stopAndBackUp(ctx, id, 0) })
 	}
 	wg.Wait()
 }

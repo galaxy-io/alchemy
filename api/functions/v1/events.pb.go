@@ -42,6 +42,7 @@ const (
 	EventKind_EVENT_KIND_HOST_JOINED       EventKind = 14
 	EventKind_EVENT_KIND_HOST_MEMORY_HIGH  EventKind = 15
 	EventKind_EVENT_KIND_IMAGE_CACHED      EventKind = 16
+	EventKind_EVENT_KIND_SANDBOX_BACKED_UP EventKind = 17
 )
 
 // Enum value maps for EventKind.
@@ -64,6 +65,7 @@ var (
 		14: "EVENT_KIND_HOST_JOINED",
 		15: "EVENT_KIND_HOST_MEMORY_HIGH",
 		16: "EVENT_KIND_IMAGE_CACHED",
+		17: "EVENT_KIND_SANDBOX_BACKED_UP",
 	}
 	EventKind_value = map[string]int32{
 		"EVENT_KIND_UNSPECIFIED":       0,
@@ -83,6 +85,7 @@ var (
 		"EVENT_KIND_HOST_JOINED":       14,
 		"EVENT_KIND_HOST_MEMORY_HIGH":  15,
 		"EVENT_KIND_IMAGE_CACHED":      16,
+		"EVENT_KIND_SANDBOX_BACKED_UP": 17,
 	}
 )
 
@@ -444,7 +447,7 @@ const file_functions_v1_events_proto_rawDesc = "" +
 	"\x06events\x18\x01 \x03(\v2\x13.functions.v1.EventR\x06events\x12@\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2 .functions.v1.PaginationResponseR\n" +
-	"pagination*\x9b\x04\n" +
+	"pagination*\xbd\x04\n" +
 	"\tEventKind\x12\x1a\n" +
 	"\x16EVENT_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15EVENT_KIND_INVOCATION\x10\x01\x12\x1f\n" +
@@ -463,7 +466,8 @@ const file_functions_v1_events_proto_rawDesc = "" +
 	"\x1aEVENT_KIND_SANDBOX_DELETED\x10\r\x12\x1a\n" +
 	"\x16EVENT_KIND_HOST_JOINED\x10\x0e\x12\x1f\n" +
 	"\x1bEVENT_KIND_HOST_MEMORY_HIGH\x10\x0f\x12\x1b\n" +
-	"\x17EVENT_KIND_IMAGE_CACHED\x10\x10B\xab\x01\n" +
+	"\x17EVENT_KIND_IMAGE_CACHED\x10\x10\x12 \n" +
+	"\x1cEVENT_KIND_SANDBOX_BACKED_UP\x10\x11B\xab\x01\n" +
 	"\x10com.functions.v1B\vEventsProtoP\x01Z9github.com/galaxy-io/alchemy/api/functions/v1;functionsv1\xa2\x02\x03FXX\xaa\x02\fFunctions.V1\xca\x02\fFunctions\\V1\xe2\x02\x18Functions\\V1\\GPBMetadata\xea\x02\rFunctions::V1b\x06proto3"
 
 var (

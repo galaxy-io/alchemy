@@ -551,8 +551,9 @@ host:
     # and microVM jails. Empty means no limit.
     sizeLimit: ""
 
-  # -- Seconds a host gets to stop its microVMs on shutdown.
-  terminationGracePeriodSeconds: 60
+  # -- Seconds a host gets to stop its microVMs and back up its sandboxes'
+  # disks on shutdown.
+  terminationGracePeriodSeconds: 600
   # -- Hosts replaced at a time during a rolling update.
   maxUnavailable: 1
 

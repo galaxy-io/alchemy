@@ -513,7 +513,7 @@ func (s *Service) removeSandbox(ctx context.Context, row *sqlcgen.Sandbox) error
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxStopTimeout)
 	defer cancel()
 	resp := &hostv1.RemoveSandboxResponse{}
-	err := s.bus.Request(ctx, bus.HostSandboxRemoveSubject(row.Host), &hostv1.RemoveSandboxRequest{Id: row.ID}, resp)
+	err := s.bus.Request(ctx, bus.HostSandboxRemoveSubject(row.Host), &hostv1.RemoveSandboxRequest{Id: row.ID, TenantId: row.TenantID}, resp)
 	switch {
 	case errors.Is(err, bus.ErrNoResponders):
 		return nil
@@ -585,6 +585,7 @@ func sandboxProto(row *sqlcgen.Sandbox) *sandboxesv1.Sandbox {
 		StartedAt:     stamp(row.StartedAt),
 		StoppedAt:     stamp(row.StoppedAt),
 		IdleTimeoutMs: row.IdleTimeoutMs,
+		BackedUpAt:    stamp(row.BackedUpAt),
 	}
 }
 

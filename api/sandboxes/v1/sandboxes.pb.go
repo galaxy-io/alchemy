@@ -118,6 +118,8 @@ type Sandbox struct {
 	StoppedAt int64  `protobuf:"varint,16,opt,name=stopped_at,json=stoppedAt,proto3" json:"stopped_at,omitempty"`
 	// idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.
 	IdleTimeoutMs int64 `protobuf:"varint,17,opt,name=idle_timeout_ms,json=idleTimeoutMs,proto3" json:"idle_timeout_ms,omitempty"`
+	// backed_up_at is when the disk was last copied to the artifacts bucket, which happens after each stop.
+	BackedUpAt    int64 `protobuf:"varint,18,opt,name=backed_up_at,json=backedUpAt,proto3" json:"backed_up_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -267,6 +269,13 @@ func (x *Sandbox) GetStoppedAt() int64 {
 func (x *Sandbox) GetIdleTimeoutMs() int64 {
 	if x != nil {
 		return x.IdleTimeoutMs
+	}
+	return 0
+}
+
+func (x *Sandbox) GetBackedUpAt() int64 {
+	if x != nil {
+		return x.BackedUpAt
 	}
 	return 0
 }
@@ -1562,7 +1571,7 @@ var File_sandboxes_v1_sandboxes_proto protoreflect.FileDescriptor
 
 const file_sandboxes_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
-	"\x1csandboxes/v1/sandboxes.proto\x12\fsandboxes.v1\x1a\x19functions/v1/common.proto\x1a\x1dfunctions/v1/pagination.proto\"\x84\x05\n" +
+	"\x1csandboxes/v1/sandboxes.proto\x12\fsandboxes.v1\x1a\x19functions/v1/common.proto\x1a\x1dfunctions/v1/pagination.proto\"\xa6\x05\n" +
 	"\aSandbox\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
@@ -1585,7 +1594,9 @@ const file_sandboxes_v1_sandboxes_proto_rawDesc = "" +
 	"started_at\x18\x0f \x01(\x03R\tstartedAt\x12\x1d\n" +
 	"\n" +
 	"stopped_at\x18\x10 \x01(\x03R\tstoppedAt\x12&\n" +
-	"\x0fidle_timeout_ms\x18\x11 \x01(\x03R\ridleTimeoutMs\x1a6\n" +
+	"\x0fidle_timeout_ms\x18\x11 \x01(\x03R\ridleTimeoutMs\x12 \n" +
+	"\fbacked_up_at\x18\x12 \x01(\x03R\n" +
+	"backedUpAt\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xe2\x02\n" +

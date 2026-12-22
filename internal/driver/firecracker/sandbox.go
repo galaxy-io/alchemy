@@ -44,6 +44,9 @@ func (d *Driver) disksDir() string { return filepath.Join(d.cfg.DataDir, "disks"
 
 func (d *Driver) diskPath(id string) string { return filepath.Join(d.disksDir(), id+".ext4") }
 
+// DiskPath is where id's disk is, whether or not it exists.
+func (d *Driver) DiskPath(id string) string { return d.diskPath(id) }
+
 // ensureDisk makes an empty ext4 disk of mib MiB for id unless it has one.
 // Zero makes none, so a lost disk is never replaced by a blank one.
 func (d *Driver) ensureDisk(ctx context.Context, id string, mib uint32) error {

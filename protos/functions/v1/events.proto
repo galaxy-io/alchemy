@@ -24,6 +24,7 @@ enum EventKind {
   EVENT_KIND_HOST_JOINED = 14;
   EVENT_KIND_HOST_MEMORY_HIGH = 15;
   EVENT_KIND_IMAGE_CACHED = 16;
+  EVENT_KIND_SANDBOX_BACKED_UP = 17;
 }
 
 // Event is one thing that happened. An INVOCATION's id is the invocation's,

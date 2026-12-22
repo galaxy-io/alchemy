@@ -34,8 +34,8 @@ message StartSandboxResponse {
   Error error = 2;
 }
 
-// StopSandboxRequest stops a sandbox and keeps its disk. Stopping one that
-// is not running succeeds.
+// StopSandboxRequest stops a sandbox and keeps its disk, which the host then
+// backs up. Stopping one that is not running succeeds.
 message StopSandboxRequest {
   string id = 1;
   // if_idle_ms stops the sandbox only when it has been idle this long. Zero stops it either way.
@@ -48,9 +48,10 @@ message StopSandboxResponse {
   bool busy = 2;
 }
 
-// RemoveSandboxRequest stops a sandbox and deletes its disk.
+// RemoveSandboxRequest stops a sandbox and deletes its disk and its backup.
 message RemoveSandboxRequest {
   string id = 1;
+  string tenant_id = 2;
 }
 
 message RemoveSandboxResponse {

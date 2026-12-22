@@ -158,6 +158,7 @@ type Host struct {
 	claims          map[string]resources                 // room pulled invocations claim until they hold an instance, by id
 	claimed         resources                            // the sum of claims
 	held            resources                            // what the invocation waiting here for room needs, if one is
+	backups         map[string]*diskBackup               // disk backups in flight, by sandbox id
 
 	watched watched // only the heartbeat loop touches it
 }
@@ -204,6 +205,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		functionConfigs: make(map[functionKey]cachedFunctionConfig),
 		sandboxes:       make(map[string]*liveSandbox),
 		claims:          make(map[string]resources),
+		backups:         make(map[string]*diskBackup),
 	}
 	if err := metrics.WatchHost(h.state); err != nil {
 		log.Warn("watch host metrics", "err", err)
