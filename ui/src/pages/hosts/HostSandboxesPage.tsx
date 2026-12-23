@@ -1,4 +1,4 @@
-import { type FC, useMemo } from "react";
+import { type FC, type PropsWithChildren, useMemo } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
 
@@ -7,6 +7,7 @@ import BigNumber from "@galaxy-io/dls/charts/BigNumber";
 import BigNumberGroup, { BigNumberGroupVariant } from "@galaxy-io/dls/charts/BigNumberGroup";
 import Box from "@galaxy-io/dls/layout/Box";
 import EmptyLayout from "@galaxy-io/dls/layout/EmptyLayout";
+import Text, { TextSize, TextVariant } from "@galaxy-io/dls/text/Text";
 
 import SectionHeader from "@/components/SectionHeader";
 import SandboxTerminalEmptyGraphic from "@/components/sandboxes/SandboxTerminalEmptyGraphic";
@@ -32,6 +33,12 @@ import {
 } from "@/api/queries/sandboxes";
 
 import { formatCount, formatMemory } from "@/utils/format";
+
+const SandboxMetricSuffix: FC<PropsWithChildren> = ({ children }) => (
+  <Text size={TextSize.BODY_SM} variant={TextVariant.TERTIARY} lineClamp={1}>
+    {children}
+  </Text>
+);
 
 const HostSandboxesPage: FC = () => {
   const { id } = useHostParams();
@@ -61,9 +68,11 @@ const HostSandboxesPage: FC = () => {
             fillWidth
             primary={
               <BigNumber
-                label="Sandboxes running"
+                label="Running"
                 value={formatCount(activeSandboxes.length)}
-                description={`/ ${formatCount(total)} on this host`}
+                suffix={
+                  <SandboxMetricSuffix>{`/ ${formatCount(total)} on this host`}</SandboxMetricSuffix>
+                }
               />
             }
           >
@@ -74,12 +83,16 @@ const HostSandboxesPage: FC = () => {
             <BigNumber
               label="vCPU reserved"
               value={formatCount(sumSandboxVcpus(activeSandboxes))}
-              description={`/ ${formatCount(Number(host.vcpus))}`}
+              suffix={
+                <SandboxMetricSuffix>{`/ ${formatCount(Number(host.vcpus))}`}</SandboxMetricSuffix>
+              }
             />
             <BigNumber
               label="Memory reserved"
               value={formatMemory(sumSandboxMemoryMib(activeSandboxes))}
-              description={`/ ${formatMemory(host.memoryMib)}`}
+              suffix={
+                <SandboxMetricSuffix>{`/ ${formatMemory(host.memoryMib)}`}</SandboxMetricSuffix>
+              }
             />
             <BigNumber
               label="Disk allocated"
