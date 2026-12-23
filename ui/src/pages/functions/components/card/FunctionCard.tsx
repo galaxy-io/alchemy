@@ -28,11 +28,10 @@ import { formatCount, formatMillis, formatRatio } from "@/utils/format";
 interface FunctionCardProps {
   alchemyFunction: AlchemyFunction;
   metrics: FunctionCardMetrics | undefined;
-  hosts: string[];
   runtimes: Runtime[];
 }
 
-const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, hosts, runtimes }) => {
+const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, runtimes }) => {
   const navigate = useAlchemyNavigate();
   const currentVersion = getFunctionCurrentVersion(alchemyFunction);
   const runtime = getFunctionVersionRuntime(runtimes, currentVersion);
@@ -71,7 +70,6 @@ const FunctionCard: FC<FunctionCardProps> = ({ alchemyFunction, metrics, hosts, 
           <Stat label="Last 24 hours" value={formatCount(metrics?.count ?? 0)} />
           <Stat label="Success" value={formatRatio(metrics?.successRatio)} />
           <Stat label="Avg" value={formatMillis(metrics?.meanDurationMs)} />
-          <Stat label="Hosts" value={hosts.join(", ") || EMPTY_VALUE} />
         </Flex>
       </Flex>
     </Widget>
