@@ -44,6 +44,11 @@ func (s *Service) reconcileSandboxes() {
 			continue
 		case <-ticker.C:
 		}
+		// Off the bus every host looks gone, so nothing is decided and the grace starts over.
+		if !s.onBus() {
+			clear(gone)
+			continue
+		}
 		rows, err := s.store.ListPlacedSandboxes(s.background)
 		if err != nil {
 			s.log.Warn("list sandboxes to reconcile", "err", err)
@@ -60,6 +65,13 @@ func (s *Service) reconcileSandboxes() {
 			}
 		}
 	}
+}
+
+// onBus reports whether this server reaches the bus, and so hears the hosts that are up.
+func (s *Service) onBus() bool {
+	ctx, cancel := context.WithTimeout(s.background, sandboxReconcileInterval)
+	defer cancel()
+	return s.bus.Flush(ctx) == nil
 }
 
 // reconcileSandbox applies what row's host says to row. It notes a host
