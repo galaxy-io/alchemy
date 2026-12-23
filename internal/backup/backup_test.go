@@ -46,7 +46,7 @@ func restored(t *testing.T, b *blob.Bucket, prefix string) []byte {
 func save(t *testing.T, b *blob.Bucket, prefix, file string) Stats {
 	t.Helper()
 	time.Sleep(2 * time.Millisecond)
-	stats, err := Save(t.Context(), b, prefix, file)
+	stats, err := Save(t.Context(), b, prefix, file, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,12 +164,12 @@ func TestSaveCanceledKeepsLastBackup(t *testing.T) {
 	defer func() { _ = b.Close() }()
 	prefix := Prefix("t1", "sb1")
 	first := disk(t, []byte{1, 2}, 0)
-	if _, err := Save(t.Context(), b, prefix, first); err != nil {
+	if _, err := Save(t.Context(), b, prefix, first, 0); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := Save(ctx, b, prefix, disk(t, []byte{3, 4}, 0)); err == nil {
+	if _, err := Save(ctx, b, prefix, disk(t, []byte{3, 4}, 0), 0); err == nil {
 		t.Fatal("a canceled save reported a backup")
 	}
 	want, _ := os.ReadFile(first)
@@ -183,7 +183,7 @@ func TestRemove(t *testing.T) {
 	defer func() { _ = b.Close() }()
 	prefix, other := Prefix("t1", "sb1"), Prefix("t1", "sb10")
 	for _, p := range []string{prefix, other} {
-		if _, err := Save(t.Context(), b, p, disk(t, []byte{1}, 0)); err != nil {
+		if _, err := Save(t.Context(), b, p, disk(t, []byte{1}, 0), 0); err != nil {
 			t.Fatal(err)
 		}
 	}

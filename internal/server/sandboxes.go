@@ -457,6 +457,8 @@ func (s *Service) placeSandbox(ctx context.Context, row *sqlcgen.Sandbox) (host,
 		Hostname:  sandboxHostname(row),
 		// A sandbox that ran before and is on no host starts from its backup.
 		Restore: row.Host == "" && row.ImageDigest != "",
+		// The database stamped the claim, so starts order whichever server sends them.
+		PlacedMs: row.UpdatedAt.Time.UnixMilli(),
 	}}
 	hosts := []string{row.Host}
 	if row.Host == "" {

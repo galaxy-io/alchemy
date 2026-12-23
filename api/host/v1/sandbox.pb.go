@@ -39,7 +39,9 @@ type SandboxSpec struct {
 	// changes on top of that digest.
 	Digest string `protobuf:"bytes,10,opt,name=digest,proto3" json:"digest,omitempty"`
 	// restore has the host rebuild the disk from the sandbox's backup, whatever disk it holds.
-	Restore       bool `protobuf:"varint,11,opt,name=restore,proto3" json:"restore,omitempty"`
+	Restore bool `protobuf:"varint,11,opt,name=restore,proto3" json:"restore,omitempty"`
+	// placed_ms is when this start was claimed, which ranks its backups above those of any earlier start.
+	PlacedMs      int64 `protobuf:"varint,12,opt,name=placed_ms,json=placedMs,proto3" json:"placed_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -149,6 +151,13 @@ func (x *SandboxSpec) GetRestore() bool {
 		return x.Restore
 	}
 	return false
+}
+
+func (x *SandboxSpec) GetPlacedMs() int64 {
+	if x != nil {
+		return x.PlacedMs
+	}
+	return 0
 }
 
 // StartSandboxRequest boots a sandbox on its disk. A new sandbox gets a new
@@ -911,7 +920,7 @@ var File_host_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_host_v1_sandbox_proto_rawDesc = "" +
 	"\n" +
-	"\x15host/v1/sandbox.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x12host/v1/host.proto\x1a\x1bsupervisor/v1/sandbox.proto\"\x88\x03\n" +
+	"\x15host/v1/sandbox.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x12host/v1/host.proto\x1a\x1bsupervisor/v1/sandbox.proto\"\xa5\x03\n" +
 	"\vSandboxSpec\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x14\n" +
@@ -925,7 +934,8 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"\bhostname\x18\t \x01(\tR\bhostname\x12\x16\n" +
 	"\x06digest\x18\n" +
 	" \x01(\tR\x06digest\x12\x18\n" +
-	"\arestore\x18\v \x01(\bR\arestore\x1a6\n" +
+	"\arestore\x18\v \x01(\bR\arestore\x12\x1b\n" +
+	"\tplaced_ms\x18\f \x01(\x03R\bplacedMs\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"E\n" +

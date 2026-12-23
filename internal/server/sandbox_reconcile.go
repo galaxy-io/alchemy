@@ -14,9 +14,6 @@ const (
 	// sandboxReconcileInterval is how often stored sandboxes are checked
 	// against what hosts say.
 	sandboxReconcileInterval = 10 * time.Second
-	// sandboxHostGrace is how long a host may be gone, such as through a
-	// restart, before its sandboxes are lost.
-	sandboxHostGrace = 2 * time.Minute
 	// sandboxUnlistedGrace is how long a running sandbox may be missing
 	// from its host's heartbeat, which trails a start.
 	sandboxUnlistedGrace = 30 * time.Second
@@ -95,7 +92,7 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 			gone[row.Host] = now
 			return
 		}
-		if now.Sub(since) > sandboxHostGrace {
+		if now.Sub(since) > bus.SandboxHostGrace {
 			if s.unplace(ctx, row) {
 				return
 			}

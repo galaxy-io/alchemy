@@ -38,6 +38,7 @@ const (
 	manifestsDir = "manifests/"
 	blocksDir    = "blocks/"
 	manifestExt  = ".json"
+	manifestSep  = "-"
 )
 
 // Manifest lists a disk's blocks by SHA-256. A block of zeros has no name.
@@ -59,20 +60,33 @@ type Stats struct {
 // ErrNone is a sandbox with no backup.
 var ErrNone = errors.New("the sandbox has no backup")
 
+// ErrSuperseded is a disk whose sandbox a later start has backed up since.
+var ErrSuperseded = errors.New("a later start of the sandbox has a backup")
+
 // Prefix is where a sandbox's backups live. Sandboxes never share blocks.
 func Prefix(tenantID, sandboxID string) string {
 	return path.Join("sandboxes", tenantID, sandboxID) + "/"
 }
 
-// manifestKey names a manifest by when it was taken, so names sort by age.
-func manifestKey(prefix string, taken time.Time) string {
-	return fmt.Sprintf("%s%s%013d%s", prefix, manifestsDir, taken.UnixMilli(), manifestExt)
+// manifestKey names a manifest by its start, then by when it was taken, so
+// names sort by age and no earlier start's backup outranks a later one's.
+func manifestKey(prefix string, placedMs int64, taken time.Time) string {
+	return fmt.Sprintf("%s%s%013d%s%013d%s", prefix, manifestsDir, placedMs, manifestSep, taken.UnixMilli(), manifestExt)
 }
 
 var zeros [BlockBytes]byte
 
-// Save uploads the blocks the bucket lacks, then a new manifest, and keeps the newest Kept backups.
-func Save(ctx context.Context, b *blob.Bucket, prefix, file string) (Stats, error) {
+// Save uploads the blocks the bucket lacks, then a new manifest, and keeps
+// the newest Kept backups. placedMs is the start the disk ran under: once a
+// later start has a backup, Save writes nothing and returns ErrSuperseded.
+func Save(ctx context.Context, b *blob.Bucket, prefix, file string, placedMs int64) (Stats, error) {
+	keys, err := manifests(ctx, b, prefix)
+	if err != nil {
+		return Stats{}, err
+	}
+	if len(keys) > 0 && placed(keys[0]) > placedMs {
+		return Stats{}, ErrSuperseded
+	}
 	have, err := list(ctx, b, prefix+blocksDir)
 	if err != nil {
 		return Stats{}, err
@@ -140,19 +154,25 @@ func Save(ctx context.Context, b *blob.Bucket, prefix, file string) (Stats, erro
 	if err != nil {
 		return Stats{}, err
 	}
-	if err := b.WriteAll(ctx, manifestKey(prefix, time.Now()), data, &blob.WriterOptions{ContentType: "application/json"}); err != nil {
+	key := manifestKey(prefix, placedMs, time.Now())
+	if err := b.WriteAll(ctx, key, data, &blob.WriterOptions{ContentType: "application/json"}); err != nil {
 		return Stats{}, fmt.Errorf("write manifest: %w", err)
 	}
 	// Pruning is best effort: the next Save does what this one could not.
-	_ = prune(ctx, b, prefix, have)
+	_ = prune(ctx, b, prefix, key, have)
 	return stats, nil
 }
 
-// prune deletes all but the newest Kept manifests, then the blocks of have that none of them names.
-func prune(ctx context.Context, b *blob.Bucket, prefix string, have map[string]bool) error {
+// prune deletes all but the newest Kept manifests, then the blocks of have
+// that none of them names. It does nothing unless own is the newest.
+func prune(ctx context.Context, b *blob.Bucket, prefix, own string, have map[string]bool) error {
 	keys, err := manifests(ctx, b, prefix)
 	if err != nil {
 		return err
+	}
+	// A later start is saving, and may name blocks no manifest holds yet.
+	if len(keys) == 0 || keys[0] != own {
+		return nil
 	}
 	used := make(map[string]bool)
 	for i, key := range keys {
@@ -322,10 +342,22 @@ func manifests(ctx context.Context, b *blob.Bucket, prefix string) ([]string, er
 	return keys, nil
 }
 
-// taken is when the manifest at key was written, from its name.
+// stamps is the start of the manifest at key and when it was written, from its name.
+func stamps(key string) (placedMs, takenMs int64) {
+	first, second, _ := strings.Cut(strings.TrimSuffix(path.Base(key), manifestExt), manifestSep)
+	placedMs, _ = strconv.ParseInt(first, 10, 64)
+	takenMs, _ = strconv.ParseInt(second, 10, 64)
+	return placedMs, takenMs
+}
+
+func placed(key string) int64 {
+	placedMs, _ := stamps(key)
+	return placedMs
+}
+
 func taken(key string) time.Time {
-	ms, _ := strconv.ParseInt(strings.TrimSuffix(path.Base(key), manifestExt), 10, 64)
-	return time.UnixMilli(ms)
+	_, takenMs := stamps(key)
+	return time.UnixMilli(takenMs)
 }
 
 func read(ctx context.Context, b *blob.Bucket, key string) (*Manifest, error) {

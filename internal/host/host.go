@@ -278,16 +278,22 @@ func (h *Host) Run(ctx context.Context) error {
 	defer ticker.Stop()
 	retry := time.NewTicker(backupRetryInterval)
 	defer retry.Stop()
+	// heard is when a heartbeat last reached the bus.
+	heard := time.Now()
 	for {
 		select {
 		case <-retry.C:
 			h.retryBackups()
 		case <-ticker.C:
+			h.fenceSandboxes(time.Since(heard))
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
 			h.expireSecrets(time.Now())
 			h.meterSandboxes(time.Now())
 			h.emitChanges(h.heartbeat())
+			if h.reached() {
+				heard = time.Now()
+			}
 		case <-ctx.Done():
 			stopPulling()
 			for _, s := range subs {
@@ -396,6 +402,13 @@ func (h *Host) announceDraining() func() {
 		close(done)
 		wg.Wait()
 	}
+}
+
+// reached reports whether what the host published has reached the bus.
+func (h *Host) reached() bool {
+	ctx, cancel := context.WithTimeout(h.background, h.cfg.HeartbeatInterval)
+	defer cancel()
+	return h.bus.Flush(ctx) == nil
 }
 
 func (h *Host) heartbeat() *functionsv1.Host {

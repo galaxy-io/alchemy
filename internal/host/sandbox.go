@@ -387,7 +387,18 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 			h.mu.Unlock()
 		}()
 		start := time.Now()
-		stats, err := backup.Save(ctx, h.layers, backup.Prefix(spec.GetTenantId(), id), h.sandboxer.DiskPath(id))
+		stats, err := backup.Save(ctx, h.layers, backup.Prefix(spec.GetTenantId(), id), h.sandboxer.DiskPath(id), spec.GetPlacedMs())
+		if errors.Is(err, backup.ErrSuperseded) {
+			// Another host runs the sandbox since, so this copy is of no use.
+			h.mu.Lock()
+			delete(h.unsaved, id)
+			h.mu.Unlock()
+			h.log.Warn("a later start backed the sandbox up, dropping this disk", "sandbox_id", id)
+			if err := h.sandboxer.RemoveDisk(id); err != nil {
+				h.log.Warn("drop superseded sandbox disk", "sandbox_id", id, "err", err)
+			}
+			return
+		}
 		if err != nil {
 			h.log.Warn("sandbox disk backup failed", "sandbox_id", id, "err", err)
 			return
@@ -449,6 +460,22 @@ func (h *Host) restoreDisk(ctx context.Context, spec *hostv1.SandboxSpec) (bool,
 	}
 	h.log.Info("sandbox disk restored", "sandbox_id", spec.GetId(), "backup", taken.UTC().Format(time.RFC3339), "took", time.Since(start).Round(time.Millisecond))
 	return true, nil
+}
+
+// sandboxLease is how long the host runs sandboxes without the bus, which
+// leaves their stops time before a server lets them start elsewhere.
+const sandboxLease = bus.SandboxHostGrace - releaseTimeout
+
+// fenceSandboxes stops every sandbox once the bus has not heard the host for sandboxLease.
+func (h *Host) fenceSandboxes(unheard time.Duration) {
+	h.mu.Lock()
+	n := len(h.sandboxes)
+	h.mu.Unlock()
+	if unheard <= sandboxLease || n == 0 {
+		return
+	}
+	h.log.Warn("bus out of reach, stopping sandboxes before a server starts them elsewhere", "sandboxes", n, "unheard", unheard.Round(time.Second))
+	h.stopSandboxes()
 }
 
 // stopSandboxes stops every sandbox, so each disk is flushed and backed up

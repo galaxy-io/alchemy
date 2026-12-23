@@ -22,6 +22,8 @@ message SandboxSpec {
   string digest = 10;
   // restore has the host rebuild the disk from the sandbox's backup, whatever disk it holds.
   bool restore = 11;
+  // placed_ms is when this start was claimed, which ranks its backups above those of any earlier start.
+  int64 placed_ms = 12;
 }
 
 // StartSandboxRequest boots a sandbox on its disk. A new sandbox gets a new
