@@ -19,5 +19,6 @@ export const FunctionsV1EventKind = {
     EventKindHostJoined: "EVENT_KIND_HOST_JOINED",
     EventKindHostMemoryHigh: "EVENT_KIND_HOST_MEMORY_HIGH",
     EventKindImageCached: "EVENT_KIND_IMAGE_CACHED",
+    EventKindSandboxBackedUp: "EVENT_KIND_SANDBOX_BACKED_UP",
 } as const;
 export type FunctionsV1EventKind = (typeof FunctionsV1EventKind)[keyof typeof FunctionsV1EventKind];

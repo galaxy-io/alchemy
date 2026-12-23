@@ -40,4 +40,12 @@ export interface FunctionsV1Host {
      *  of rootfs_cache_bytes is layer drives.
      */
     images?: Alchemy.FunctionsV1HostImage[] | undefined;
+    /**
+     * disk_mib is the disk the host may commit, 0 for no limit, and
+     *  disk_mib_committed what its caches take plus every sandbox disk at its
+     *  full size. sandbox_disk_mib is the sandbox disks' share of that.
+     */
+    diskMib?: string | undefined;
+    diskMibCommitted?: string | undefined;
+    sandboxDiskMib?: string | undefined;
 }
