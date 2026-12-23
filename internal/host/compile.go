@@ -84,7 +84,7 @@ func (h *Host) handleCompile(ctx context.Context, data []byte) proto.Message {
 		return kept
 	}
 
-	live, err := h.admit(ctx, artifact)
+	live, err := h.admit(ctx, artifact, "")
 	if err != nil {
 		return compileError(admitCode(err), err)
 	}
