@@ -46,9 +46,9 @@ flowchart LR
    a retried publish is dropped as a duplicate. An input over 8 MiB goes to the
    `INVOKE_PAYLOADS` object store and the message names it. A sync call then
    waits on the server's own `server.<name>.result` subject.
-3. **A host takes it.** Every host runs one puller per slot, and every puller
-   fetches from the same durable consumer, so the first host with room takes the
-   next invocation. A busy fleet makes calls wait in the queue rather than fail.
+3. **A host takes it.** Every host keeps one fetch waiting for each invocation
+   it has room for, and every fetch reads the same durable consumer, so the first
+   host with room takes the next invocation. A busy fleet makes calls wait in the queue rather than fail.
    The host reads the function's current settings from the `INVOKE_LEASES`
    key-value bucket and tells the stream every 10 seconds that it still holds
    the invocation. One held for 30 seconds without that goes to another host.
