@@ -14,12 +14,14 @@ const (
 	// sandboxReconcileInterval is how often stored sandboxes are checked
 	// against what hosts say.
 	sandboxReconcileInterval = 10 * time.Second
-	// sandboxHostGrace is how long a host may be gone, such as through a
-	// restart, before its sandboxes are lost.
-	sandboxHostGrace = 2 * time.Minute
 	// sandboxUnlistedGrace is how long a running sandbox may be missing
 	// from its host's heartbeat, which trails a start.
 	sandboxUnlistedGrace = 30 * time.Second
+	// backupSweepInterval is how often the backups of deleted sandboxes
+	// are deleted again, and backupSweepWindow for how long after the
+	// delete: past the grace a host gets to shut down, so past any upload.
+	backupSweepInterval = 10 * time.Minute
+	backupSweepWindow   = 3 * backupSweepInterval
 )
 
 // reconcileSandboxes keeps stored sandboxes true to their hosts until the
@@ -29,13 +31,23 @@ const (
 func (s *Service) reconcileSandboxes() {
 	ticker := time.NewTicker(sandboxReconcileInterval)
 	defer ticker.Stop()
+	sweep := time.NewTicker(backupSweepInterval)
+	defer sweep.Stop()
 	// gone is when each host was first seen missing.
 	gone := make(map[string]time.Time)
 	for {
 		select {
 		case <-s.background.Done():
 			return
+		case <-sweep.C:
+			s.sweepDeletedBackups(s.background)
+			continue
 		case <-ticker.C:
+		}
+		// Off the bus every host looks gone, so nothing is decided and the grace starts over.
+		if !s.onBus() {
+			clear(gone)
+			continue
 		}
 		rows, err := s.store.ListPlacedSandboxes(s.background)
 		if err != nil {
@@ -53,6 +65,13 @@ func (s *Service) reconcileSandboxes() {
 			}
 		}
 	}
+}
+
+// onBus reports whether this server reaches the bus, and so hears the hosts that are up.
+func (s *Service) onBus() bool {
+	ctx, cancel := context.WithTimeout(s.background, sandboxReconcileInterval)
+	defer cancel()
+	return s.bus.Flush(ctx) == nil
 }
 
 // reconcileSandbox applies what row's host says to row. It notes a host
@@ -73,6 +92,10 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 	if row.Host == "" {
 		return
 	}
+	// Its last backup is still on the way, so nothing is decided from an older one.
+	if s.hostDraining(row.Host) {
+		return
+	}
 	up, runs := s.hostRuns(row.Host, row.ID)
 	if !up {
 		missing[row.Host] = true
@@ -81,7 +104,10 @@ func (s *Service) reconcileSandbox(ctx context.Context, row *sqlcgen.Sandbox, no
 			gone[row.Host] = now
 			return
 		}
-		if now.Sub(since) > sandboxHostGrace {
+		if now.Sub(since) > bus.SandboxHostGrace {
+			if s.unplace(ctx, row) {
+				return
+			}
 			why := "host " + row.Host + " is gone, and the disk with it"
 			n, err := s.store.SetSandboxLost(ctx, sqlcgen.SetSandboxLostParams{ID: row.ID, StatusMessage: why, Was: row.Status, Host: row.Host})
 			if n > 0 {
@@ -122,6 +148,18 @@ func (s *Service) stopAbandoned(ctx context.Context, row *sqlcgen.Sandbox) {
 }
 
 // hostRuns reports whether host is up and whether it runs sandbox id.
+// hostDraining is whether host said it is shutting down within the last HostTTL.
+func (s *Service) hostDraining(host string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	said, ok := s.draining[host]
+	if ok && time.Since(said) > s.cfg.HostTTL {
+		delete(s.draining, host)
+		return false
+	}
+	return ok
+}
+
 func (s *Service) hostRuns(host, id string) (up, runs bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

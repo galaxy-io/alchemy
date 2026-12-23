@@ -26,9 +26,9 @@ A sandbox is a microVM that stays up and keeps a disk. Commands run in it side b
 | `RUNNING` | It takes commands |
 | `STOPPED` | The microVM is gone and the disk is kept on its host |
 | `FAILED` | A start didn't finish. The status message says why, and starting it again retries |
-| `LOST` | The host that held the disk is gone. This is final |
+| `LOST` | The host that held the disk is gone and the disk has no backup. This is final |
 
-A sandbox lives on one host. Its disk stays there, so a stopped sandbox starts again on the same host.
+A sandbox lives on one host. Its disk stays there, so a stopped sandbox starts again on the same host. The host backs the disk up to the artifacts bucket after every stop, and a sandbox whose host is gone starts from that backup on another host.
 
 ## What it runs
 

@@ -37,7 +37,11 @@ type SandboxSpec struct {
 	Hostname  string                 `protobuf:"bytes,9,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	// digest pins image once the sandbox has started, since its disk holds
 	// changes on top of that digest.
-	Digest        string `protobuf:"bytes,10,opt,name=digest,proto3" json:"digest,omitempty"`
+	Digest string `protobuf:"bytes,10,opt,name=digest,proto3" json:"digest,omitempty"`
+	// restore has the host rebuild the disk from the sandbox's backup, whatever disk it holds.
+	Restore bool `protobuf:"varint,11,opt,name=restore,proto3" json:"restore,omitempty"`
+	// placed_ms is when this start was claimed, which ranks its backups above those of any earlier start.
+	PlacedMs      int64 `protobuf:"varint,12,opt,name=placed_ms,json=placedMs,proto3" json:"placed_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -142,8 +146,23 @@ func (x *SandboxSpec) GetDigest() string {
 	return ""
 }
 
-// StartSandboxRequest boots a sandbox on its disk, making the disk when
-// the host has none for it. Starting one that runs already succeeds.
+func (x *SandboxSpec) GetRestore() bool {
+	if x != nil {
+		return x.Restore
+	}
+	return false
+}
+
+func (x *SandboxSpec) GetPlacedMs() int64 {
+	if x != nil {
+		return x.PlacedMs
+	}
+	return 0
+}
+
+// StartSandboxRequest boots a sandbox on its disk. A new sandbox gets a new
+// disk, and one that ran before has a missing disk rebuilt from its backup.
+// Starting one that runs already succeeds.
 type StartSandboxRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sandbox       *SandboxSpec           `protobuf:"bytes,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
@@ -349,11 +368,10 @@ func (x *StopSandboxResponse) GetBusy() bool {
 	return false
 }
 
-// RemoveSandboxRequest stops a sandbox and deletes its disk and its backup.
+// RemoveSandboxRequest stops a sandbox and deletes its disk.
 type RemoveSandboxRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -391,13 +409,6 @@ func (*RemoveSandboxRequest) Descriptor() ([]byte, []int) {
 func (x *RemoveSandboxRequest) GetId() string {
 	if x != nil {
 		return x.Id
-	}
-	return ""
-}
-
-func (x *RemoveSandboxRequest) GetTenantId() string {
-	if x != nil {
-		return x.TenantId
 	}
 	return ""
 }
@@ -909,7 +920,7 @@ var File_host_v1_sandbox_proto protoreflect.FileDescriptor
 
 const file_host_v1_sandbox_proto_rawDesc = "" +
 	"\n" +
-	"\x15host/v1/sandbox.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x12host/v1/host.proto\x1a\x1bsupervisor/v1/sandbox.proto\"\xee\x02\n" +
+	"\x15host/v1/sandbox.proto\x12\ahost.v1\x1a\x19functions/v1/common.proto\x1a\x12host/v1/host.proto\x1a\x1bsupervisor/v1/sandbox.proto\"\xa5\x03\n" +
 	"\vSandboxSpec\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x14\n" +
@@ -922,7 +933,9 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"\anetwork\x18\b \x01(\x0e2\x15.functions.v1.NetworkR\anetwork\x12\x1a\n" +
 	"\bhostname\x18\t \x01(\tR\bhostname\x12\x16\n" +
 	"\x06digest\x18\n" +
-	" \x01(\tR\x06digest\x1a6\n" +
+	" \x01(\tR\x06digest\x12\x18\n" +
+	"\arestore\x18\v \x01(\bR\arestore\x12\x1b\n" +
+	"\tplaced_ms\x18\f \x01(\x03R\bplacedMs\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"E\n" +
@@ -937,10 +950,9 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"if_idle_ms\x18\x02 \x01(\x03R\bifIdleMs\"O\n" +
 	"\x13StopSandboxResponse\x12$\n" +
 	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\x12\x12\n" +
-	"\x04busy\x18\x02 \x01(\bR\x04busy\"C\n" +
+	"\x04busy\x18\x02 \x01(\bR\x04busy\"&\n" +
 	"\x14RemoveSandboxRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttenant_id\x18\x02 \x01(\tR\btenantId\"=\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"=\n" +
 	"\x15RemoveSandboxResponse\x12$\n" +
 	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\"b\n" +
 	"\vExecRequest\x12\x1d\n" +

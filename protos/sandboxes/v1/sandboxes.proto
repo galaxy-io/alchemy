@@ -43,7 +43,8 @@ message Sandbox {
   map<string, string> env = 9;
   SandboxStatus status = 10;
   string status_message = 11;
-  // host holds the disk, and the microVM while the sandbox runs.
+  // host holds the disk, and the microVM while the sandbox runs. It is empty
+  // once that host is gone, and the next start restores the disk from its backup.
   string host = 12;
   int64 created_at = 13;
   int64 updated_at = 14;

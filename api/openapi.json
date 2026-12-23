@@ -5121,7 +5121,7 @@
           "host": {
             "type": "string",
             "title": "host",
-            "description": "host holds the disk, and the microVM while the sandbox runs."
+            "description": "host holds the disk, and the microVM while the sandbox runs. It is empty\n once that host is gone, and the next start restores the disk from its backup."
           },
           "createdAt": {
             "type": "string",

@@ -93,7 +93,8 @@ export type Sandbox = Message<"sandboxes.v1.Sandbox"> & {
   statusMessage: string;
 
   /**
-   * host holds the disk, and the microVM while the sandbox runs.
+   * host holds the disk, and the microVM while the sandbox runs. It is empty
+   * once that host is gone, and the next start restores the disk from its backup.
    *
    * @generated from field: string host = 12;
    */

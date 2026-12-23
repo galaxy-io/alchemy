@@ -278,16 +278,22 @@ func (h *Host) Run(ctx context.Context) error {
 	defer ticker.Stop()
 	retry := time.NewTicker(backupRetryInterval)
 	defer retry.Stop()
+	// heard is when a heartbeat last reached the bus.
+	heard := time.Now()
 	for {
 		select {
 		case <-retry.C:
 			h.retryBackups()
 		case <-ticker.C:
+			h.fenceSandboxes(time.Since(heard))
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())
 			h.expireSecrets(time.Now())
 			h.meterSandboxes(time.Now())
 			h.emitChanges(h.heartbeat())
+			if h.reached() {
+				heard = time.Now()
+			}
 		case <-ctx.Done():
 			stopPulling()
 			for _, s := range subs {
@@ -344,6 +350,8 @@ func (h *Host) enter() bool {
 // the host. stopRecords ends the record queue once every handler has
 // queued its record, and the queue publishes what is left.
 func (h *Host) shutdown(stopRecords context.CancelFunc) {
+	// Servers wait for the backups of the sandboxes stopped here.
+	defer h.announceDraining()()
 	// Stopping sandboxes spends the same grace the handlers get.
 	grace := time.After(shutdownGrace)
 	h.drainWarm()
@@ -364,6 +372,43 @@ func (h *Host) shutdown(stopRecords context.CancelFunc) {
 	h.stopSandboxes()
 	stopRecords()
 	h.tasks.Wait()
+}
+
+// announceDraining tells servers the host is shutting down, now and every
+// heartbeat interval until the func it returns is called.
+func (h *Host) announceDraining() func() {
+	beat := func() {
+		msg := &hostv1.Heartbeat{Host: &functionsv1.Host{Hostname: h.cfg.Name}, Draining: true}
+		if err := h.bus.Publish(bus.HeartbeatSubject(h.cfg.Name), msg); err != nil {
+			h.log.Warn("draining heartbeat", "err", err)
+		}
+	}
+	beat()
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		ticker := time.NewTicker(h.cfg.HeartbeatInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				beat()
+			}
+		}
+	})
+	return func() {
+		close(done)
+		wg.Wait()
+	}
+}
+
+// reached reports whether what the host published has reached the bus.
+func (h *Host) reached() bool {
+	ctx, cancel := context.WithTimeout(h.background, h.cfg.HeartbeatInterval)
+	defer cancel()
+	return h.bus.Flush(ctx) == nil
 }
 
 func (h *Host) heartbeat() *functionsv1.Host {

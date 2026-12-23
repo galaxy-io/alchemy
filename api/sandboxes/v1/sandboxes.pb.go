@@ -110,7 +110,8 @@ type Sandbox struct {
 	Env           map[string]string `protobuf:"bytes,9,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	Status        SandboxStatus     `protobuf:"varint,10,opt,name=status,proto3,enum=sandboxes.v1.SandboxStatus" json:"status,omitempty"`
 	StatusMessage string            `protobuf:"bytes,11,opt,name=status_message,json=statusMessage,proto3" json:"status_message,omitempty"`
-	// host holds the disk, and the microVM while the sandbox runs.
+	// host holds the disk, and the microVM while the sandbox runs. It is empty
+	// once that host is gone, and the next start restores the disk from its backup.
 	Host      string `protobuf:"bytes,12,opt,name=host,proto3" json:"host,omitempty"`
 	CreatedAt int64  `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt int64  `protobuf:"varint,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`

@@ -311,6 +311,9 @@ message Heartbeat {
   // stream_addr is where servers dial the host's HostService. Empty means
   // the host serves none.
   string stream_addr = 6;
+  // draining is a host that is shutting down: it takes no work and still
+  // backs up its sandboxes. Only the host's name comes with it.
+  bool draining = 7;
 }
 
 // FunctionRunning is how many invocations of one function a host runs.

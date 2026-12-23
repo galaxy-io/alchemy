@@ -20,10 +20,15 @@ message SandboxSpec {
   // digest pins image once the sandbox has started, since its disk holds
   // changes on top of that digest.
   string digest = 10;
+  // restore has the host rebuild the disk from the sandbox's backup, whatever disk it holds.
+  bool restore = 11;
+  // placed_ms is when this start was claimed, which ranks its backups above those of any earlier start.
+  int64 placed_ms = 12;
 }
 
-// StartSandboxRequest boots a sandbox on its disk, making the disk when
-// the host has none for it. Starting one that runs already succeeds.
+// StartSandboxRequest boots a sandbox on its disk. A new sandbox gets a new
+// disk, and one that ran before has a missing disk rebuilt from its backup.
+// Starting one that runs already succeeds.
 message StartSandboxRequest {
   SandboxSpec sandbox = 1;
 }
@@ -48,10 +53,9 @@ message StopSandboxResponse {
   bool busy = 2;
 }
 
-// RemoveSandboxRequest stops a sandbox and deletes its disk and its backup.
+// RemoveSandboxRequest stops a sandbox and deletes its disk.
 message RemoveSandboxRequest {
   string id = 1;
-  string tenant_id = 2;
 }
 
 message RemoveSandboxResponse {

@@ -52,6 +52,10 @@ func HostBuildSubject(name string) string { return "host." + token(name) + ".bui
 // HostCompileSubject is where host name takes compiles.
 func HostCompileSubject(name string) string { return "host." + token(name) + ".compile" }
 
+// SandboxHostGrace is how long a host may go unheard before a server lets its
+// sandboxes start elsewhere. A host stops them itself before that long off the bus.
+const SandboxHostGrace = 2 * time.Minute
+
 // HostSandboxStartSubject is where host name takes sandboxes to boot.
 func HostSandboxStartSubject(name string) string { return "host." + token(name) + ".sandbox.start" }
 

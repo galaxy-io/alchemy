@@ -1628,7 +1628,10 @@ type Heartbeat struct {
 	Sandboxes []string `protobuf:"bytes,5,rep,name=sandboxes,proto3" json:"sandboxes,omitempty"`
 	// stream_addr is where servers dial the host's HostService. Empty means
 	// the host serves none.
-	StreamAddr    string `protobuf:"bytes,6,opt,name=stream_addr,json=streamAddr,proto3" json:"stream_addr,omitempty"`
+	StreamAddr string `protobuf:"bytes,6,opt,name=stream_addr,json=streamAddr,proto3" json:"stream_addr,omitempty"`
+	// draining is a host that is shutting down: it takes no work and still
+	// backs up its sandboxes. Only the host's name comes with it.
+	Draining      bool `protobuf:"varint,7,opt,name=draining,proto3" json:"draining,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1703,6 +1706,13 @@ func (x *Heartbeat) GetStreamAddr() string {
 		return x.StreamAddr
 	}
 	return ""
+}
+
+func (x *Heartbeat) GetDraining() bool {
+	if x != nil {
+		return x.Draining
+	}
+	return false
 }
 
 // FunctionRunning is how many invocations of one function a host runs.
@@ -2237,7 +2247,7 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\"\x16\n" +
 	"\x14ListInstancesRequest\"M\n" +
 	"\x15ListInstancesResponse\x124\n" +
-	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\xfd\x01\n" +
+	"\tinstances\x18\x01 \x03(\v2\x16.functions.v1.InstanceR\tinstances\"\x99\x02\n" +
 	"\tHeartbeat\x12&\n" +
 	"\x04host\x18\x01 \x01(\v2\x12.functions.v1.HostR\x04host\x124\n" +
 	"\tartifacts\x18\x02 \x03(\v2\x16.host.v1.ArtifactStateR\tartifacts\x122\n" +
@@ -2246,7 +2256,8 @@ const file_host_v1_host_proto_rawDesc = "" +
 	"secretsKey\x12\x1c\n" +
 	"\tsandboxes\x18\x05 \x03(\tR\tsandboxes\x12\x1f\n" +
 	"\vstream_addr\x18\x06 \x01(\tR\n" +
-	"streamAddr\"e\n" +
+	"streamAddr\x12\x1a\n" +
+	"\bdraining\x18\a \x01(\bR\bdraining\"e\n" +
 	"\x0fFunctionRunning\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vfunction_id\x18\x02 \x01(\tR\n" +

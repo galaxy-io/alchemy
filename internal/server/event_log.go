@@ -123,6 +123,16 @@ func (s *Service) onHostEvent(_ context.Context, data []byte) proto.Message {
 		if err != nil && s.background.Err() == nil {
 			s.log.Warn("record sandbox backup", "sandbox_id", ev.GetSandboxId(), "err", err)
 		}
+		// A backup that lands after its sandbox was deleted goes with it.
+		if s.sandboxDeleted(s.background, &sqlcgen.Sandbox{TenantID: ev.GetTenantId(), ID: ev.GetSandboxId()}) {
+			s.removeBackups(ev.GetTenantId(), ev.GetSandboxId())
+			return nil
+		}
+		// A host given up on while it still backed up leaves a sandbox that can start again.
+		revived, err := s.store.ReviveLostSandbox(s.background, sqlcgen.ReviveLostSandboxParams{ID: ev.GetSandboxId(), TenantID: ev.GetTenantId()})
+		if err == nil {
+			s.logSandboxEvent(functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED, revived, "Backed up as its host shut down, starts from that backup")
+		}
 	}
 	return nil
 }

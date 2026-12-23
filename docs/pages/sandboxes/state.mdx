@@ -31,7 +31,7 @@ A sandbox restarts as a fresh boot on the same disk. Start any background proces
 | `RUNNING` | It takes commands | Exec, shell, stop, delete |
 | `STOPPED` | No microVM. The disk is kept | Start, delete |
 | `FAILED` | A start didn't finish. The status message says why | Start again, delete |
-| `LOST` | The host that held the disk is gone | Delete |
+| `LOST` | The host that held the disk is gone and the disk has no backup | Delete |
 
 <img className="shot" src="/images/screenshots/sandboxes.png" alt="The Sandboxes page with three running sandboxes and one stopped" />
 
@@ -73,9 +73,11 @@ alchemy sandbox create --name build --idle-timeout 2h
 
 ## Where the disk lives
 
-A sandbox's disk stays on one host, and the sandbox always starts there. If that host goes away, the sandbox becomes `LOST` and can't be started again.
+A sandbox's disk stays on one host, and the sandbox starts there while that host is up.
 
-After every stop, the host copies the disk to the artifacts bucket, if one is set. Only the parts that changed since the last copy are uploaded. A host that shuts down stops its sandboxes and copies their disks first. Starting a sandbox from that copy on another host isn't supported yet.
+After every stop, the host backs the disk up to the artifacts bucket, if one is set. Only the parts that changed since the last backup are uploaded, and the newest three backups are kept. A host that shuts down stops its sandboxes and backs up their disks first.
+
+If the host goes away, a sandbox with a backup is left stopped on no host. Its next start rebuilds the disk from the newest backup on any host. A sandbox that was running when its host died without a shutdown starts from the backup of its last stop, so what it wrote since then is gone. A sandbox with no backup becomes `LOST` and can't be started again.
 
 <Warning>
   Don't keep the only copy of anything important in a sandbox. Push your work to a repository or a bucket before you stop.
