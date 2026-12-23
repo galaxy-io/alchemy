@@ -159,6 +159,7 @@ type Host struct {
 	claimed         resources                            // the sum of claims
 	held            resources                            // what the invocation waiting here for room needs, if one is
 	backups         map[string]*diskBackup               // disk backups in flight, by sandbox id
+	unsaved         map[string]*hostv1.SandboxSpec       // stopped sandboxes whose disk has changes no backup holds, by id
 
 	watched watched // only the heartbeat loop touches it
 }
@@ -206,6 +207,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		sandboxes:       make(map[string]*liveSandbox),
 		claims:          make(map[string]resources),
 		backups:         make(map[string]*diskBackup),
+		unsaved:         make(map[string]*hostv1.SandboxSpec),
 	}
 	if err := metrics.WatchHost(h.state); err != nil {
 		log.Warn("watch host metrics", "err", err)
@@ -274,8 +276,12 @@ func (h *Host) Run(ctx context.Context) error {
 
 	ticker := time.NewTicker(h.cfg.HeartbeatInterval)
 	defer ticker.Stop()
+	retry := time.NewTicker(backupRetryInterval)
+	defer retry.Stop()
 	for {
 		select {
+		case <-retry.C:
+			h.retryBackups()
 		case <-ticker.C:
 			h.expireWarm(time.Now())
 			h.evictVersions(time.Now())

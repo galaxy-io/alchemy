@@ -107,6 +107,9 @@ func (h *Host) handleSandboxRemove(ctx context.Context, data []byte) proto.Messa
 	if _, err := h.endBackup(ctx, req.GetId()); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
+	h.mu.Lock()
+	delete(h.unsaved, req.GetId())
+	h.mu.Unlock()
 	if err := h.sandboxer.RemoveDisk(req.GetId()); err != nil {
 		return &hostv1.RemoveSandboxResponse{Error: sandboxError(err)}
 	}
@@ -200,7 +203,7 @@ func (h *Host) meterSandboxes(now time.Time) {
 	}
 }
 
-// watchSandbox forgets a sandbox whose microVM went away without a stop.
+// watchSandbox forgets a sandbox whose microVM went away without a stop, and backs up its disk.
 func (h *Host) watchSandbox(id string, live *liveSandbox) {
 	<-live.instance.Exited()
 	live.stopping.Lock()
@@ -213,9 +216,17 @@ func (h *Host) watchSandbox(id string, live *liveSandbox) {
 	live.instance.Release(ctx)
 	h.mu.Lock()
 	h.forgetLocked(id, live)
+	// Shutdown backs it up when the host is too far gone to start one here.
+	if h.layers != nil {
+		h.unsaved[id] = live.spec
+	}
 	h.mu.Unlock()
 	live.gone = true
 	h.log.Warn("sandbox exited", "sandbox_id", id)
+	if h.enter() {
+		defer h.handlers.Done()
+		h.backUp(live.spec)
+	}
 }
 
 // bootSandbox resolves spec's image, at its digest once it has one, and
@@ -309,8 +320,12 @@ func (h *Host) stopSandbox(ctx context.Context, id string, ifIdle time.Duration)
 	return true, nil
 }
 
-// backupTimeout bounds one disk backup, inside the chart's termination grace.
-const backupTimeout = 8 * time.Minute
+const (
+	// backupTimeout bounds one disk backup, inside the chart's termination grace.
+	backupTimeout = 8 * time.Minute
+	// backupRetryInterval is how often failed disk backups are tried again.
+	backupRetryInterval = 5 * time.Minute
+)
 
 // diskBackup is one backup in flight.
 type diskBackup struct {
@@ -330,7 +345,8 @@ func (h *Host) stopAndBackUp(ctx context.Context, id string, ifIdle time.Duratio
 	return stopped, err
 }
 
-// backUp copies a stopped sandbox's disk to the artifacts bucket in the background.
+// backUp copies a stopped sandbox's disk to the artifacts bucket in the
+// background. The disk stays in unsaved until a backup of it ends well.
 func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 	if h.layers == nil {
 		return
@@ -340,6 +356,11 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 	b := &diskBackup{cancel: cancel, done: make(chan struct{})}
 	h.mu.Lock()
 	// A sandbox that started again writes the disk, and its own stop backs it up.
+	if h.sandboxes[id] != nil {
+		delete(h.unsaved, id)
+	} else {
+		h.unsaved[id] = spec
+	}
 	if h.backups[id] != nil || h.sandboxes[id] != nil {
 		h.mu.Unlock()
 		cancel()
@@ -362,6 +383,9 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 			return
 		}
 		took := time.Since(start)
+		h.mu.Lock()
+		delete(h.unsaved, id)
+		h.mu.Unlock()
 		h.log.Info("sandbox disk backed up", "sandbox_id", id, "blocks", stats.Blocks, "uploaded", stats.Uploaded, "took", took.Round(time.Millisecond))
 		h.emit(&functionsv1.Event{
 			Kind: functionsv1.EventKind_EVENT_KIND_SANDBOX_BACKED_UP, TenantId: spec.GetTenantId(), SandboxId: id,
@@ -404,7 +428,7 @@ func (h *Host) removeBackup(tenantID, id string) {
 }
 
 // stopSandboxes stops every sandbox, so each disk is flushed and backed up
-// before the host exits.
+// before the host exits, with the disks earlier backups missed.
 func (h *Host) stopSandboxes() {
 	h.mu.Lock()
 	ids := slices.Collect(maps.Keys(h.sandboxes))
@@ -416,6 +440,17 @@ func (h *Host) stopSandboxes() {
 		wg.Go(func() { _, _ = h.stopAndBackUp(ctx, id, 0) })
 	}
 	wg.Wait()
+	h.retryBackups()
+}
+
+// retryBackups backs up again every disk whose last backup did not end well.
+func (h *Host) retryBackups() {
+	h.mu.Lock()
+	specs := slices.Collect(maps.Values(h.unsaved))
+	h.mu.Unlock()
+	for _, spec := range specs {
+		h.backUp(spec)
+	}
 }
 
 // runningSandboxes is the ids of the sandboxes that have booted, sorted.
