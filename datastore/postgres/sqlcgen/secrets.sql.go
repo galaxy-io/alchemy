@@ -49,6 +49,45 @@ func (q *Queries) GetSecret(ctx context.Context, arg GetSecretParams) (*Secret, 
 	return &i, err
 }
 
+const listSecretsAfter = `-- name: ListSecretsAfter :many
+SELECT id, tenant_id, ref, ciphertext, nonce, key_id, metadata, created_at, updated_at FROM secrets WHERE ref > $1 ORDER BY ref LIMIT $2
+`
+
+type ListSecretsAfterParams struct {
+	Ref   string
+	Limit int32
+}
+
+func (q *Queries) ListSecretsAfter(ctx context.Context, arg ListSecretsAfterParams) ([]*Secret, error) {
+	rows, err := q.db.Query(ctx, listSecretsAfter, arg.Ref, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*Secret
+	for rows.Next() {
+		var i Secret
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Ref,
+			&i.Ciphertext,
+			&i.Nonce,
+			&i.KeyID,
+			&i.Metadata,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const putSecret = `-- name: PutSecret :exec
 INSERT INTO secrets (tenant_id, ref, ciphertext, nonce, key_id, metadata)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -104,6 +143,36 @@ func (q *Queries) ReplaceSecret(ctx context.Context, arg ReplaceSecretParams) (i
 		arg.Nonce,
 		arg.KeyID,
 		arg.Metadata,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const swapSecret = `-- name: SwapSecret :execrows
+UPDATE secrets
+SET ciphertext = $3, nonce = $4, key_id = $5, updated_at = now()
+WHERE tenant_id = $1 AND ref = $2 AND ciphertext = $6
+`
+
+type SwapSecretParams struct {
+	TenantID      string
+	Ref           string
+	Ciphertext    []byte
+	Nonce         []byte
+	KeyID         string
+	OldCiphertext []byte
+}
+
+func (q *Queries) SwapSecret(ctx context.Context, arg SwapSecretParams) (int64, error) {
+	result, err := q.db.Exec(ctx, swapSecret,
+		arg.TenantID,
+		arg.Ref,
+		arg.Ciphertext,
+		arg.Nonce,
+		arg.KeyID,
+		arg.OldCiphertext,
 	)
 	if err != nil {
 		return 0, err

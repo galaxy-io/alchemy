@@ -57,6 +57,9 @@ data:
   {{- with .Values.secrets.datastore.encryptionKeyId }}
   ENCRYPTION_KEY_ID: {{ . | quote }}
   {{- end }}
+  {{- if .Values.secrets.datastore.keysSecret }}
+  ENCRYPTION_KEYS_DIR: /etc/alchemy/encryption-keys
+  {{- end }}
   {{- else }}
   SECRET_PROVIDER: {{ .Values.secrets.type | quote }}
   {{- with .Values.secrets.prefix }}

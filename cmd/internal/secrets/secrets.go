@@ -13,15 +13,16 @@ import (
 )
 
 // FromEnv selects the provider per SECRET_PROVIDER. Unset, secrets live in
-// the datastore, encrypted with ENCRYPTION_KEY, a base64 AES key, under the
-// key id ENCRYPTION_KEY_ID. With no key the server has no provider and the
-// secrets API refuses, which is a warning at start, not an error. External
+// the datastore, encrypted with ENCRYPTION_KEY, a base64 AES key, or with
+// the keys in ENCRYPTION_KEYS_DIR, one per file, under the key id
+// ENCRYPTION_KEY_ID. With no key the server has no provider and the secrets
+// API refuses, which is a warning at start, not an error. External
 // providers use their SDK's default credential chain and root secret names at
 // SECRETS_PREFIX when set.
 func FromEnv(ctx context.Context, store datastore.Store, scope secret.Scope) (secret.Secrets, error) {
 	switch provider := os.Getenv("SECRET_PROVIDER"); provider {
 	case "", "datastore":
-		if os.Getenv("ENCRYPTION_KEY") == "" {
+		if os.Getenv("ENCRYPTION_KEY") == "" && os.Getenv("ENCRYPTION_KEYS_DIR") == "" {
 			return nil, nil //nolint:nilnil // no provider is a state the server runs in
 		}
 		return datastore.NewFromEnv(store, scope, datastore.WithName("postgres"))

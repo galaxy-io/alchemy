@@ -82,16 +82,26 @@ spec:
                 name: {{ include "alchemy.server.fullname" . }}
             - secretRef:
                 name: {{ include "alchemy.secretName" . }}
-          {{- if ne .Values.latchkey.mode "off" }}
+          {{- $keys := and (eq .Values.secrets.type "datastore") .Values.secrets.datastore.keysSecret }}
+          {{- if or (ne .Values.latchkey.mode "off") $keys }}
           volumeMounts:
+            {{- if ne .Values.latchkey.mode "off" }}
             - name: latchkey-token
               mountPath: /var/run/secrets/latchkey
               readOnly: true
+            {{- end }}
+            {{- if $keys }}
+            - name: encryption-keys
+              mountPath: /etc/alchemy/encryption-keys
+              readOnly: true
+            {{- end }}
           {{- end }}
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
-      {{- if ne .Values.latchkey.mode "off" }}
+      {{- $keys := and (eq .Values.secrets.type "datastore") .Values.secrets.datastore.keysSecret }}
+      {{- if or (ne .Values.latchkey.mode "off") $keys }}
       volumes:
+        {{- if ne .Values.latchkey.mode "off" }}
         - name: latchkey-token
           projected:
             sources:
@@ -99,6 +109,12 @@ spec:
                   audience: {{ .Values.latchkey.tokenAudience | quote }}
                   expirationSeconds: 3600
                   path: token
+        {{- end }}
+        {{- if $keys }}
+        - name: encryption-keys
+          secret:
+            secretName: {{ .Values.secrets.datastore.keysSecret }}
+        {{- end }}
       {{- end }}
       {{- with .Values.server.nodeSelector }}
       nodeSelector:

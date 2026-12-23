@@ -12,7 +12,7 @@ require (
 	github.com/galaxy-io/latchkey v0.5.0
 	github.com/galaxy-io/modules/identity v0.4.0
 	github.com/galaxy-io/modules/latchkey v0.2.1
-	github.com/galaxy-io/modules/secret v0.1.0
+	github.com/galaxy-io/modules/secret v0.4.0
 	github.com/gdamore/tcell/v2 v2.13.4
 	github.com/google/go-containerregistry v0.22.1
 	github.com/jackc/pgx/v5 v5.10.0
