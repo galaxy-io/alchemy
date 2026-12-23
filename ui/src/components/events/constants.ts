@@ -22,6 +22,7 @@ export const EVENT_KIND_TO_LABEL_MAP: Record<EventKind, string> = {
   [EventKind.SANDBOX_FAILED]: "Sandbox failed",
   [EventKind.SANDBOX_LOST]: "Sandbox lost",
   [EventKind.SANDBOX_DELETED]: "Sandbox deleted",
+  [EventKind.SANDBOX_BACKED_UP]: "Sandbox backed up",
   [EventKind.HOST_JOINED]: "Host joined",
   [EventKind.HOST_MEMORY_HIGH]: "Memory above 80%",
   [EventKind.IMAGE_CACHED]: "Image cached",
@@ -42,6 +43,7 @@ export const EVENT_KIND_TO_STATUS_LABEL_MAP: Record<EventKind, string> = {
   [EventKind.SANDBOX_FAILED]: "Failed",
   [EventKind.SANDBOX_LOST]: "Lost",
   [EventKind.SANDBOX_DELETED]: "Deleted",
+  [EventKind.SANDBOX_BACKED_UP]: "Backed up",
   [EventKind.HOST_JOINED]: "Joined",
   [EventKind.HOST_MEMORY_HIGH]: "Memory high",
   [EventKind.IMAGE_CACHED]: "Cached",
@@ -62,6 +64,7 @@ export const EVENT_KIND_TO_SUBJECT_MAP: Record<EventKind, string> = {
   [EventKind.SANDBOX_FAILED]: "Sandbox",
   [EventKind.SANDBOX_LOST]: "Sandbox",
   [EventKind.SANDBOX_DELETED]: "Sandbox",
+  [EventKind.SANDBOX_BACKED_UP]: "Sandbox",
   [EventKind.HOST_JOINED]: "Host",
   [EventKind.HOST_MEMORY_HIGH]: "Host",
   [EventKind.IMAGE_CACHED]: "Host",
@@ -82,6 +85,7 @@ export const EVENT_KIND_TO_TONE_MAP: Record<EventKind, StatusTone> = {
   [EventKind.SANDBOX_FAILED]: { color: "error" },
   [EventKind.SANDBOX_LOST]: { color: "warning" },
   [EventKind.SANDBOX_DELETED]: { variant: SquareVariant.TERTIARY },
+  [EventKind.SANDBOX_BACKED_UP]: { color: "success" },
   [EventKind.HOST_JOINED]: { color: "success" },
   [EventKind.HOST_MEMORY_HIGH]: { color: "warning" },
   [EventKind.IMAGE_CACHED]: { color: "success" },
@@ -107,6 +111,7 @@ export const SANDBOX_EVENT_KINDS: EventKind[] = [
   EventKind.SANDBOX_FAILED,
   EventKind.SANDBOX_LOST,
   EventKind.SANDBOX_DELETED,
+  EventKind.SANDBOX_BACKED_UP,
 ];
 
 export const HOST_EVENT_KINDS: EventKind[] = [

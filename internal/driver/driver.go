@@ -111,6 +111,8 @@ type Sandboxes interface {
 	StartSandbox(ctx context.Context, sb *Sandbox) (SandboxInstance, error)
 	// RemoveDisk deletes the disk of a sandbox that is not running.
 	RemoveDisk(id string) error
+	// DiskPath is where id's disk is, whether or not it exists.
+	DiskPath(id string) string
 }
 
 // SandboxInstance is one running sandbox.

@@ -109,7 +109,8 @@ func eventReader(kind functionsv1.EventKind) string {
 		functionsv1.EventKind_EVENT_KIND_SANDBOX_STOPPED,
 		functionsv1.EventKind_EVENT_KIND_SANDBOX_FAILED,
 		functionsv1.EventKind_EVENT_KIND_SANDBOX_LOST,
-		functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED:
+		functionsv1.EventKind_EVENT_KIND_SANDBOX_DELETED,
+		functionsv1.EventKind_EVENT_KIND_SANDBOX_BACKED_UP:
 		return sandboxKind
 	default:
 		return hostKind

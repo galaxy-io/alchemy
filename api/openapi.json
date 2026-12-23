@@ -2333,7 +2333,8 @@
           "EVENT_KIND_SANDBOX_DELETED",
           "EVENT_KIND_HOST_JOINED",
           "EVENT_KIND_HOST_MEMORY_HIGH",
-          "EVENT_KIND_IMAGE_CACHED"
+          "EVENT_KIND_IMAGE_CACHED",
+          "EVENT_KIND_SANDBOX_BACKED_UP"
         ],
         "description": "EventKind is what happened, to a function, a sandbox or a host."
       },
@@ -5147,6 +5148,12 @@
             "title": "idle_timeout_ms",
             "format": "int64",
             "description": "idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never."
+          },
+          "backedUpAt": {
+            "type": "string",
+            "title": "backed_up_at",
+            "format": "int64",
+            "description": "backed_up_at is when the disk was last copied to the artifacts bucket, which happens after each stop."
           }
         },
         "title": "Sandbox",

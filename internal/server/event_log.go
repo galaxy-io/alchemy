@@ -115,6 +115,15 @@ func (s *Service) onHostEvent(_ context.Context, data []byte) proto.Message {
 		return nil
 	}
 	s.logEvent(ev)
+	if ev.GetKind() == functionsv1.EventKind_EVENT_KIND_SANDBOX_BACKED_UP {
+		err := s.store.SetSandboxBackedUp(s.background, sqlcgen.SetSandboxBackedUpParams{
+			ID: ev.GetSandboxId(), TenantID: ev.GetTenantId(),
+			BackedUpAt: pgtype.Timestamptz{Time: time.UnixMilli(ev.GetCreatedAt()), Valid: true},
+		})
+		if err != nil && s.background.Err() == nil {
+			s.log.Warn("record sandbox backup", "sandbox_id", ev.GetSandboxId(), "err", err)
+		}
+	}
 	return nil
 }
 

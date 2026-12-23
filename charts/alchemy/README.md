@@ -231,7 +231,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 | host.serviceAccount.name | string | `""` | Existing ServiceAccount name for hosts. When set, the chart does not create one. |
 | host.snapshots.enabled | bool | `true` | Snapshot every version after its build and restore it per invocation instead of booting a kernel (`SNAPSHOTS_ENABLED`). |
 | host.streamPort | int | `8790` | Port a host serves sandbox streams on (`STREAM_ADDR`). Servers dial each host's pod address on it. |
-| host.terminationGracePeriodSeconds | int | `60` | Seconds a host gets to stop its microVMs on shutdown. |
+| host.terminationGracePeriodSeconds | int | `600` | Seconds a host gets to stop its microVMs and back up its sandboxes' disks on shutdown. |
 | host.tolerations | list | `[{"effect":"NoSchedule","key":"alchemy.getgalaxy.io/kvm","operator":"Equal","value":"true"}]` | Tolerations for hosts. The default tolerates the taint that keeps everything else off KVM nodes: `alchemy.getgalaxy.io/kvm=true:NoSchedule`. |
 | host.uidRangesPath | string | `"/var/lib/alchemy-uid-ranges"` | Directory on the node every host shares, of every release, to claim a microVM uid range of its own. Keep it the same across releases. |
 | host.vcpuBudget | int | `0` | Guest vCPUs the host may commit across its instances and sandboxes (`VCPU_BUDGET`). 0 takes 4 per core the pod may use. |
@@ -286,7 +286,7 @@ The vendored PostgreSQL and NATS charts are disabled by default. See the [Bitnam
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. The server needs write access and hosts read access, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only. |
+| artifacts.bucket | string | `""` | Bucket of the layers builds extract over an image, such as the files of a function built from source: `s3://BUCKET?region=REGION` or `gs://BUCKET`. Hosts also back up sandbox disks to it. The server and hosts need to read, write, list and delete objects, through the service accounts' cloud identity. Layers must outlive every version that uses them, so give it no expiry rule. Empty means functions are built from images only and sandbox disks are not backed up. |
 
 ## Runtime parameters
 

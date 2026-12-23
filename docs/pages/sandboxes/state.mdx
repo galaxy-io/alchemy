@@ -75,6 +75,8 @@ alchemy sandbox create --name build --idle-timeout 2h
 
 A sandbox's disk stays on one host, and the sandbox always starts there. If that host goes away, the sandbox becomes `LOST` and can't be started again.
 
+After every stop, the host copies the disk to the artifacts bucket, if one is set. Only the parts that changed since the last copy are uploaded. A host that shuts down stops its sandboxes and copies their disks first. Starting a sandbox from that copy on another host isn't supported yet.
+
 <Warning>
   Don't keep the only copy of anything important in a sandbox. Push your work to a repository or a bucket before you stop.
 </Warning>

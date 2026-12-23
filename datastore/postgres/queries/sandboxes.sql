@@ -52,6 +52,12 @@ SET status = 'stopped', stopped_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running' AND started_at IS NOT DISTINCT FROM sqlc.narg('started_at')
 RETURNING *;
 
+-- name: SetSandboxBackedUp :exec
+-- A late report of an older backup changes nothing.
+UPDATE sandboxes
+SET backed_up_at = sqlc.arg('backed_up_at')
+WHERE id = $1 AND tenant_id = $2 AND (backed_up_at IS NULL OR backed_up_at < sqlc.arg('backed_up_at'));
+
 -- name: SetSandboxLost :execrows
 UPDATE sandboxes
 SET status = 'lost', status_message = $2, updated_at = now()

@@ -15,7 +15,7 @@ const claimSandboxStart = `-- name: ClaimSandboxStart :one
 UPDATE sandboxes
 SET status = 'starting', status_message = '', updated_at = now()
 WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted AND status IN ('stopped', 'failed')
-RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
 `
 
 type ClaimSandboxStartParams struct {
@@ -48,6 +48,7 @@ func (q *Queries) ClaimSandboxStart(ctx context.Context, arg ClaimSandboxStartPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }
@@ -85,7 +86,7 @@ func (q *Queries) CountSandboxes(ctx context.Context, arg CountSandboxesParams) 
 const createSandbox = `-- name: CreateSandbox :one
 INSERT INTO sandboxes (tenant_id, name, image, vcpus, memory_mib, disk_mib, network, env, idle_timeout_ms)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
 `
 
 type CreateSandboxParams struct {
@@ -134,6 +135,7 @@ func (q *Queries) CreateSandbox(ctx context.Context, arg CreateSandboxParams) (*
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }
@@ -168,7 +170,7 @@ func (q *Queries) DeleteSandboxMetricsBefore(ctx context.Context, sampledAt pgty
 }
 
 const getSandbox = `-- name: GetSandbox :one
-SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
+SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at FROM sandboxes WHERE tenant_id = $1 AND id = $2 AND NOT is_deleted
 `
 
 type GetSandboxParams struct {
@@ -200,6 +202,7 @@ func (q *Queries) GetSandbox(ctx context.Context, arg GetSandboxParams) (*Sandbo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }
@@ -249,7 +252,7 @@ func (q *Queries) InsertSandboxMetrics(ctx context.Context, arg InsertSandboxMet
 }
 
 const listPlacedSandboxes = `-- name: ListPlacedSandboxes :many
-SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms FROM sandboxes
+SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at FROM sandboxes
 WHERE NOT is_deleted AND status IN ('starting', 'running', 'stopped', 'failed')
 `
 
@@ -284,6 +287,7 @@ func (q *Queries) ListPlacedSandboxes(ctx context.Context) ([]*Sandbox, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.IdleTimeoutMs,
+			&i.BackedUpAt,
 		); err != nil {
 			return nil, err
 		}
@@ -296,7 +300,7 @@ func (q *Queries) ListPlacedSandboxes(ctx context.Context) ([]*Sandbox, error) {
 }
 
 const listSandboxes = `-- name: ListSandboxes :many
-SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms FROM sandboxes
+SELECT id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at FROM sandboxes
 WHERE tenant_id = $1 AND NOT is_deleted AND ($2::text = '' OR name ILIKE '%' || $2 || '%')
   AND ($3::text = '' OR host = $3)
 ORDER BY created_at, id
@@ -347,6 +351,7 @@ func (q *Queries) ListSandboxes(ctx context.Context, arg ListSandboxesParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.IdleTimeoutMs,
+			&i.BackedUpAt,
 		); err != nil {
 			return nil, err
 		}
@@ -358,11 +363,29 @@ func (q *Queries) ListSandboxes(ctx context.Context, arg ListSandboxesParams) ([
 	return items, nil
 }
 
+const setSandboxBackedUp = `-- name: SetSandboxBackedUp :exec
+UPDATE sandboxes
+SET backed_up_at = $3
+WHERE id = $1 AND tenant_id = $2 AND (backed_up_at IS NULL OR backed_up_at < $3)
+`
+
+type SetSandboxBackedUpParams struct {
+	ID         string
+	TenantID   string
+	BackedUpAt pgtype.Timestamptz
+}
+
+// A late report of an older backup changes nothing.
+func (q *Queries) SetSandboxBackedUp(ctx context.Context, arg SetSandboxBackedUpParams) error {
+	_, err := q.db.Exec(ctx, setSandboxBackedUp, arg.ID, arg.TenantID, arg.BackedUpAt)
+	return err
+}
+
 const setSandboxFailed = `-- name: SetSandboxFailed :one
 UPDATE sandboxes
 SET status = 'failed', status_message = $2, host = CASE WHEN $3::text = '' THEN host ELSE $3 END, updated_at = now()
 WHERE id = $1 AND status = 'starting'
-RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
 `
 
 type SetSandboxFailedParams struct {
@@ -396,6 +419,7 @@ func (q *Queries) SetSandboxFailed(ctx context.Context, arg SetSandboxFailedPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }
@@ -447,7 +471,7 @@ const setSandboxRunning = `-- name: SetSandboxRunning :one
 UPDATE sandboxes
 SET status = 'running', status_message = '', host = $2, image_digest = $3, started_at = now(), stopped_at = NULL, updated_at = now()
 WHERE id = $1 AND NOT is_deleted AND status = 'starting'
-RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
 `
 
 type SetSandboxRunningParams struct {
@@ -481,6 +505,7 @@ func (q *Queries) SetSandboxRunning(ctx context.Context, arg SetSandboxRunningPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }
@@ -489,7 +514,7 @@ const setSandboxStopped = `-- name: SetSandboxStopped :one
 UPDATE sandboxes
 SET status = 'stopped', stopped_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running' AND started_at IS NOT DISTINCT FROM $2
-RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms
+RETURNING id, tenant_id, name, image, image_digest, vcpus, memory_mib, disk_mib, network, env, status, status_message, host, started_at, stopped_at, is_deleted, deleted_at, created_at, updated_at, idle_timeout_ms, backed_up_at
 `
 
 type SetSandboxStoppedParams struct {
@@ -522,6 +547,7 @@ func (q *Queries) SetSandboxStopped(ctx context.Context, arg SetSandboxStoppedPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IdleTimeoutMs,
+		&i.BackedUpAt,
 	)
 	return &i, err
 }

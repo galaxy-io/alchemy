@@ -24,7 +24,7 @@ Both the server and the host read these.
 | `NATS_TLS_CERT` | unset | Path to a PEM client certificate for NATS mTLS. Set together with `NATS_TLS_KEY` |
 | `NATS_TLS_KEY` | unset | Path to a PEM client private key for NATS mTLS. Set together with `NATS_TLS_CERT` |
 | `LOGS_BUCKET`<br /><span className="gx-cell-note">Chart `functionLogs.bucket`</span> | unset | Bucket for function logs and replayed outputs, `s3://BUCKET?region=REGION` or `gs://BUCKET`. Unset keeps logs on NATS only |
-| `ARTIFACTS_BUCKET`<br /><span className="gx-cell-note">Chart `artifacts.bucket`</span> | unset | Bucket for build layers, in the same form. Unset means functions are built from images only |
+| `ARTIFACTS_BUCKET`<br /><span className="gx-cell-note">Chart `artifacts.bucket`</span> | unset | Bucket for build layers and sandbox disk backups, in the same form. Unset means functions are built from images only and sandbox disks are not backed up |
 | `LOG_LEVEL`<br /><span className="gx-cell-note">Chart `server.logLevel`, `host.logLevel`</span> | `INFO` | `DEBUG`, `INFO`, `WARN` or `ERROR` |
 | `LOG_FORMAT`<br /><span className="gx-cell-note">Chart `server.logFormat`, `host.logFormat`</span> | `json` | `json` or `text` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`<br /><span className="gx-cell-note">Chart `observability.otel.endpoint`</span> | unset | OTLP endpoint metrics are exported to. Unset exports nothing |

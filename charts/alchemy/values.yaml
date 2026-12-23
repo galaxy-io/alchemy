@@ -228,10 +228,11 @@ functionLogs:
 artifacts:
   # -- Bucket of the layers builds extract over an image, such as the files
   # of a function built from source: `s3://BUCKET?region=REGION` or
-  # `gs://BUCKET`. The server needs write access and hosts read access,
-  # through the service accounts' cloud identity. Layers must outlive every
-  # version that uses them, so give it no expiry rule. Empty means functions
-  # are built from images only.
+  # `gs://BUCKET`. Hosts also back up sandbox disks to it. The server and
+  # hosts need to read, write, list and delete objects, through the service
+  # accounts' cloud identity. Layers must outlive every version that uses
+  # them, so give it no expiry rule. Empty means functions are built from
+  # images only and sandbox disks are not backed up.
   bucket: ""
 
 runtimes:
@@ -551,8 +552,9 @@ host:
     # and microVM jails. Empty means no limit.
     sizeLimit: ""
 
-  # -- Seconds a host gets to stop its microVMs on shutdown.
-  terminationGracePeriodSeconds: 60
+  # -- Seconds a host gets to stop its microVMs and back up its sandboxes'
+  # disks on shutdown.
+  terminationGracePeriodSeconds: 600
   # -- Hosts replaced at a time during a rolling update.
   maxUnavailable: 1
 

@@ -241,8 +241,8 @@ func (x *StartSandboxResponse) GetError() *Error {
 	return nil
 }
 
-// StopSandboxRequest stops a sandbox and keeps its disk. Stopping one that
-// is not running succeeds.
+// StopSandboxRequest stops a sandbox and keeps its disk, which the host then
+// backs up. Stopping one that is not running succeeds.
 type StopSandboxRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -349,10 +349,11 @@ func (x *StopSandboxResponse) GetBusy() bool {
 	return false
 }
 
-// RemoveSandboxRequest stops a sandbox and deletes its disk.
+// RemoveSandboxRequest stops a sandbox and deletes its disk and its backup.
 type RemoveSandboxRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -390,6 +391,13 @@ func (*RemoveSandboxRequest) Descriptor() ([]byte, []int) {
 func (x *RemoveSandboxRequest) GetId() string {
 	if x != nil {
 		return x.Id
+	}
+	return ""
+}
+
+func (x *RemoveSandboxRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
 	}
 	return ""
 }
@@ -929,9 +937,10 @@ const file_host_v1_sandbox_proto_rawDesc = "" +
 	"if_idle_ms\x18\x02 \x01(\x03R\bifIdleMs\"O\n" +
 	"\x13StopSandboxResponse\x12$\n" +
 	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\x12\x12\n" +
-	"\x04busy\x18\x02 \x01(\bR\x04busy\"&\n" +
+	"\x04busy\x18\x02 \x01(\bR\x04busy\"C\n" +
 	"\x14RemoveSandboxRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"=\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\btenantId\"=\n" +
 	"\x15RemoveSandboxResponse\x12$\n" +
 	"\x05error\x18\x01 \x01(\v2\x0e.host.v1.ErrorR\x05error\"b\n" +
 	"\vExecRequest\x12\x1d\n" +
