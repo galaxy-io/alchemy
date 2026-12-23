@@ -33,7 +33,10 @@ export interface SandboxesV1Sandbox {
     env?: Record<string, string> | undefined;
     status?: Alchemy.SandboxesV1SandboxStatus | undefined;
     statusMessage?: string | undefined;
-    /** host holds the disk, and the microVM while the sandbox runs. */
+    /**
+     * host holds the disk, and the microVM while the sandbox runs. It is empty
+     *  once that host is gone, and the next start restores the disk from its backup.
+     */
     host?: string | undefined;
     createdAt?: string | undefined;
     updatedAt?: string | undefined;
@@ -41,4 +44,6 @@ export interface SandboxesV1Sandbox {
     stoppedAt?: string | undefined;
     /** idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never. */
     idleTimeoutMs?: string | undefined;
+    /** backed_up_at is when the disk was last copied to the artifacts bucket, which happens after each stop. */
+    backedUpAt?: string | undefined;
 }

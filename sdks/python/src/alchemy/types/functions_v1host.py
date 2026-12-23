@@ -88,6 +88,27 @@ class FunctionsV1Host(UniversalBaseModel):
      of rootfs_cache_bytes is layer drives.
     """
 
+    disk_mib: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="diskMib"),
+        pydantic.Field(
+            alias="diskMib",
+            description="disk_mib is the disk the host may commit, 0 for no limit, and\n disk_mib_committed what its caches take plus every sandbox disk at its\n full size. sandbox_disk_mib is the sandbox disks' share of that.",
+        ),
+    ] = None
+    """
+    disk_mib is the disk the host may commit, 0 for no limit, and
+     disk_mib_committed what its caches take plus every sandbox disk at its
+     full size. sandbox_disk_mib is the sandbox disks' share of that.
+    """
+
+    disk_mib_committed: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="diskMibCommitted"), pydantic.Field(alias="diskMibCommitted")
+    ] = None
+    sandbox_disk_mib: typing_extensions.Annotated[
+        typing.Optional[str], FieldMetadata(alias="sandboxDiskMib"), pydantic.Field(alias="sandboxDiskMib")
+    ] = None
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

@@ -69,7 +69,8 @@ class SandboxesV1Sandbox(UniversalBaseModel):
     ] = None
     host: typing.Optional[str] = pydantic.Field(default=None)
     """
-    host holds the disk, and the microVM while the sandbox runs.
+    host holds the disk, and the microVM while the sandbox runs. It is empty
+     once that host is gone, and the next start restores the disk from its backup.
     """
 
     created_at: typing_extensions.Annotated[
@@ -94,6 +95,18 @@ class SandboxesV1Sandbox(UniversalBaseModel):
     ] = None
     """
     idle_timeout_ms stops the sandbox once it has been idle this long, and keeps its disk. Zero is never.
+    """
+
+    backed_up_at: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="backedUpAt"),
+        pydantic.Field(
+            alias="backedUpAt",
+            description="backed_up_at is when the disk was last copied to the artifacts bucket, which happens after each stop.",
+        ),
+    ] = None
+    """
+    backed_up_at is when the disk was last copied to the artifacts bucket, which happens after each stop.
     """
 
     if IS_PYDANTIC_V2:

@@ -21,6 +21,7 @@ FunctionsV1EventKind = typing.Union[
         "EVENT_KIND_HOST_JOINED",
         "EVENT_KIND_HOST_MEMORY_HIGH",
         "EVENT_KIND_IMAGE_CACHED",
+        "EVENT_KIND_SANDBOX_BACKED_UP",
     ],
     typing.Any,
 ]
