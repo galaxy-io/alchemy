@@ -528,9 +528,15 @@ type Host struct {
 	SandboxMemoryMib int64 `protobuf:"varint,17,opt,name=sandbox_memory_mib,json=sandboxMemoryMib,proto3" json:"sandbox_memory_mib,omitempty"`
 	// images are the root filesystems in the cache, largest first. The rest
 	// of rootfs_cache_bytes is layer drives.
-	Images        []*HostImage `protobuf:"bytes,18,rep,name=images,proto3" json:"images,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Images []*HostImage `protobuf:"bytes,18,rep,name=images,proto3" json:"images,omitempty"`
+	// disk_mib is the disk the host may commit, 0 for no limit, and
+	// disk_mib_committed what its caches take plus every sandbox disk at its
+	// full size. sandbox_disk_mib is the sandbox disks' share of that.
+	DiskMib          int64 `protobuf:"varint,19,opt,name=disk_mib,json=diskMib,proto3" json:"disk_mib,omitempty"`
+	DiskMibCommitted int64 `protobuf:"varint,20,opt,name=disk_mib_committed,json=diskMibCommitted,proto3" json:"disk_mib_committed,omitempty"`
+	SandboxDiskMib   int64 `protobuf:"varint,21,opt,name=sandbox_disk_mib,json=sandboxDiskMib,proto3" json:"sandbox_disk_mib,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Host) Reset() {
@@ -687,6 +693,27 @@ func (x *Host) GetImages() []*HostImage {
 		return x.Images
 	}
 	return nil
+}
+
+func (x *Host) GetDiskMib() int64 {
+	if x != nil {
+		return x.DiskMib
+	}
+	return 0
+}
+
+func (x *Host) GetDiskMibCommitted() int64 {
+	if x != nil {
+		return x.DiskMibCommitted
+	}
+	return 0
+}
+
+func (x *Host) GetSandboxDiskMib() int64 {
+	if x != nil {
+		return x.SandboxDiskMib
+	}
+	return 0
 }
 
 type ListHostsRequest struct {
@@ -904,7 +931,7 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"lastUsedAt\x12/\n" +
 	"\x04kind\x18\x04 \x01(\x0e2\x1b.functions.v1.HostImageKindR\x04kind\x12\x14\n" +
 	"\x05image\x18\x05 \x01(\tR\x05image\x12\x17\n" +
-	"\aused_by\x18\x06 \x03(\tR\x06usedBy\"\x99\x05\n" +
+	"\aused_by\x18\x06 \x03(\tR\x06usedBy\"\x8c\x06\n" +
 	"\x04Host\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x1d\n" +
 	"\n" +
@@ -928,7 +955,10 @@ const file_functions_v1_host_proto_rawDesc = "" +
 	"\tsandboxes\x18\x0f \x01(\x05R\tsandboxes\x12#\n" +
 	"\rsandbox_vcpus\x18\x10 \x01(\x03R\fsandboxVcpus\x12,\n" +
 	"\x12sandbox_memory_mib\x18\x11 \x01(\x03R\x10sandboxMemoryMib\x12/\n" +
-	"\x06images\x18\x12 \x03(\v2\x17.functions.v1.HostImageR\x06images\"\x12\n" +
+	"\x06images\x18\x12 \x03(\v2\x17.functions.v1.HostImageR\x06images\x12\x19\n" +
+	"\bdisk_mib\x18\x13 \x01(\x03R\adiskMib\x12,\n" +
+	"\x12disk_mib_committed\x18\x14 \x01(\x03R\x10diskMibCommitted\x12(\n" +
+	"\x10sandbox_disk_mib\x18\x15 \x01(\x03R\x0esandboxDiskMib\"\x12\n" +
 	"\x10ListHostsRequest\"o\n" +
 	"\x11ListHostsResponse\x12(\n" +
 	"\x05hosts\x18\x01 \x03(\v2\x12.functions.v1.HostR\x05hosts\x120\n" +

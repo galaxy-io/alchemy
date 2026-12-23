@@ -19,6 +19,8 @@ func (h *Host) state() telemetry.HostState {
 		SlotsInUse:           int(host.GetSlotsInUse()),
 		MemoryBudgetBytes:    h.cfg.MemoryMiB * bytesPerMiB,
 		MemoryCommittedBytes: host.GetMemoryMibCommitted() * bytesPerMiB,
+		DiskBudgetBytes:      host.GetDiskMib() * bytesPerMiB,
+		DiskCommittedBytes:   host.GetDiskMibCommitted() * bytesPerMiB,
 		RootfsCacheBytes:     host.GetRootfsCacheBytes(),
 		RootfsCacheImages:    int(host.GetRootfsCacheImages()),
 		FirecrackerVersion:   host.GetFirecrackerVersion(),

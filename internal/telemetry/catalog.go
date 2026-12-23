@@ -158,6 +158,8 @@ var (
 	busySlots       = gauge("alchemy.host.busy_slots", unitSlots, "Invocations a host holds.")
 	memoryBudget    = gauge("alchemy.host.memory.budget", unitBytes, "Guest memory a host may commit, 0 for no limit.")
 	memoryCommitted = gauge("alchemy.host.memory.committed", unitBytes, "Guest memory of a host's live microVMs.")
+	diskBudget      = gauge("alchemy.host.disk.budget", unitBytes, "Disk a host may commit, 0 for no limit.")
+	diskCommitted   = gauge("alchemy.host.disk.committed", unitBytes, "A host's caches and its sandbox disks at their full size.")
 	instances       = gauge("alchemy.host.instances", unitInstances, "MicroVMs on a host, by state.", attrInstanceState)
 	artifacts       = gauge("alchemy.host.artifacts", unitVersions, "Function versions a host serves.")
 	cacheSize       = gauge("alchemy.host.rootfs.cache.size", unitBytes, "Size of a host's root filesystem cache.")
@@ -461,6 +463,7 @@ func (s *Set) WatchQueue(depth func(context.Context) (waiting, running int, err 
 type HostState struct {
 	Slots, SlotsInUse                       int
 	MemoryBudgetBytes, MemoryCommittedBytes int64
+	DiskBudgetBytes, DiskCommittedBytes     int64
 	RootfsCacheBytes                        int64
 	RootfsCacheImages                       int
 	FirecrackerVersion, Kernel              string
@@ -484,6 +487,8 @@ func (s *Set) WatchHost(read func() HostState) error {
 		o.Set(busySlots, float64(h.SlotsInUse))
 		o.Set(memoryBudget, float64(h.MemoryBudgetBytes))
 		o.Set(memoryCommitted, float64(h.MemoryCommittedBytes))
+		o.Set(diskBudget, float64(h.DiskBudgetBytes))
+		o.Set(diskCommitted, float64(h.DiskCommittedBytes))
 		o.Set(cacheSize, float64(h.RootfsCacheBytes))
 		o.Set(cacheImages, float64(h.RootfsCacheImages))
 		// A host that cannot name its Firecracker, as one shutting down cannot, reports no info.
@@ -497,7 +502,7 @@ func (s *Set) WatchHost(read func() HostState) error {
 		for function, count := range h.Running {
 			o.Set(running, float64(count), function)
 		}
-	}, running, slots, busySlots, memoryBudget, memoryCommitted, instances, artifacts, cacheSize, cacheImages, hostInfo)
+	}, running, slots, busySlots, memoryBudget, memoryCommitted, diskBudget, diskCommitted, instances, artifacts, cacheSize, cacheImages, hostInfo)
 }
 
 func invocationStatus(s functionsv1.InvocationStatus) string {

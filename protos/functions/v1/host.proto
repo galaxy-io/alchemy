@@ -93,6 +93,12 @@ message Host {
   // images are the root filesystems in the cache, largest first. The rest
   // of rootfs_cache_bytes is layer drives.
   repeated HostImage images = 18;
+  // disk_mib is the disk the host may commit, 0 for no limit, and
+  // disk_mib_committed what its caches take plus every sandbox disk at its
+  // full size. sandbox_disk_mib is the sandbox disks' share of that.
+  int64 disk_mib = 19;
+  int64 disk_mib_committed = 20;
+  int64 sandbox_disk_mib = 21;
 }
 
 // HostDemand says why no host is up where hosts scale to zero.

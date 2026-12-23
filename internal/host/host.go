@@ -63,6 +63,9 @@ type Config struct {
 	// are booted from free memory only, never by evicting other instances,
 	// and the warm TTL never takes an artifact below this many.
 	Prewarm int
+	// DiskMiB is the disk this host may commit to its caches and sandbox
+	// disks, each disk at its full size. 0 is no limit.
+	DiskMiB int64
 	// KeptVersions is how many of a function's newest versions this host
 	// has built stay built whatever their use. The rest are evicted once
 	// idle for VersionIdleTTL: the host stops serving them and drops their
@@ -160,6 +163,8 @@ type Host struct {
 	held            resources                            // what the invocation waiting here for room needs, if one is
 	backups         map[string]*diskBackup               // disk backups in flight, by sandbox id
 	unsaved         map[string]*hostv1.SandboxSpec       // stopped sandboxes whose disk has changes no backup holds, by id
+	diskClaims      map[string]int64                     // bytes starts hold for disks they have yet to make
+	diskMu          sync.Mutex                           // orders the starts that claim disk
 
 	watched watched // only the heartbeat loop touches it
 }
@@ -208,6 +213,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		claims:          make(map[string]resources),
 		backups:         make(map[string]*diskBackup),
 		unsaved:         make(map[string]*hostv1.SandboxSpec),
+		diskClaims:      make(map[string]int64),
 	}
 	if err := metrics.WatchHost(h.state); err != nil {
 		log.Warn("watch host metrics", "err", err)
@@ -1326,7 +1332,11 @@ func (h *Host) describe() *functionsv1.Host {
 			images[i].Kind = functionsv1.HostImageKind_HOST_IMAGE_KIND_BUILDER
 		}
 	}
+	disk := h.diskCommitted()
 	return &functionsv1.Host{
+		DiskMib:            h.cfg.DiskMiB,
+		DiskMibCommitted:   (disk.cacheBytes + disk.sandboxBytes) / bytesPerMiB,
+		SandboxDiskMib:     disk.sandboxBytes / bytesPerMiB,
 		Hostname:           h.cfg.Name,
 		StartedAt:          h.startedAt.UnixMilli(),
 		Slots:              int32(cap(h.slots)), //nolint:gosec // small

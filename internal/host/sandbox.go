@@ -30,6 +30,7 @@ const streamHeaderTimeout = 10 * time.Second
 
 var (
 	errNoSandboxes       = errors.New("this host runs no sandboxes")
+	errNoDisk            = errors.New("host has no disk left for the sandbox")
 	errSandboxNotRunning = errors.New("sandbox is not running on this host")
 	errSandboxExited     = errors.New("sandbox exited and is still being cleaned up")
 )
@@ -53,12 +54,26 @@ type liveSandbox struct {
 func sandboxError(err error) *hostv1.Error {
 	code := "internal"
 	switch {
+	case errors.Is(err, errNoDisk):
+		code = codeNoDisk
 	case errors.Is(err, errShuttingDown), errors.Is(err, errCommitted), errors.Is(err, errNoSlot), errors.Is(err, errSandboxExited):
 		code = "unavailable"
 	case errors.Is(err, errOverBudget), errors.Is(err, errNoSandboxes):
 		code = "failed_precondition"
 	}
 	return &hostv1.Error{Code: code, Message: err.Error()}
+}
+
+// diskless turns a refusal of spec into one that lets a server move the
+// sandbox, when this host dropped its disk and so has no claim on it.
+func (h *Host) diskless(spec *hostv1.SandboxSpec, err error) error {
+	if spec.GetDigest() == "" || h.cfg.DiskMiB == 0 {
+		return err
+	}
+	if _, serr := os.Stat(h.sandboxer.DiskPath(spec.GetId())); !errors.Is(serr, os.ErrNotExist) {
+		return err
+	}
+	return fmt.Errorf("%w: %w", errNoDisk, err)
 }
 
 func (h *Host) handleSandboxStart(ctx context.Context, data []byte) proto.Message {
@@ -142,12 +157,12 @@ func (h *Host) startSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (stri
 	case h.slots <- struct{}{}:
 	default:
 		h.mu.Unlock()
-		return "", errNoSlot
+		return "", h.diskless(spec, errNoSlot)
 	}
 	if err := h.makeRoomLocked(ctx, needs(spec.GetMemoryMib(), spec.GetVcpus())); err != nil {
 		<-h.slots
 		h.mu.Unlock()
-		return "", err
+		return "", h.diskless(spec, err)
 	}
 	live := &liveSandbox{spec: spec, ready: make(chan struct{})}
 	h.sandboxes[spec.GetId()] = live
@@ -236,6 +251,10 @@ func (h *Host) bootSandbox(ctx context.Context, spec *hostv1.SandboxSpec) (in dr
 	if err != nil {
 		return nil, "", err
 	}
+	if err := h.claimDisk(spec); err != nil {
+		return nil, "", err
+	}
+	defer h.unclaimDisk(spec.GetId())
 	restored, err := h.restoreDisk(ctx, spec)
 	if err != nil {
 		return nil, "", err
@@ -407,6 +426,10 @@ func (h *Host) backUp(spec *hostv1.SandboxSpec) {
 		h.mu.Lock()
 		delete(h.unsaved, id)
 		h.mu.Unlock()
+		// A start cancels the backup before it writes, so the disk is as saved.
+		if err := h.sandboxer.MarkDiskSaved(id); err != nil {
+			h.log.Warn("mark sandbox disk saved", "sandbox_id", id, "err", err)
+		}
 		h.log.Info("sandbox disk backed up", "sandbox_id", id, "blocks", stats.Blocks, "uploaded", stats.Uploaded, "took", took.Round(time.Millisecond))
 		h.emit(&functionsv1.Event{
 			Kind: functionsv1.EventKind_EVENT_KIND_SANDBOX_BACKED_UP, TenantId: spec.GetTenantId(), SandboxId: id,
@@ -432,6 +455,105 @@ func (h *Host) endBackup(ctx context.Context, id string) (bool, error) {
 	case <-ctx.Done():
 		return true, fmt.Errorf("end the disk backup: %w", ctx.Err())
 	}
+}
+
+// codeNoDisk is the reply of a host whose disk budget has no room for a sandbox's disk.
+const codeNoDisk = "resource_exhausted"
+
+// diskUse is the disk a host has committed.
+type diskUse struct {
+	cacheBytes, sandboxBytes int64
+	disks                    []driver.SandboxDisk
+}
+
+// diskCommitted is the caches as they are, every sandbox disk at its full
+// size and what starts hold for disks they have yet to make.
+func (h *Host) diskCommitted() diskUse {
+	if h.sandboxer == nil {
+		return diskUse{}
+	}
+	usage := h.sandboxer.DiskUsage()
+	use := diskUse{cacheBytes: usage.CacheBytes, disks: usage.Disks}
+	made := make(map[string]bool, len(usage.Disks))
+	for _, d := range usage.Disks {
+		use.sandboxBytes += d.SizeBytes
+		made[d.ID] = true
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for id, bytes := range h.diskClaims {
+		if !made[id] {
+			use.sandboxBytes += bytes
+		}
+	}
+	return use
+}
+
+// claimDisk holds room in the disk budget for the disk spec's start makes
+// here. Short of room, it drops the backed up disks of stopped sandboxes,
+// longest unused first, which their next start restores.
+func (h *Host) claimDisk(spec *hostv1.SandboxSpec) error {
+	if h.cfg.DiskMiB == 0 {
+		return nil
+	}
+	h.diskMu.Lock()
+	defer h.diskMu.Unlock()
+	use := h.diskCommitted()
+	if slices.ContainsFunc(use.disks, func(d driver.SandboxDisk) bool { return d.ID == spec.GetId() }) {
+		return nil
+	}
+	need, budget := int64(spec.GetDiskMib())*bytesPerMiB, h.cfg.DiskMiB*bytesPerMiB
+	committed := use.cacheBytes + use.sandboxBytes
+	slices.SortFunc(use.disks, func(a, b driver.SandboxDisk) int { return a.UsedAt.Compare(b.UsedAt) })
+	droppable := func(d driver.SandboxDisk) bool { return d.Saved && !h.usesDisk(d.ID) }
+	free := budget - committed
+	for _, d := range use.disks {
+		if droppable(d) {
+			free += d.SizeBytes
+		}
+	}
+	// Dropping every disk it may still leaves too little, so none is dropped.
+	if free < need {
+		return fmt.Errorf("%w (%d MiB wanted, %d of %d MiB committed)", errNoDisk, need/bytesPerMiB, committed/bytesPerMiB, h.cfg.DiskMiB)
+	}
+	for _, d := range use.disks {
+		if committed+need <= budget {
+			break
+		}
+		if !droppable(d) {
+			continue
+		}
+		if err := h.sandboxer.RemoveDisk(d.ID); err != nil {
+			h.log.Warn("drop sandbox disk", "sandbox_id", d.ID, "err", err)
+			continue
+		}
+		committed -= d.SizeBytes
+		h.log.Info("dropped a backed up sandbox disk for room", "sandbox_id", d.ID, "disk_mib", d.SizeBytes/bytesPerMiB, "unused_since", d.UsedAt.UTC().Format(time.RFC3339))
+	}
+	if committed+need > budget {
+		return fmt.Errorf("%w (%d MiB wanted, %d of %d MiB committed)", errNoDisk, need/bytesPerMiB, committed/bytesPerMiB, h.cfg.DiskMiB)
+	}
+	h.mu.Lock()
+	h.diskClaims[spec.GetId()] = need
+	h.mu.Unlock()
+	return nil
+}
+
+// unclaimDisk ends id's hold, whose disk is by now made or never will be.
+func (h *Host) unclaimDisk(id string) {
+	// Taken so no claim reads between the disk's making and this.
+	h.diskMu.Lock()
+	defer h.diskMu.Unlock()
+	h.mu.Lock()
+	delete(h.diskClaims, id)
+	h.mu.Unlock()
+}
+
+// usesDisk is whether a sandbox that is starting or running, or a backup, has id's disk open.
+func (h *Host) usesDisk(id string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.sandboxes[id] != nil || h.backups[id] != nil
 }
 
 // restoreDisk rebuilds spec's disk from its backup when this host lacks it or must not trust its own.

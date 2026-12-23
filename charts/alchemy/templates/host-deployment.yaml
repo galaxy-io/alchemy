@@ -100,7 +100,7 @@ spec:
       volumes:
         # The kernel, built root filesystems keyed by image digest, one jail
         # per microVM and sandbox disks. One volume, since jails hard-link the
-        # kernel and rootfs. Sandbox disks are lost with the pod.
+        # kernel and rootfs. A sandbox disk with no backup is lost with the pod.
         - name: data
           {{- with .Values.host.data.sizeLimit }}
           emptyDir:
