@@ -80,12 +80,8 @@ var zeros [BlockBytes]byte
 // the newest Kept backups. placedMs is the start the disk ran under: once a
 // later start has a backup, Save writes nothing and returns ErrSuperseded.
 func Save(ctx context.Context, b *blob.Bucket, prefix, file string, placedMs int64) (Stats, error) {
-	keys, err := manifests(ctx, b, prefix)
-	if err != nil {
+	if err := superseded(ctx, b, prefix, placedMs); err != nil {
 		return Stats{}, err
-	}
-	if len(keys) > 0 && placed(keys[0]) > placedMs {
-		return Stats{}, ErrSuperseded
 	}
 	have, err := list(ctx, b, prefix+blocksDir)
 	if err != nil {
@@ -161,6 +157,18 @@ func Save(ctx context.Context, b *blob.Bucket, prefix, file string, placedMs int
 	// Pruning is best effort: the next Save does what this one could not.
 	_ = prune(ctx, b, prefix, key, have)
 	return stats, nil
+}
+
+// superseded is ErrSuperseded once a start later than placedMs has a backup under prefix.
+func superseded(ctx context.Context, b *blob.Bucket, prefix string, placedMs int64) error {
+	keys, err := manifests(ctx, b, prefix)
+	if err != nil {
+		return err
+	}
+	if len(keys) > 0 && placed(keys[0]) > placedMs {
+		return ErrSuperseded
+	}
+	return nil
 }
 
 // prune deletes all but the newest Kept manifests, then the blocks of have
