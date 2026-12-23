@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/jackc/pgx/v5"
 
@@ -20,7 +21,10 @@ type SecretStore struct {
 	q *sqlcgen.Queries
 }
 
-var _ datastore.Store = (*SecretStore)(nil)
+var (
+	_ datastore.Store       = (*SecretStore)(nil)
+	_ datastore.Reencrypter = (*SecretStore)(nil)
+)
 
 // Secrets returns the secrets table for the datastore provider.
 func (s *Store) Secrets() *SecretStore { return &SecretStore{q: s.Queries} }
@@ -71,6 +75,35 @@ func (st *SecretStore) Delete(ctx context.Context, tenant, ref string) error {
 		return err
 	}
 	return st.q.DeleteSecret(ctx, sqlcgen.DeleteSecretParams{TenantID: tenant, Ref: ref})
+}
+
+// Rows returns up to limit rows of every tenant, ordered by ref, after the
+// ref after, for re-encrypting them under the current key.
+func (st *SecretStore) Rows(ctx context.Context, after string, limit int) ([]datastore.Row, error) {
+	rows, err := st.q.ListSecretsAfter(ctx, sqlcgen.ListSecretsAfterParams{Ref: after, Limit: int32(min(limit, math.MaxInt32))}) //nolint:gosec // bounded above
+	if err != nil {
+		return nil, err
+	}
+	out := make([]datastore.Row, len(rows))
+	for i, row := range rows {
+		out[i] = datastore.Row{
+			Tenant: row.TenantID, Ref: row.Ref, Ciphertext: row.Ciphertext, Nonce: row.Nonce, KeyID: row.KeyID, Meta: row.Metadata,
+		}
+	}
+	return out, nil
+}
+
+// Swap re-encrypts the row at its tenant and ref only while its ciphertext
+// is still old, reporting whether it did, so a write since it was read is
+// kept.
+func (st *SecretStore) Swap(ctx context.Context, r datastore.Row, old []byte) (bool, error) {
+	if err := owned(r.Tenant, r.Ref); err != nil {
+		return false, err
+	}
+	n, err := st.q.SwapSecret(ctx, sqlcgen.SwapSecretParams{
+		TenantID: r.Tenant, Ref: r.Ref, Ciphertext: r.Ciphertext, Nonce: r.Nonce, KeyID: r.KeyID, OldCiphertext: old,
+	})
+	return n > 0, err
 }
 
 func owned(tenant, ref string) error {

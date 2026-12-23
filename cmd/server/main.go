@@ -23,6 +23,7 @@ import (
 	"gocloud.dev/blob"
 
 	"github.com/galaxy-io/modules/secret"
+	"github.com/galaxy-io/modules/secret/datastore"
 
 	"github.com/galaxy-io/alchemy/cmd/internal/bus"
 	"github.com/galaxy-io/alchemy/cmd/internal/identity"
@@ -127,6 +128,11 @@ func run(log *slog.Logger) error { //nolint:funlen // reads every server setting
 		return err
 	}
 	defer closeSecrets()
+	// During a key rotation, move secrets onto ENCRYPTION_KEY_ID in the
+	// background; with one key this returns at once.
+	if p, ok := provider.(*datastore.Provider); ok {
+		go p.KeepCurrent(ctx, 10*time.Minute, log)
+	}
 
 	// Latchkey comes first: its mode decides where roles live, which the
 	// identity provider needs before it converges its bootstrap tenant.
@@ -256,7 +262,7 @@ func secretProvider(ctx context.Context, store *postgres.Store, log *slog.Logger
 		return nil, nil, err
 	}
 	if provider == nil {
-		log.Warn("no secret provider: ENCRYPTION_KEY is unset, so the secrets API is off")
+		log.Warn("no secret provider: neither ENCRYPTION_KEY nor ENCRYPTION_KEYS_DIR is set, so the secrets API is off")
 	}
 	closer, ok := provider.(io.Closer)
 	if !ok {

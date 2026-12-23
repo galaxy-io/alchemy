@@ -39,8 +39,18 @@ With `existingSecret` set, the chart creates no Secret of its own. The server re
 Without `existingSecret`, the chart creates the Secret itself from the chart values above, named `alchemy-runtime` for a release named `alchemy`.
 
 <Warning>
-Keep `ENCRYPTION_KEY` safe and stable. Changing it makes every stored secret unreadable. Set `secrets.datastore.encryptionKeyId` to a new id when you rotate keys.
+Keep `ENCRYPTION_KEY` safe and stable. Changing it makes every stored secret unreadable. To rotate the key, use a keys Secret as below.
 </Warning>
+
+### Rotating the encryption key
+
+Each secret is decrypted with the key its stored id names, so the key can change without downtime. Keep the keys in their own Secret, one entry per key named by its id, and set `secrets.datastore.keysSecret` to its name instead of `ENCRYPTION_KEY`. To move an existing install over, put the current key in that Secret under `default`, or under `secrets.datastore.encryptionKeyId` if you set one.
+
+Each step is one rolling deploy:
+
+1. Add the new key to the keys Secret, for example under `k2`, and deploy, so every server can read it.
+2. Set `secrets.datastore.encryptionKeyId` to `k2` and deploy. New secrets use the new key, and the server moves existing secrets onto it in the background, logging each pass every 10 minutes while the Secret holds more than one key.
+3. Once a pass that started after the rollout logs `moved=0 changed=0`, remove the old key from the Secret and deploy.
 
 To keep tenant secrets in AWS Secrets Manager or GCP Secret Manager instead, set `secrets.type`. The server then uses the SDK's default credentials, such as its IRSA role or workload identity, and needs no `ENCRYPTION_KEY`. See [Configuration](/pages/deployment/configuration#secrets).
 

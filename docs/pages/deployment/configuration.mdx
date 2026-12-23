@@ -100,7 +100,8 @@ A product links only to the products that are set, and it sends people back only
 | --- | --- | --- |
 | `SECRET_PROVIDER`<br /><span className="gx-cell-note">Chart `secrets.type`</span> | `datastore` | `datastore`, `aws-secrets-manager` or `gcp-secret-manager`. The chart sets it only for the external ones |
 | `ENCRYPTION_KEY`<br /><span className="gx-cell-note">Chart `secrets.datastore.encryptionKey` (Secret)</span> | unset | Base64 AES key, 16, 24 or 32 bytes, for `datastore`. Unset means functions cannot use secrets, with a warning at start |
-| `ENCRYPTION_KEY_ID`<br /><span className="gx-cell-note">Chart `secrets.datastore.encryptionKeyId`</span> | `default` | Id stored with each secret for the key that encrypted it. Change it when rotating the key |
+| `ENCRYPTION_KEYS_DIR`<br /><span className="gx-cell-note">Chart `secrets.datastore.keysSecret`</span> | unset | Folder of base64 AES keys, one per file, each named by its key id, such as a mounted Kubernetes Secret. Use instead of `ENCRYPTION_KEY` to rotate keys without downtime |
+| `ENCRYPTION_KEY_ID`<br /><span className="gx-cell-note">Chart `secrets.datastore.encryptionKeyId`</span> | `default` | Id stored with each secret for the key that encrypted it. With `ENCRYPTION_KEYS_DIR`, the file whose key encrypts new secrets |
 | `SECRETS_PREFIX`<br /><span className="gx-cell-note">Chart `secrets.prefix`</span> | `alchemy` | Root name external stores give every secret |
 | `AWS_REGION`<br /><span className="gx-cell-note">Chart `secrets.aws.region`</span> | SDK default | Region for AWS Secrets Manager |
 | `GCP_PROJECT_ID`<br /><span className="gx-cell-note">Chart `secrets.gcp.projectId`</span> | unset | Project for GCP Secret Manager. The chart requires it for `gcp-secret-manager` |

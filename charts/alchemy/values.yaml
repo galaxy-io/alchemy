@@ -42,8 +42,17 @@ secrets:
     # it the API is off.
     encryptionKey: ""
     # -- Id stored with each secret for the key that encrypted it
-    # (`ENCRYPTION_KEY_ID`). Change it when rotating the key.
+    # (`ENCRYPTION_KEY_ID`). With `keysSecret`, the key that encrypts new
+    # secrets; change it to switch to a new key.
     encryptionKeyId: ""
+    # -- Name of an existing Secret holding the encryption keys, one entry per
+    # key named by its id, mounted as `ENCRYPTION_KEYS_DIR`. Use it instead of
+    # `encryptionKey` to rotate keys without downtime: add the new key, then
+    # point `encryptionKeyId` at it, and the server moves every secret onto it
+    # in the background. Remove the old key once the server logs a pass with
+    # nothing moved or changed. Leave `ENCRYPTION_KEY` out of the server's
+    # Secret when this is set.
+    keysSecret: ""
 
   aws:
     # -- AWS region for Secrets Manager (`AWS_REGION`). Leave empty to use the
