@@ -108,7 +108,7 @@ const CreateFunctionModalContractArrowFields: FC<CreateFunctionModalContractArro
           label="Add field"
           icon={PlusIcon}
           size={ButtonSize.X_SMALL}
-          variant={ButtonVariant.TERTIARY}
+          variant={ButtonVariant.SECONDARY}
           onClick={() => addArrowField(side)}
         />
       }
