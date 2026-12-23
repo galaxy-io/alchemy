@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0](https://github.com/galaxy-io/alchemy/compare/api/v0.14.0...api/v0.15.0) (2026-12-23)
+
+
+### Features
+
+* **host:** budget sandbox disk per host ([#205](https://github.com/galaxy-io/alchemy/issues/205)) ([1be22ab](https://github.com/galaxy-io/alchemy/commit/1be22ab9fd58977c44456aea54d74cb678d1f13c))
+* **sandboxes:** back up disks to the artifacts bucket after every stop ([#203](https://github.com/galaxy-io/alchemy/issues/203)) ([cb50b68](https://github.com/galaxy-io/alchemy/commit/cb50b68eac79a39e7a47dfd74169e2b02a16e3ef))
+* **sandboxes:** start a sandbox from its backup when its host is gone ([#204](https://github.com/galaxy-io/alchemy/issues/204)) ([f3becaa](https://github.com/galaxy-io/alchemy/commit/f3becaa719b6266b8e7447fa7b648986395aa52c))
+
 ## [0.14.0](https://github.com/galaxy-io/alchemy/compare/api/v0.13.0...api/v0.14.0) (2026-12-22)
 
 
