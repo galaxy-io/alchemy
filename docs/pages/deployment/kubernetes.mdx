@@ -48,7 +48,7 @@ Each secret is decrypted with the key its stored id names, so the key can change
 
 Each step is one rolling deploy:
 
-1. Add the new key to the keys Secret, for example under `k2`, and deploy, so every server can read it.
+1. Add the new key to the keys Secret, for example under `k2`, then run `kubectl rollout restart` on the server deployment and wait for it to finish, so every server can read it. Servers read the keys only at start, and changing the Secret restarts nothing.
 2. Set `secrets.datastore.encryptionKeyId` to `k2` and deploy. New secrets use the new key, and the server moves existing secrets onto it in the background, logging each pass every 10 minutes while the Secret holds more than one key.
 3. Once a pass that started after the rollout logs `moved=0 changed=0`, remove the old key from the Secret and deploy.
 

@@ -49,9 +49,10 @@ secrets:
     # key named by its id, mounted as `ENCRYPTION_KEYS_DIR`. Use it instead of
     # `encryptionKey` to rotate keys without downtime: add the new key, then
     # point `encryptionKeyId` at it, and the server moves every secret onto it
-    # in the background. Remove the old key once the server logs a pass with
-    # nothing moved or changed. Leave `ENCRYPTION_KEY` out of the server's
-    # Secret when this is set.
+    # in the background. Remove the old key once a pass that started after that
+    # rollout finished logs nothing moved or changed. Adding a key to the Secret
+    # restarts no server, so restart them before switching to it. Leave
+    # `ENCRYPTION_KEY` out of the server's Secret when this is set.
     keysSecret: ""
 
   aws:
