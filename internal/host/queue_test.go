@@ -2,6 +2,7 @@ package host
 
 import (
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -206,5 +207,222 @@ func TestEnded(t *testing.T) {
 	}
 	if accepted.GetHost() != "" || accepted.GetEndedAt() != 0 {
 		t.Error("ended modified the accepted invocation")
+	}
+}
+
+func capacityHost(slots int, vcpus, memoryMiB int64) *Host {
+	return &Host{
+		cfg:       Config{MaxConcurrency: slots, VCPUs: vcpus, MemoryMiB: memoryMiB},
+		slots:     make(chan struct{}, slots),
+		room:      make(chan struct{}, 1),
+		instances: make(map[string]*liveInstance),
+		warm:      make(map[string][]*liveInstance),
+		sandboxes: make(map[string]*liveSandbox),
+		claims:    make(map[string]resources),
+	}
+}
+
+func sized(id string, vcpus, memoryMiB uint32) *hostv1.Artifact {
+	return &hostv1.Artifact{Id: id, Vcpus: vcpus, MemoryMib: memoryMiB}
+}
+
+// pulled claims a for id as a fetch that returned it would.
+func (h *Host) pulled(id string, a *hostv1.Artifact) bool {
+	h.mu.Lock()
+	h.fetching++
+	h.mu.Unlock()
+	_, fits := h.claim(id, a)
+	return fits
+}
+
+func TestClaimFetch(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		slots            int
+		vcpus, memoryMiB int64
+		want             int
+	}{
+		{"vcpus bind", 8, 4, 1024, 4},
+		{"memory binds", 8, 4, 128, 2},
+		{"slots bind", 2, 4, 1024, 2},
+		{"no budget", 3, 0, 0, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := capacityHost(tc.slots, tc.vcpus, tc.memoryMiB)
+			got := 0
+			for h.claimFetch() {
+				got++
+			}
+			if got != tc.want {
+				t.Fatalf("fetches = %d, want %d", got, tc.want)
+			}
+			h.unclaimFetch()
+			if !h.claimFetch() {
+				t.Fatal("no fetch after one ended")
+			}
+		})
+	}
+}
+
+func TestClaim(t *testing.T) {
+	h := capacityHost(8, 4, 1024)
+	for h.claimFetch() {
+	}
+	// An invocation that came outranks the other fetches' claims.
+	for _, id := range []string{"a", "b"} {
+		if _, fits := h.claim(id, sized("two", 2, 256)); !fits {
+			t.Fatalf("invocation %s does not fit an idle host", id)
+		}
+	}
+	if _, fits := h.claim("c", sized("one", 1, 64)); fits {
+		t.Fatal("an invocation fits a host whose room is claimed")
+	}
+	if got := len(h.slots); got != 2 {
+		t.Fatalf("slots in use = %d, want 2", got)
+	}
+	if h.claimFetch() {
+		t.Fatal("a fetch starts with no room")
+	}
+	h.unclaim("a")
+	h.unclaim("a")
+	if h.claimed != needs(256, 2) {
+		t.Fatalf("claimed = %s after one release", h.claimed)
+	}
+}
+
+func TestClaimCountsWarmAsFree(t *testing.T) {
+	h := capacityHost(8, 2, 512)
+	a := sized("warm", 2, 256)
+	live := &liveInstance{key: "k", artifact: a}
+	h.instances[live.key] = live
+	h.warm[a.GetId()] = []*liveInstance{live}
+	if !h.pulled("a", a) {
+		t.Fatal("an invocation does not fit its own warm instance")
+	}
+	if h.pulled("b", sized("cold", 1, 64)) {
+		t.Fatal("a cold invocation takes room a warm start claimed")
+	}
+}
+
+func TestClaimNeedsASlot(t *testing.T) {
+	h := capacityHost(1, 4, 1024)
+	h.slots <- struct{}{}
+	if h.pulled("a", sized("one", 1, 64)) {
+		t.Fatal("an invocation fits a host with no slot")
+	}
+	if len(h.claims) != 0 || h.fetching != 0 {
+		t.Fatalf("left %d claims and %d fetches", len(h.claims), h.fetching)
+	}
+}
+
+func TestHold(t *testing.T) {
+	h := capacityHost(8, 4, 1024)
+	running := []string{"1", "2", "3"}
+	for _, key := range running {
+		h.instances[key] = &liveInstance{key: key, artifact: sized("small", 1, 64)}
+	}
+	large := needs(512, 4)
+	if h.pulled("large", sized("large", 4, 512)) {
+		t.Fatal("the large invocation fits a busy host")
+	}
+	held := make(chan bool, 1)
+	go func() { held <- h.hold(t.Context(), "large", large, 0, slog.New(slog.DiscardHandler)) }()
+	for h.heldNow() != large {
+		time.Sleep(time.Millisecond)
+	}
+	if h.claimFetch() {
+		t.Fatal("a fetch starts while the host holds an invocation")
+	}
+	if h.pulled("small", sized("small", 1, 64)) {
+		t.Fatal("a small invocation takes held room")
+	}
+	if h.hold(t.Context(), "second", large, 0, slog.New(slog.DiscardHandler)) {
+		t.Fatal("the host holds two invocations")
+	}
+	for _, key := range running {
+		select {
+		case <-held:
+			t.Fatalf("the hold ended with instance %s still running", key)
+		case <-time.After(2 * roomPoll):
+		}
+		h.mu.Lock()
+		delete(h.instances, key)
+		h.mu.Unlock()
+	}
+	if !<-held {
+		t.Fatal("the hold ended without room")
+	}
+	if h.heldNow() != (resources{}) || h.claimed != large || len(h.slots) != 1 {
+		t.Fatalf("held %s, claimed %s, %d slots after the hold", h.heldNow(), h.claimed, len(h.slots))
+	}
+}
+
+func (h *Host) heldNow() resources {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.held
+}
+
+func TestHoldGivesUp(t *testing.T) {
+	large := needs(512, 4)
+	log := slog.New(slog.DiscardHandler)
+	for _, tc := range []struct {
+		name     string
+		deadline time.Duration
+		prepare  func(*Host)
+	}{
+		{"past its deadline", 2 * roomPoll, func(*Host) {}},
+		{"sandboxes leave too little", 0, func(h *Host) {
+			h.sandboxes["sb"] = &liveSandbox{spec: &hostv1.SandboxSpec{Vcpus: 1, MemoryMib: 64}}
+		}},
+		{"sandboxes hold every slot", 0, func(h *Host) {
+			h.slots = make(chan struct{}, 1)
+			h.sandboxes["sb"] = &liveSandbox{spec: &hostv1.SandboxSpec{}}
+		}},
+		{"draining", 0, func(h *Host) { h.draining = true }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := capacityHost(8, 4, 1024)
+			h.instances["1"] = &liveInstance{key: "1", artifact: sized("small", 1, 64)}
+			tc.prepare(h)
+			var deadlineMs int64
+			if tc.deadline > 0 {
+				deadlineMs = time.Now().Add(tc.deadline).UnixMilli()
+			}
+			if h.hold(t.Context(), "large", large, deadlineMs, log) {
+				t.Fatal("the hold ended with room")
+			}
+			if h.held != (resources{}) || len(h.claims) != 0 || len(h.slots) != 0 {
+				t.Fatal("the hold left room claimed")
+			}
+		})
+	}
+}
+
+func TestHoldKeepsASlot(t *testing.T) {
+	h := capacityHost(2, 8, 1024)
+	h.slots <- struct{}{}
+	h.instances["1"] = &liveInstance{key: "1", artifact: sized("small", 1, 64)}
+	h.held = needs(128, 2)
+	if h.claimFetch() {
+		t.Fatal("a fetch starts for the slot kept for the held invocation")
+	}
+	if h.pulled("small", sized("small", 1, 64)) {
+		t.Fatal("a small invocation takes the slot kept for the held invocation")
+	}
+	h.held = resources{}
+	if !h.pulled("small", sized("small", 1, 64)) {
+		t.Fatal("the slot stays kept after the hold")
+	}
+}
+
+func TestHoldPastDeadlineClaimsNothing(t *testing.T) {
+	h := capacityHost(8, 4, 1024)
+	past := time.Now().Add(-time.Second).UnixMilli()
+	if h.hold(t.Context(), "large", needs(512, 4), past, slog.New(slog.DiscardHandler)) {
+		t.Fatal("an invocation past its deadline claimed room that was free")
+	}
+	if len(h.claims) != 0 || len(h.slots) != 0 {
+		t.Fatal("the hold left room claimed")
 	}
 }

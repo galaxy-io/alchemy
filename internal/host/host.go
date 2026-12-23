@@ -112,6 +112,7 @@ type Host struct {
 	log       *slog.Logger
 	startedAt time.Time
 	slots     chan struct{}
+	room      chan struct{} // tells pull that room may have freed
 
 	// background outlives any one request: instance teardown and the
 	// subscriptions run on it.
@@ -153,6 +154,10 @@ type Host struct {
 	functionConfigs map[functionKey]cachedFunctionConfig // function configs as last read, by function
 	filling         map[string]int                       // prewarm boots in flight, by artifact id
 	sandboxes       map[string]*liveSandbox              // sandboxes booting and running, by id
+	fetching        int                                  // fetches waiting on the queue
+	claims          map[string]resources                 // room pulled invocations claim until they hold an instance, by id
+	claimed         resources                            // the sum of claims
+	held            resources                            // what the invocation waiting here for room needs, if one is
 
 	watched watched // only the heartbeat loop touches it
 }
@@ -180,6 +185,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		log:             log,
 		startedAt:       time.Now(),
 		slots:           make(chan struct{}, cfg.MaxConcurrency),
+		room:            make(chan struct{}, 1),
 		records:         newRecordQueue(b, log),
 		contracts:       newContractCache(),
 		secrets:         secretCache{values: make(map[string]cachedSecret)},
@@ -197,6 +203,7 @@ func New(cfg Config, d driver.Driver, b *bus.Bus, logBucket, artifactBucket *blo
 		running:         make(map[functionKey]int32),
 		functionConfigs: make(map[functionKey]cachedFunctionConfig),
 		sandboxes:       make(map[string]*liveSandbox),
+		claims:          make(map[string]resources),
 	}
 	if err := metrics.WatchHost(h.state); err != nil {
 		log.Warn("watch host metrics", "err", err)
@@ -260,9 +267,7 @@ func (h *Host) Run(ctx context.Context) error {
 	h.emitJoined()
 	pulling, stopPulling := context.WithCancel(h.background)
 	defer stopPulling()
-	for seat := range h.cfg.MaxConcurrency {
-		h.tasks.Go(func() { h.pull(pulling, q, seat) })
-	}
+	h.tasks.Go(func() { h.pull(pulling, q) })
 	h.log.Info("host serving", "slots", h.cfg.MaxConcurrency, "memory_mib", h.cfg.MemoryMiB, "vcpus", h.cfg.VCPUs, "warm_ttl", h.cfg.WarmTTL, "prewarm", h.cfg.Prewarm, "kept_versions", h.cfg.KeptVersions, "version_idle_ttl", h.cfg.VersionIdleTTL)
 
 	ticker := time.NewTicker(h.cfg.HeartbeatInterval)
@@ -554,7 +559,7 @@ func (h *Host) invoke(ctx context.Context, req *hostv1.InvokeRequest) (reply *ho
 		return rejected, rec, false
 	}
 
-	live, err := h.admit(ctx, req.GetArtifact())
+	live, err := h.admit(ctx, req.GetArtifact(), id)
 	if err != nil {
 		// A larger host may fit what this one cannot, so it goes back either way.
 		return invokeError("resource_exhausted", err), nil, true
@@ -822,9 +827,11 @@ func (h *Host) publishInvocation(inv *functionsv1.Invocation, log *slog.Logger) 
 // any, otherwise room in the memory budget for a cold boot, evicting warm
 // instances of other artifacts, least recently used first, when needed. A
 // returned instance with no driver instance is booting and must be acquired.
-func (h *Host) admit(ctx context.Context, a *hostv1.Artifact) (*liveInstance, error) {
+// The instance replaces what invocationID claimed, if anything.
+func (h *Host) admit(ctx context.Context, a *hostv1.Artifact, invocationID string) (*liveInstance, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.unclaimLocked(invocationID)
 	if idle := h.warm[a.GetId()]; len(idle) > 0 {
 		live := idle[len(idle)-1]
 		h.warm[a.GetId()] = idle[:len(idle)-1]
@@ -1033,6 +1040,10 @@ func (r resources) minus(o resources) resources {
 	return resources{memoryMiB: r.memoryMiB - o.memoryMiB, vcpus: r.vcpus - o.vcpus}
 }
 
+func (r resources) times(n int) resources {
+	return resources{memoryMiB: r.memoryMiB * int64(n), vcpus: r.vcpus * int64(n)}
+}
+
 // within reports whether r fits in budget.
 func (r resources) within(budget resources) bool {
 	return (budget.memoryMiB == 0 || r.memoryMiB <= budget.memoryMiB) && (budget.vcpus == 0 || r.vcpus <= budget.vcpus)
@@ -1068,12 +1079,128 @@ func (h *Host) sandboxesLocked() resources {
 // minimumAllocation is the least a function may ask for, as the server allows.
 var minimumAllocation = resources{memoryMiB: 64, vcpus: 1}
 
-// roomToPull reports whether the host could run the smallest function there
-// may be, counting warm instances as free since a cold boot evicts them.
-func (h *Host) roomToPull() bool {
+// busyLocked is what the host cannot give a pulled invocation: what runs
+// or boots, and what other pulled invocations claim. Warm instances count
+// as free, since a cold boot evicts them and a warm start takes one.
+func (h *Host) busyLocked() resources {
+	return h.committedLocked().minus(h.warmLocked()).plus(h.claimed)
+}
+
+// claimFetch claims a slot and room for the smallest function there may
+// be, for one fetch, so the host waits on the queue only for invocations it
+// could run. It reports false when it has none, or holds what it has.
+func (h *Host) claimFetch() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.committedLocked().minus(h.warmLocked()).plus(minimumAllocation).within(h.budget())
+	if len(h.slots)+h.fetching+heldSlots(h.held) >= cap(h.slots) {
+		return false
+	}
+	if !h.busyLocked().plus(h.held).plus(minimumAllocation.times(h.fetching + 1)).within(h.budget()) {
+		return false
+	}
+	h.fetching++
+	return true
+}
+
+func (h *Host) unclaimFetch() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.fetching--
+}
+
+// claim swaps a fetch's claim for a slot and what an invocation of a
+// needs. It reports false, with neither taken, when they are not free now.
+// Other fetches' claims do not count: an invocation that came outranks
+// those that may.
+func (h *Host) claim(id string, a *hostv1.Artifact) (resources, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.fetching--
+	need := needs(a.GetMemoryMib(), a.GetVcpus())
+	return need, h.claimLocked(id, need, h.held)
+}
+
+// heldSlots is the slots kept for the invocation that holds held: one, or none without a hold.
+func heldSlots(held resources) int {
+	if held == (resources{}) {
+		return 0
+	}
+	return 1
+}
+
+// claimLocked takes a slot and need for id when both are free beside held and its slot.
+func (h *Host) claimLocked(id string, need, held resources) bool {
+	if !h.busyLocked().plus(held).plus(need).within(h.budget()) || len(h.slots)+heldSlots(held) >= cap(h.slots) {
+		return false
+	}
+	select {
+	case h.slots <- struct{}{}:
+	default:
+		return false
+	}
+	h.claims[id] = need
+	h.claimed = h.claimed.plus(need)
+	return true
+}
+
+func (h *Host) unclaim(id string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.unclaimLocked(id)
+}
+
+func (h *Host) unclaimLocked(id string) {
+	if need, ok := h.claims[id]; ok {
+		h.claimed = h.claimed.minus(need)
+		delete(h.claims, id)
+	}
+}
+
+// hold keeps an invocation that does not fit until it does, and claims its
+// slot and room. While it waits both are kept from fetches and from other
+// invocations, so smaller ones stop taking what frees up. It reports false, with nothing
+// claimed, when the host already holds one, when what runs could never
+// leave need free, or once holdFor or the deadline passes or the host
+// shuts down.
+func (h *Host) hold(ctx context.Context, id string, need resources, deadlineMs int64, log *slog.Logger) bool {
+	h.mu.Lock()
+	if h.held != (resources{}) || !h.holdableLocked(need) {
+		h.mu.Unlock()
+		return false
+	}
+	h.held = need
+	h.mu.Unlock()
+	log.Info("holding invocation until the host has room", "needs", need.String())
+
+	until := time.Now().Add(holdFor)
+	if deadline := time.UnixMilli(deadlineMs); deadlineMs > 0 && deadline.Before(until) {
+		until = deadline
+	}
+	ticker := time.NewTicker(roomPoll)
+	defer ticker.Stop()
+	for {
+		h.mu.Lock()
+		// Checked before the claim, so an invocation past its deadline never runs.
+		over := time.Now().After(until) || ctx.Err() != nil || !h.holdableLocked(need)
+		fits := !over && h.claimLocked(id, need, resources{})
+		if fits || over {
+			h.held = resources{}
+			h.mu.Unlock()
+			return fits
+		}
+		h.mu.Unlock()
+		select {
+		case <-ctx.Done():
+		case <-ticker.C:
+		}
+	}
+}
+
+// holdableLocked reports whether need would fit once every invocation here
+// ended: the host is not draining and its sandboxes leave a slot and that
+// much room.
+func (h *Host) holdableLocked(need resources) bool {
+	return !h.draining && len(h.sandboxes) < cap(h.slots) && h.sandboxesLocked().plus(need).within(h.budget())
 }
 
 // warmLocked is what warm instances hold.
